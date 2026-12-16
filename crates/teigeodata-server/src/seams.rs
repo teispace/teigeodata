@@ -76,14 +76,16 @@ pub enum Operation {
     Distance,
     /// The countries and the catalog's packs at a point (D-318).
     Coverage,
-    /// "Where am I" at a point (D-406).
-    Label,
-    /// Places by ID told apart from others of their name (D-406).
-    Distinguish,
     /// Installing packs into the server's store, and asking how an install goes (D-318).
     Install,
     /// The pack set's description.
     Packs,
+    // New operations go last: a variant's position is its discriminant, which a caller may
+    // cast (`as u8`), so inserting one before another is a breaking change.
+    /// "Where am I" at a point (D-406).
+    Label,
+    /// Places by ID told apart from others of their name (D-406).
+    Distinguish,
 }
 
 impl Operation {
