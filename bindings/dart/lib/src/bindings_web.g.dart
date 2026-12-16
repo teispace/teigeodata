@@ -34,6 +34,8 @@ extension type _JsEngine._(JSObject _) implements JSObject {
   external bool remove(int layer);
   external int layers();
   external JSUint8Array get(String id);
+  external JSUint8Array names(String id);
+  external JSUint8Array nameIn(String id, String lang);
   external JSUint8Array parent(String id);
   external JSUint8Array ancestors(String id);
   external JSUint8Array children(String id);
@@ -364,6 +366,41 @@ final class Engine {
   Uint8List get(String id) {
     try {
       return _live.get(id).toDart;
+    } catch (e, s) {
+      _rethrow(e, s);
+    }
+  }
+
+  /// Every name of the place with this ID, its canonical name first (D-227): `name`,
+  /// `lang` (a BCP 47 tag such as `ne-Deva`, null where unknown), `kind` (`official`,
+  /// `local`, `alt`, … null where unstated), `origin` (`source`, `reviewed`, `romanised`, …)
+  /// and `machine` (1 where a program wrote it, as a romanisation; an app may show it
+  /// differently). No rows for an unknown ID.
+  ///
+  /// # Errors
+  ///
+  /// `ErrorCode::InvalidArgument` if `id` is not a place ID; `ErrorCode::Corrupt` if a
+  /// section read is corrupt; `MissingComponent` without the names component.
+  Uint8List names(String id) {
+    try {
+      return _live.names(id).toDart;
+    } catch (e, s) {
+      _rethrow(e, s);
+    }
+  }
+
+  /// The place's name in `lang` (TG-37), as one row with `names`' columns, or
+  /// no row where it has none: `lang` is a BCP 47 language (`ne`) or language and script
+  /// (`ne-Deva`, so a romanisation tagged `ne` is not taken). A name a person wrote comes
+  /// before a machine's, then the packs' order, which puts a place's common name before its
+  /// long official form.
+  ///
+  /// # Errors
+  ///
+  /// As `names`.
+  Uint8List nameIn(String id, String lang) {
+    try {
+      return _live.nameIn(id, lang).toDart;
     } catch (e, s) {
       _rethrow(e, s);
     }

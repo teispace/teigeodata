@@ -524,6 +524,88 @@ impl Engine {
         Places::of(&engine, place)?.blob()
     }
 
+    /// Every name of the place with this ID, its canonical name first (D-227): `name`,
+    /// `lang` (a BCP 47 tag such as `ne-Deva`, null where unknown), `kind` (`official`,
+    /// `local`, `alt`, … null where unstated), `origin` (`source`, `reviewed`, `romanised`, …)
+    /// and `machine` (1 where a program wrote it, as a romanisation; an app may show it
+    /// differently). No rows for an unknown ID.
+    ///
+    /// # Errors
+    ///
+    /// [`ErrorCode::InvalidArgument`] if `id` is not a place ID; [`ErrorCode::Corrupt`] if a
+    /// section read is corrupt; `MissingComponent` without the names component.
+    pub fn names(&self, id: &str) -> Result<Blob> {
+        self.names_where(id, None)
+    }
+
+    /// The place's name in `lang` (TG-37), as one row with [`names`](Self::names)' columns, or
+    /// no row where it has none: `lang` is a BCP 47 language (`ne`) or language and script
+    /// (`ne-Deva`, so a romanisation tagged `ne` is not taken). A name a person wrote comes
+    /// before a machine's, then the packs' order, which puts a place's common name before its
+    /// long official form.
+    ///
+    /// # Errors
+    ///
+    /// As [`names`](Self::names).
+    pub fn name_in(&self, id: &str, lang: &str) -> Result<Blob> {
+        self.names_where(id, Some(lang))
+    }
+
+    /// [`names`](Self::names), or with `lang` the one [`name_in`](Self::name_in) picks.
+    #[cfg_attr(
+        not(feature = "names"),
+        expect(clippy::unused_self, reason = "the names component reads the engine")
+    )]
+    fn names_where(&self, id: &str, lang: Option<&str>) -> Result<Blob> {
+        let id = place_id(id)?;
+        #[cfg(feature = "names")]
+        {
+            let engine = self.shared.load();
+            let (mut text, mut tags, mut kinds, mut origins, mut machine) =
+                (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
+            let mut push = |t: &str, info: teigeodata_engine::NameInfo| {
+                text.push(t.to_owned());
+                tags.push(info.language_tag());
+                kinds.push(info.kind.map(teigeodata_engine::NameType::as_str));
+                origins.push(info.origin.name());
+                machine.push(u8::from(info.origin.is_machine()));
+            };
+            if let Some(place) = engine.get(id)? {
+                let mut buf = [0_u8; 1024];
+                match lang {
+                    None => engine.names(&place, &mut buf, &mut push)?,
+                    Some(lang) => {
+                        if let Some((t, info)) = engine.name_in(&place, lang, &mut buf)? {
+                            push(t, info);
+                        }
+                    }
+                }
+            }
+            let text: Vec<&str> = text.iter().map(String::as_str).collect();
+            let (has_tag, has_kind): (Vec<bool>, Vec<bool>) = tags
+                .iter()
+                .zip(&kinds)
+                .map(|(t, k)| (t.is_some(), k.is_some()))
+                .unzip();
+            let tags: Vec<&str> = tags.iter().map(|t| t.as_deref().unwrap_or("")).collect();
+            let kinds: Vec<&str> = kinds.iter().map(|k| k.unwrap_or("")).collect();
+            let (tag_c, kind_c) = (Column::Dict(&tags), Column::Dict(&kinds));
+            Blob::encode(&[
+                ("name", Column::Utf8(&text)),
+                ("lang", Column::Nullable(&tag_c, &has_tag)),
+                ("kind", Column::Nullable(&kind_c, &has_kind)),
+                ("origin", Column::Dict(&origins)),
+                ("machine", Column::U8(&machine)),
+            ])
+            .map_err(|e| Error::new(ErrorCode::Internal, e.to_string()))
+        }
+        #[cfg(not(feature = "names"))]
+        {
+            let _ = (id, lang);
+            Err(not_built(Component::Names).into())
+        }
+    }
+
     /// The place's parent as the packs answer for it (one row), or no row for a root or an
     /// unknown ID.
     ///

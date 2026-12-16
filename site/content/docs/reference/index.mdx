@@ -8,7 +8,7 @@ description: Every function, method, record and error of the API, with its docum
 The API is defined once, in Rust (`teigeodata-api`), and every binding is generated from that
 definition, so this reference is generated from it too: each entry gives the documentation
 written in the API and the declaration each language's binding is written with. It holds
-36 engine methods, 22
+38 engine methods, 22
 store and job methods and 8 functions.
 
 Names follow each language's style; the entries use the Rust ones:
@@ -40,6 +40,8 @@ The [Engine page](/docs/reference/engine) has each method's declaration in every
 | [`remove`](/docs/reference/engine#remove) | Removes the pack with this layer ID; false if no pack has it. |
 | [`layers`](/docs/reference/engine#layers) | The number of packs. |
 | [`get`](/docs/reference/engine#get) | The place with this ID (`tgd:np/1`), or no row; a retired ID gives its survivor. |
+| [`names`](/docs/reference/engine#names) | Every name of the place with this ID, its canonical name first: `name`, `lang` (a BCP 47 tag such as `ne-Deva`, null where unknown), `kind` (`official`, `local`, `alt`, … null where unstated), `origin` (`source`, `reviewed`, `romanised`, …) and `machine` (1 where a program wrote it, as a romanisation; an app may show it differently). |
+| [`name_in`](/docs/reference/engine#name_in) | The place's name in `lang` (TG-37), as one row with `names`' columns, or no row where it has none: `lang` is a BCP 47 language (`ne`) or language and script (`ne-Deva`, so a romanisation tagged `ne` is not taken). |
 | [`parent`](/docs/reference/engine#parent) | The place's parent as the packs answer for it (one row), or no row for a root or an unknown ID. |
 | [`ancestors`](/docs/reference/engine#ancestors) | The place's ancestors, parent first up to the country; no rows for a root or an unknown ID. |
 | [`children`](/docs/reference/engine#children) | The place's children, by ID; no rows for a leaf or an unknown ID. |

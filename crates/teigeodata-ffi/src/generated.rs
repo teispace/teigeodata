@@ -688,6 +688,71 @@ pub unsafe extern "C" fn tg_engine_get(
     })
 }
 
+/// Every name of the place with this ID, its canonical name first (D-227): `name`,
+/// `lang` (a BCP 47 tag such as `ne-Deva`, null where unknown), `kind` (`official`,
+/// `local`, `alt`, … null where unstated), `origin` (`source`, `reviewed`, `romanised`, …)
+/// and `machine` (1 where a program wrote it, as a romanisation; an app may show it
+/// differently). No rows for an unknown ID.
+///
+/// # Errors
+///
+/// `ErrorCode::InvalidArgument` if `id` is not a place ID; `ErrorCode::Corrupt` if a
+/// section read is corrupt; `MissingComponent` without the names component.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tg_engine_names(
+    handle: *const TgEngine,
+    id: *const u8,
+    id_len: usize,
+    out: *mut TgBytes,
+) -> i32 {
+    abi::call(|| {
+        let out = abi::out(out)?;
+        // SAFETY: a live handle from this library, or null (rejected).
+        let this = unsafe { abi::handle(handle, "handle") }?;
+        // SAFETY: the caller passes `id_len` readable bytes (or null and 0).
+        let id = unsafe { abi::str_arg(id, id_len, "id") }?;
+        let value = this.0.names(id)?;
+        let value = TgBytes::from_vec(value.into_vec());
+        // SAFETY: checked non-null by `abi::out`; the caller guarantees it is writable.
+        unsafe { out.write(value) };
+        Ok(())
+    })
+}
+
+/// The place's name in `lang` (TG-37), as one row with `names`' columns, or
+/// no row where it has none: `lang` is a BCP 47 language (`ne`) or language and script
+/// (`ne-Deva`, so a romanisation tagged `ne` is not taken). A name a person wrote comes
+/// before a machine's, then the packs' order, which puts a place's common name before its
+/// long official form.
+///
+/// # Errors
+///
+/// As `names`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tg_engine_name_in(
+    handle: *const TgEngine,
+    id: *const u8,
+    id_len: usize,
+    lang: *const u8,
+    lang_len: usize,
+    out: *mut TgBytes,
+) -> i32 {
+    abi::call(|| {
+        let out = abi::out(out)?;
+        // SAFETY: a live handle from this library, or null (rejected).
+        let this = unsafe { abi::handle(handle, "handle") }?;
+        // SAFETY: the caller passes `id_len` readable bytes (or null and 0).
+        let id = unsafe { abi::str_arg(id, id_len, "id") }?;
+        // SAFETY: the caller passes `lang_len` readable bytes (or null and 0).
+        let lang = unsafe { abi::str_arg(lang, lang_len, "lang") }?;
+        let value = this.0.name_in(id, lang)?;
+        let value = TgBytes::from_vec(value.into_vec());
+        // SAFETY: checked non-null by `abi::out`; the caller guarantees it is writable.
+        unsafe { out.write(value) };
+        Ok(())
+    })
+}
+
 /// The place's parent as the packs answer for it (one row), or no row for a root or an
 /// unknown ID.
 ///

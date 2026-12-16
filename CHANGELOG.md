@@ -22,6 +22,9 @@ applied: a minor release could break the public API, and every break is listed u
   `distinguish`: places with `role` and `qualifier` (D-406).
 - `elevation_or_place` in the engine, the API and every binding: the terrain from a DEM, else
   the stored height of the nearest place within 750 m, saying which answered (#5, D-407).
+- `names` and `name_in` in the API and every binding: a place's names with language, type,
+  origin and a machine flag, and its name in one language, a person's before a machine's
+  (#4).
 - `tgd export --names` lists each place's names with language and origin, as
   `tgd get --names` does (#12).
 

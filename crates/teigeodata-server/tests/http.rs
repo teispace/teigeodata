@@ -85,6 +85,40 @@ async fn call(app: &Arc<App>, uri: &str, origin: Option<&str>) -> (StatusCode, V
     (status, json, cors)
 }
 
+/// `label` puts the label first with its role and the units around it after, as `context`;
+/// `distinguish` qualifies places of one name and leaves a unique name alone (D-406).
+#[tokio::test]
+async fn a_label_has_roles_and_twins_have_qualifiers() {
+    let (app, model, _dir) = app(Seams::default());
+    let row = (0..model.ids.len())
+        .find(|&r| model.parents.get(r).copied().flatten().is_some())
+        .unwrap();
+    // A label: the label first with its role, the units around it after, `context`.
+    let (_, j, _) = call(&app, "/v1/label?lat=27.5&lon=85", None).await;
+    let roles: Vec<&str> = j["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["role"].as_str().unwrap())
+        .collect();
+    assert!(matches!(roles[0], "settlement" | "unit"), "{j}");
+    assert!(roles[1..].iter().all(|r| *r == "context"), "{j}");
+    // Places of one name are told apart by a qualifier; a unique name has none.
+    let twins: Vec<String> = (0..model.ids.len())
+        .filter(|&r| model.names[r][0].text == model.names[row][0].text)
+        .map(|r| model.ids[r].to_string())
+        .collect();
+    let (_, j, _) = call(
+        &app,
+        &format!("/v1/distinguish?ids={}", twins.join(",")),
+        None,
+    )
+    .await;
+    for r in j["results"].as_array().unwrap() {
+        assert_eq!(r.get("qualifier").is_some(), twins.len() > 1, "{j}");
+    }
+}
+
 #[tokio::test]
 async fn every_route_answers_with_its_attribution() {
     let (app, model, dir) = app(Seams::default());
@@ -116,30 +150,6 @@ async fn every_route_answers_with_its_attribution() {
         let n = j["results"].as_array().unwrap().len();
         assert!(n > 0, "{uri}: {j}");
         assert_eq!(j["attribution"], NOTICE, "{uri}");
-    }
-    // A label: the label first with its role, the units around it after, `context`.
-    let (_, j, _) = call(&app, "/v1/label?lat=27.5&lon=85", None).await;
-    let roles: Vec<&str> = j["results"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|r| r["role"].as_str().unwrap())
-        .collect();
-    assert!(matches!(roles[0], "settlement" | "unit"), "{j}");
-    assert!(roles[1..].iter().all(|r| *r == "context"), "{j}");
-    // Places of one name are told apart by a qualifier; a unique name has none.
-    let twins: Vec<String> = (0..model.ids.len())
-        .filter(|&r| model.names[r][0].text == model.names[row][0].text)
-        .map(|r| model.ids[r].to_string())
-        .collect();
-    let (_, j, _) = call(
-        &app,
-        &format!("/v1/distinguish?ids={}", twins.join(",")),
-        None,
-    )
-    .await;
-    for r in j["results"].as_array().unwrap() {
-        assert_eq!(r.get("qualifier").is_some(), twins.len() > 1, "{j}");
     }
     // Nothing found: 200, an empty list and no attribution.
     let (s, j, _) = call(&app, "/v1/search?q=zzzzzzzz", None).await;

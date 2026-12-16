@@ -462,6 +462,42 @@ public final class Engine: @unchecked Sendable {
         return takeData(out)
     }
 
+    /// Every name of the place with this ID, its canonical name first (D-227): `name`,
+    /// `lang` (a BCP 47 tag such as `ne-Deva`, null where unknown), `kind` (`official`,
+    /// `local`, `alt`, … null where unstated), `origin` (`source`, `reviewed`, `romanised`, …)
+    /// and `machine` (1 where a program wrote it, as a romanisation; an app may show it
+    /// differently). No rows for an unknown ID.
+    ///
+    /// # Errors
+    ///
+    /// `ErrorCode::InvalidArgument` if `id` is not a place ID; `ErrorCode::Corrupt` if a
+    /// section read is corrupt; `MissingComponent` without the names component.
+    public func names(_ id: String) throws(TeiGeodataError) -> Data {
+        var out = tg_bytes()
+        var id = id
+        let status = withExtendedLifetime(self) { id.withUTF8 { idBytes in tg_engine_names(raw, idBytes.baseAddress, idBytes.count, &out) } }
+        try check(status)
+        return takeData(out)
+    }
+
+    /// The place's name in `lang` (TG-37), as one row with `names`' columns, or
+    /// no row where it has none: `lang` is a BCP 47 language (`ne`) or language and script
+    /// (`ne-Deva`, so a romanisation tagged `ne` is not taken). A name a person wrote comes
+    /// before a machine's, then the packs' order, which puts a place's common name before its
+    /// long official form.
+    ///
+    /// # Errors
+    ///
+    /// As `names`.
+    public func nameIn(_ id: String, lang: String) throws(TeiGeodataError) -> Data {
+        var out = tg_bytes()
+        var id = id
+        var lang = lang
+        let status = withExtendedLifetime(self) { id.withUTF8 { idBytes in lang.withUTF8 { langBytes in tg_engine_name_in(raw, idBytes.baseAddress, idBytes.count, langBytes.baseAddress, langBytes.count, &out) } } }
+        try check(status)
+        return takeData(out)
+    }
+
     /// The place's parent as the packs answer for it (one row), or no row for a root or an
     /// unknown ID.
     ///

@@ -1843,6 +1843,22 @@ pub struct NameInfo {
 
 #[cfg(feature = "names")]
 impl NameInfo {
+    /// Its language and script as a BCP 47 tag: `ne-Deva`, `ne` without a script, `und-Deva`
+    /// for a script alone; `None` when neither is known.
+    #[must_use]
+    pub fn language_tag(&self) -> Option<String> {
+        let tag = |t: teigeodata_format::names::Tag| {
+            let (b, n) = t.to_bytes();
+            String::from_utf8_lossy(b.get(..n).unwrap_or_default()).into_owned()
+        };
+        match (self.lang, self.script) {
+            (Some(l), Some(s)) => Some(format!("{}-{}", tag(l), tag(s))),
+            (Some(l), None) => Some(tag(l)),
+            (None, Some(s)) => Some(format!("und-{}", tag(s))),
+            (None, None) => None,
+        }
+    }
+
     fn of(n: &teigeodata_format::names::Name<'_, '_>) -> Self {
         Self {
             lang: n.lang(),

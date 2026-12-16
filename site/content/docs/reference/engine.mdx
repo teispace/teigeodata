@@ -806,6 +806,166 @@ public unsafe byte[] Get(string id);
 </Tabs>
 
 
+## `names`
+
+Every name of the place with this ID, its canonical name first: `name`, `lang` (a BCP 47 tag such as `ne-Deva`, null where unknown), `kind` (`official`, `local`, `alt`, … null where unstated), `origin` (`source`, `reviewed`, `romanised`, …) and `machine` (1 where a program wrote it, as a romanisation; an app may show it differently). No rows for an unknown ID.
+
+**Errors.** `ErrorCode::InvalidArgument` if `id` is not a place ID; `ErrorCode::Corrupt` if a section read is corrupt; `MissingComponent` without the names component.
+
+<Tabs groupId="lang" persist items={["Rust", "Python", "JavaScript", "Swift", "Java and Kotlin", "Dart", "Go", "C", "C++", ".NET"]}>
+<Tab value="Rust">
+
+```rust
+pub fn names(&self, id: &str) -> Result<Blob>
+```
+
+</Tab>
+<Tab value="Python">
+
+```python
+def names(self, id: str) -> Blob: ...
+```
+
+</Tab>
+<Tab value="JavaScript">
+
+```ts
+names(id: string): Buffer;
+```
+
+</Tab>
+<Tab value="Swift">
+
+```swift
+public func names(_ id: String) throws(TeiGeodataError) -> Data
+```
+
+</Tab>
+<Tab value="Java and Kotlin">
+
+```java
+public byte[] names(String id);
+```
+
+</Tab>
+<Tab value="Dart">
+
+```dart
+Uint8List names(String id);
+```
+
+</Tab>
+<Tab value="Go">
+
+```go
+func (h *Engine) Names(id string) ([]byte, error)
+```
+
+</Tab>
+<Tab value="C">
+
+```c
+int32_t tg_engine_names(const tg_engine *handle, const uint8_t *id, size_t id_len, tg_bytes *out);
+```
+
+</Tab>
+<Tab value="C++">
+
+```cpp
+Blob names(std::string_view id) const;
+```
+
+</Tab>
+<Tab value=".NET">
+
+```csharp
+public unsafe byte[] Names(string id);
+```
+
+</Tab>
+</Tabs>
+
+
+## `name_in`
+
+The place's name in `lang` (TG-37), as one row with `names`' columns, or no row where it has none: `lang` is a BCP 47 language (`ne`) or language and script (`ne-Deva`, so a romanisation tagged `ne` is not taken). A name a person wrote comes before a machine's, then the packs' order, which puts a place's common name before its long official form.
+
+**Errors.** As `names`.
+
+<Tabs groupId="lang" persist items={["Rust", "Python", "JavaScript", "Swift", "Java and Kotlin", "Dart", "Go", "C", "C++", ".NET"]}>
+<Tab value="Rust">
+
+```rust
+pub fn name_in(&self, id: &str, lang: &str) -> Result<Blob>
+```
+
+</Tab>
+<Tab value="Python">
+
+```python
+def name_in(self, id: str, lang: str) -> Blob: ...
+```
+
+</Tab>
+<Tab value="JavaScript">
+
+```ts
+nameIn(id: string, lang: string): Buffer;
+```
+
+</Tab>
+<Tab value="Swift">
+
+```swift
+public func nameIn(_ id: String, lang: String) throws(TeiGeodataError) -> Data
+```
+
+</Tab>
+<Tab value="Java and Kotlin">
+
+```java
+public byte[] nameIn(String id, String lang);
+```
+
+</Tab>
+<Tab value="Dart">
+
+```dart
+Uint8List nameIn(String id, String lang);
+```
+
+</Tab>
+<Tab value="Go">
+
+```go
+func (h *Engine) NameIn(id string, lang string) ([]byte, error)
+```
+
+</Tab>
+<Tab value="C">
+
+```c
+int32_t tg_engine_name_in(const tg_engine *handle, const uint8_t *id, size_t id_len, const uint8_t *lang, size_t lang_len, tg_bytes *out);
+```
+
+</Tab>
+<Tab value="C++">
+
+```cpp
+Blob name_in(std::string_view id, std::string_view lang) const;
+```
+
+</Tab>
+<Tab value=".NET">
+
+```csharp
+public unsafe byte[] NameIn(string id, string lang);
+```
+
+</Tab>
+</Tabs>
+
+
 ## `parent`
 
 The place's parent as the packs answer for it (one row), or no row for a root or an unknown ID.

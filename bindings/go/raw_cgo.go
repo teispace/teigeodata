@@ -117,6 +117,12 @@ int32_t teigeodata_w_engine_layers(uintptr_t handle, uint32_t *out, teigeodata_b
 int32_t teigeodata_w_engine_get(uintptr_t handle, const uint8_t *id, size_t id_len, teigeodata_bytes *out, teigeodata_bytes *msg);
 #cgo noescape teigeodata_w_engine_get
 #cgo nocallback teigeodata_w_engine_get
+int32_t teigeodata_w_engine_names(uintptr_t handle, const uint8_t *id, size_t id_len, teigeodata_bytes *out, teigeodata_bytes *msg);
+#cgo noescape teigeodata_w_engine_names
+#cgo nocallback teigeodata_w_engine_names
+int32_t teigeodata_w_engine_name_in(uintptr_t handle, const uint8_t *id, size_t id_len, const uint8_t *lang, size_t lang_len, teigeodata_bytes *out, teigeodata_bytes *msg);
+#cgo noescape teigeodata_w_engine_name_in
+#cgo nocallback teigeodata_w_engine_name_in
 int32_t teigeodata_w_engine_parent(uintptr_t handle, const uint8_t *id, size_t id_len, teigeodata_bytes *out, teigeodata_bytes *msg);
 #cgo noescape teigeodata_w_engine_parent
 #cgo nocallback teigeodata_w_engine_parent
@@ -401,6 +407,14 @@ func rawEngineLayers(handle uintptr, out *uint32, msg *tgBytes) int32 {
 
 func rawEngineGet(handle uintptr, id *byte, idLen uintptr, out *tgBytes, msg *tgBytes) int32 {
 	return int32(C.teigeodata_w_engine_get(C.uintptr_t(handle), (*C.uint8_t)(id), C.size_t(idLen), (*C.teigeodata_bytes)(unsafe.Pointer(out)), (*C.teigeodata_bytes)(unsafe.Pointer(msg))))
+}
+
+func rawEngineNames(handle uintptr, id *byte, idLen uintptr, out *tgBytes, msg *tgBytes) int32 {
+	return int32(C.teigeodata_w_engine_names(C.uintptr_t(handle), (*C.uint8_t)(id), C.size_t(idLen), (*C.teigeodata_bytes)(unsafe.Pointer(out)), (*C.teigeodata_bytes)(unsafe.Pointer(msg))))
+}
+
+func rawEngineNameIn(handle uintptr, id *byte, idLen uintptr, lang *byte, langLen uintptr, out *tgBytes, msg *tgBytes) int32 {
+	return int32(C.teigeodata_w_engine_name_in(C.uintptr_t(handle), (*C.uint8_t)(id), C.size_t(idLen), (*C.uint8_t)(lang), C.size_t(langLen), (*C.teigeodata_bytes)(unsafe.Pointer(out)), (*C.teigeodata_bytes)(unsafe.Pointer(msg))))
 }
 
 func rawEngineParent(handle uintptr, id *byte, idLen uintptr, out *tgBytes, msg *tgBytes) int32 {

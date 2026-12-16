@@ -41,6 +41,8 @@ var (
 	pEngineRemove            func(uintptr, uint32, *bool) int32
 	pEngineLayers            func(uintptr, *uint32) int32
 	pEngineGet               func(uintptr, *byte, uintptr, *tgBytes) int32
+	pEngineNames             func(uintptr, *byte, uintptr, *tgBytes) int32
+	pEngineNameIn            func(uintptr, *byte, uintptr, *byte, uintptr, *tgBytes) int32
 	pEngineParent            func(uintptr, *byte, uintptr, *tgBytes) int32
 	pEngineAncestors         func(uintptr, *byte, uintptr, *tgBytes) int32
 	pEngineChildren          func(uintptr, *byte, uintptr, *tgBytes) int32
@@ -149,6 +151,8 @@ func rawLoad(path string) error {
 	bind(lib, &pEngineRemove, "tg_engine_remove")
 	bind(lib, &pEngineLayers, "tg_engine_layers")
 	bind(lib, &pEngineGet, "tg_engine_get")
+	bind(lib, &pEngineNames, "tg_engine_names")
+	bind(lib, &pEngineNameIn, "tg_engine_name_in")
 	bind(lib, &pEngineParent, "tg_engine_parent")
 	bind(lib, &pEngineAncestors, "tg_engine_ancestors")
 	bind(lib, &pEngineChildren, "tg_engine_children")
@@ -437,6 +441,32 @@ func rawEngineGet(handle uintptr, id *byte, idLen uintptr, out *tgBytes, msg *tg
 	}
 	runtime.LockOSThread()
 	status := pEngineGet(handle, id, idLen, out)
+	if status != 0 {
+		status = pLastError(msg)
+	}
+	runtime.UnlockOSThread()
+	return status
+}
+
+func rawEngineNames(handle uintptr, id *byte, idLen uintptr, out *tgBytes, msg *tgBytes) int32 {
+	if pEngineNames == nil {
+		return -1
+	}
+	runtime.LockOSThread()
+	status := pEngineNames(handle, id, idLen, out)
+	if status != 0 {
+		status = pLastError(msg)
+	}
+	runtime.UnlockOSThread()
+	return status
+}
+
+func rawEngineNameIn(handle uintptr, id *byte, idLen uintptr, lang *byte, langLen uintptr, out *tgBytes, msg *tgBytes) int32 {
+	if pEngineNameIn == nil {
+		return -1
+	}
+	runtime.LockOSThread()
+	status := pEngineNameIn(handle, id, idLen, lang, langLen, out)
 	if status != 0 {
 		status = pLastError(msg)
 	}

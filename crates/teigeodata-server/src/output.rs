@@ -286,19 +286,9 @@ pub struct NameOut {
 fn all_names(engine: &Engine, place: &Place, buf: &mut [u8]) -> Result<Vec<NameOut>, Error> {
     let mut out = Vec::new();
     engine.names(place, buf, |text, info| {
-        let tag = |t: teigeodata_engine::Tag| {
-            let (b, n) = t.to_bytes();
-            String::from_utf8_lossy(b.get(..n).unwrap_or_default()).into_owned()
-        };
-        let lang = match (info.lang, info.script) {
-            (Some(l), Some(s)) => Some(format!("{}-{}", tag(l), tag(s))),
-            (Some(l), None) => Some(tag(l)),
-            (None, Some(s)) => Some(format!("und-{}", tag(s))),
-            (None, None) => None,
-        };
         out.push(NameOut {
             text: text.to_owned(),
-            lang,
+            lang: info.language_tag(),
             kind: info.kind.map(teigeodata_engine::NameType::as_str),
             origin: info.origin.name(),
             machine: info.origin.is_machine(),

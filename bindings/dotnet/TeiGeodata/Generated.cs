@@ -673,6 +673,50 @@ public sealed partial class Engine : IDisposable
     }
 
     /// <summary>
+    /// Every name of the place with this ID, its canonical name first (D-227): `name`,
+    /// `lang` (a BCP 47 tag such as `ne-Deva`, null where unknown), `kind` (`official`,
+    /// `local`, `alt`, … null where unstated), `origin` (`source`, `reviewed`, `romanised`, …)
+    /// and `machine` (1 where a program wrote it, as a romanisation; an app may show it
+    /// differently). No rows for an unknown ID.
+    ///
+    /// # Errors
+    ///
+    /// `ErrorCode::InvalidArgument` if `id` is not a place ID; `ErrorCode::Corrupt` if a
+    /// section read is corrupt; `MissingComponent` without the names component.
+    /// </summary>
+    public unsafe byte[] Names(string id)
+    {
+        using var idUtf8 = new Utf8(id, stackalloc byte[Utf8.Stack]);
+        TgBytes @out = default;
+        int status;
+        status = Native.tg_engine_names(handle, idUtf8.Pointer, idUtf8.Length, &@out);
+        Interop.Check(status);
+        return Interop.TakeBytes(@out);
+    }
+
+    /// <summary>
+    /// The place's name in `lang` (TG-37), as one row with `names`' columns, or
+    /// no row where it has none: `lang` is a BCP 47 language (`ne`) or language and script
+    /// (`ne-Deva`, so a romanisation tagged `ne` is not taken). A name a person wrote comes
+    /// before a machine's, then the packs' order, which puts a place's common name before its
+    /// long official form.
+    ///
+    /// # Errors
+    ///
+    /// As `names`.
+    /// </summary>
+    public unsafe byte[] NameIn(string id, string lang)
+    {
+        using var idUtf8 = new Utf8(id, stackalloc byte[Utf8.Stack]);
+        using var langUtf8 = new Utf8(lang, stackalloc byte[Utf8.Stack]);
+        TgBytes @out = default;
+        int status;
+        status = Native.tg_engine_name_in(handle, idUtf8.Pointer, idUtf8.Length, langUtf8.Pointer, langUtf8.Length, &@out);
+        Interop.Check(status);
+        return Interop.TakeBytes(@out);
+    }
+
+    /// <summary>
     /// The place's parent as the packs answer for it (one row), or no row for a root or an
     /// unknown ID.
     ///
@@ -2059,6 +2103,12 @@ internal static unsafe partial class Native
 
     [LibraryImport(Lib)]
     internal static partial int tg_engine_get(EngineHandle handle, byte* id, nuint idLen, TgBytes* @out);
+
+    [LibraryImport(Lib)]
+    internal static partial int tg_engine_names(EngineHandle handle, byte* id, nuint idLen, TgBytes* @out);
+
+    [LibraryImport(Lib)]
+    internal static partial int tg_engine_name_in(EngineHandle handle, byte* id, nuint idLen, byte* lang, nuint langLen, TgBytes* @out);
 
     [LibraryImport(Lib)]
     internal static partial int tg_engine_parent(EngineHandle handle, byte* id, nuint idLen, TgBytes* @out);

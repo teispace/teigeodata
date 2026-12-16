@@ -190,6 +190,12 @@ external int _tgEngineLayers(Pointer<Void> self, Pointer<Uint32> out);
 @Native<Int32 Function(Pointer<Void>, Pointer<Uint8>, Size, Pointer<TgBytes>)>(symbol: 'tg_engine_get', isLeaf: true)
 external int _tgEngineGet(Pointer<Void> self, Pointer<Uint8> id, int idLen, Pointer<TgBytes> out);
 
+@Native<Int32 Function(Pointer<Void>, Pointer<Uint8>, Size, Pointer<TgBytes>)>(symbol: 'tg_engine_names', isLeaf: true)
+external int _tgEngineNames(Pointer<Void> self, Pointer<Uint8> id, int idLen, Pointer<TgBytes> out);
+
+@Native<Int32 Function(Pointer<Void>, Pointer<Uint8>, Size, Pointer<Uint8>, Size, Pointer<TgBytes>)>(symbol: 'tg_engine_name_in', isLeaf: true)
+external int _tgEngineNameIn(Pointer<Void> self, Pointer<Uint8> id, int idLen, Pointer<Uint8> lang, int langLen, Pointer<TgBytes> out);
+
 @Native<Int32 Function(Pointer<Void>, Pointer<Uint8>, Size, Pointer<TgBytes>)>(symbol: 'tg_engine_parent', isLeaf: true)
 external int _tgEngineParent(Pointer<Void> self, Pointer<Uint8> id, int idLen, Pointer<TgBytes> out);
 
@@ -631,6 +637,23 @@ final class TeiGeodata {
   Uint8List _engineGet(Pointer<Void> handle, String id) {
     final idLen = _utf8(id);
     final status = _tgEngineGet(handle, _input, idLen, _bytes);
+    _check(status);
+    return _takeBlob();
+  }
+
+  Uint8List _engineNames(Pointer<Void> handle, String id) {
+    final idLen = _utf8(id);
+    final status = _tgEngineNames(handle, _input, idLen, _bytes);
+    _check(status);
+    return _takeBlob();
+  }
+
+  Uint8List _engineNameIn(Pointer<Void> handle, String id, String lang) {
+    final idAt = 0;
+    final idLen = _utf8(id, idAt);
+    final langAt = idAt + idLen;
+    final langLen = _utf8(lang, langAt);
+    final status = _tgEngineNameIn(handle, _input + idAt, idLen, _input + langAt, langLen, _bytes);
     _check(status);
     return _takeBlob();
   }
@@ -1117,6 +1140,29 @@ final class Engine implements Finalizable {
   /// `ErrorCode::InvalidArgument` if `id` is not a place ID; `ErrorCode::Corrupt` if a
   /// section read is corrupt.
   Uint8List get(String id) => _lib._engineGet(_live, id);
+
+  /// Every name of the place with this ID, its canonical name first (D-227): `name`,
+  /// `lang` (a BCP 47 tag such as `ne-Deva`, null where unknown), `kind` (`official`,
+  /// `local`, `alt`, … null where unstated), `origin` (`source`, `reviewed`, `romanised`, …)
+  /// and `machine` (1 where a program wrote it, as a romanisation; an app may show it
+  /// differently). No rows for an unknown ID.
+  ///
+  /// # Errors
+  ///
+  /// `ErrorCode::InvalidArgument` if `id` is not a place ID; `ErrorCode::Corrupt` if a
+  /// section read is corrupt; `MissingComponent` without the names component.
+  Uint8List names(String id) => _lib._engineNames(_live, id);
+
+  /// The place's name in `lang` (TG-37), as one row with `names`' columns, or
+  /// no row where it has none: `lang` is a BCP 47 language (`ne`) or language and script
+  /// (`ne-Deva`, so a romanisation tagged `ne` is not taken). A name a person wrote comes
+  /// before a machine's, then the packs' order, which puts a place's common name before its
+  /// long official form.
+  ///
+  /// # Errors
+  ///
+  /// As `names`.
+  Uint8List nameIn(String id, String lang) => _lib._engineNameIn(_live, id, lang);
 
   /// The place's parent as the packs answer for it (one row), or no row for a root or an
   /// unknown ID.

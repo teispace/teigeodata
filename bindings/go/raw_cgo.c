@@ -227,6 +227,22 @@ int32_t teigeodata_w_engine_get(uintptr_t handle, const uint8_t *id, size_t id_l
     return status == 0 ? 0 : p_tg_last_error(msg);
 }
 
+static int32_t (*p_tg_engine_names)(const void *handle, const void *id, size_t id_len, void *out);
+
+int32_t teigeodata_w_engine_names(uintptr_t handle, const uint8_t *id, size_t id_len, teigeodata_bytes *out, teigeodata_bytes *msg) {
+    if (p_tg_engine_names == NULL) return -1;
+    const int32_t status = p_tg_engine_names((const void *)handle, id, id_len, out);
+    return status == 0 ? 0 : p_tg_last_error(msg);
+}
+
+static int32_t (*p_tg_engine_name_in)(const void *handle, const void *id, size_t id_len, const void *lang, size_t lang_len, void *out);
+
+int32_t teigeodata_w_engine_name_in(uintptr_t handle, const uint8_t *id, size_t id_len, const uint8_t *lang, size_t lang_len, teigeodata_bytes *out, teigeodata_bytes *msg) {
+    if (p_tg_engine_name_in == NULL) return -1;
+    const int32_t status = p_tg_engine_name_in((const void *)handle, id, id_len, lang, lang_len, out);
+    return status == 0 ? 0 : p_tg_last_error(msg);
+}
+
 static int32_t (*p_tg_engine_parent)(const void *handle, const void *id, size_t id_len, void *out);
 
 int32_t teigeodata_w_engine_parent(uintptr_t handle, const uint8_t *id, size_t id_len, teigeodata_bytes *out, teigeodata_bytes *msg) {
@@ -675,6 +691,8 @@ char *teigeodata_load(const char *path) {
     *(void **)&p_tg_engine_remove = teigeodata_sym(lib, "tg_engine_remove");
     *(void **)&p_tg_engine_layers = teigeodata_sym(lib, "tg_engine_layers");
     *(void **)&p_tg_engine_get = teigeodata_sym(lib, "tg_engine_get");
+    *(void **)&p_tg_engine_names = teigeodata_sym(lib, "tg_engine_names");
+    *(void **)&p_tg_engine_name_in = teigeodata_sym(lib, "tg_engine_name_in");
     *(void **)&p_tg_engine_parent = teigeodata_sym(lib, "tg_engine_parent");
     *(void **)&p_tg_engine_ancestors = teigeodata_sym(lib, "tg_engine_ancestors");
     *(void **)&p_tg_engine_children = teigeodata_sym(lib, "tg_engine_children");

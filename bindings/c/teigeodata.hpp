@@ -484,6 +484,29 @@ class Engine {
     /// section read is corrupt.
     Blob get(std::string_view id) const;
 
+    /// Every name of the place with this ID, its canonical name first (D-227): `name`,
+    /// `lang` (a BCP 47 tag such as `ne-Deva`, null where unknown), `kind` (`official`,
+    /// `local`, `alt`, … null where unstated), `origin` (`source`, `reviewed`, `romanised`, …)
+    /// and `machine` (1 where a program wrote it, as a romanisation; an app may show it
+    /// differently). No rows for an unknown ID.
+    ///
+    /// # Errors
+    ///
+    /// `ErrorCode::InvalidArgument` if `id` is not a place ID; `ErrorCode::Corrupt` if a
+    /// section read is corrupt; `MissingComponent` without the names component.
+    Blob names(std::string_view id) const;
+
+    /// The place's name in `lang` (TG-37), as one row with `names`' columns, or
+    /// no row where it has none: `lang` is a BCP 47 language (`ne`) or language and script
+    /// (`ne-Deva`, so a romanisation tagged `ne` is not taken). A name a person wrote comes
+    /// before a machine's, then the packs' order, which puts a place's common name before its
+    /// long official form.
+    ///
+    /// # Errors
+    ///
+    /// As `names`.
+    Blob name_in(std::string_view id, std::string_view lang) const;
+
     /// The place's parent as the packs answer for it (one row), or no row for a root or an
     /// unknown ID.
     ///
@@ -1090,6 +1113,20 @@ inline std::uint32_t Engine::layers() const {
 inline Blob Engine::get(std::string_view id) const {
     tg_bytes out{};
     const std::int32_t status = tg_engine_get(raw_, detail::utf8(id), id.size(), &out);
+    detail::check(status);
+    return Blob(out);
+}
+
+inline Blob Engine::names(std::string_view id) const {
+    tg_bytes out{};
+    const std::int32_t status = tg_engine_names(raw_, detail::utf8(id), id.size(), &out);
+    detail::check(status);
+    return Blob(out);
+}
+
+inline Blob Engine::name_in(std::string_view id, std::string_view lang) const {
+    tg_bytes out{};
+    const std::int32_t status = tg_engine_name_in(raw_, detail::utf8(id), id.size(), detail::utf8(lang), lang.size(), &out);
     detail::check(status);
     return Blob(out);
 }

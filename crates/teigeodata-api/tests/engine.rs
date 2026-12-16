@@ -318,6 +318,58 @@ fn distinguish_qualifies_only_shared_names() {
     );
 }
 
+/// `names` lists every name, canonical first, with its tag, type, origin and machine flag;
+/// `name_in` picks a person's name in the language before a machine's, and the language and
+/// script must both match when the script is given (TG-37).
+#[test]
+fn names_and_the_name_in_a_language() {
+    use teigeodata_engine::{NameType, Origin, Tag};
+    let mut model = synthetic(400, 11);
+    let row = country(&model);
+    let name = |text: &str, script: &str, kind, origin: Origin| common::OwnedName {
+        text: text.into(),
+        lang: Tag::new("ne"),
+        script: Tag::new(script),
+        kind: Some(kind),
+        valid: (None, None),
+        rule: origin.code(),
+    };
+    model.names[row].extend([
+        name("Sinthalyanda", "Latn", NameType::Alt, Origin::Romanisation),
+        name("सिन्थल्याण्ड", "Deva", NameType::Official, Origin::Official),
+        name("सिन्थल्याण्ड गणराज्य", "Deva", NameType::Alt, Origin::Official),
+    ]);
+    let engine = Engine::new();
+    engine.open_bytes(&model.encode()).unwrap();
+    let id = model.ids[row].to_string();
+
+    let all = engine.names(&id).unwrap();
+    assert_eq!(strings(&all, "name")[0].as_deref(), Some("Synthland"));
+    assert_eq!(rows(&all), 4);
+    let lang = strings(&all, "lang");
+    assert_eq!(lang[0], None);
+    assert_eq!(lang[2].as_deref(), Some("ne-Deva"));
+    assert_eq!(strings(&all, "kind")[2].as_deref(), Some("official"));
+    let r = Reader::new(all.as_bytes()).unwrap();
+    let Some(View::U8(machine)) = r.column("machine") else {
+        panic!("machine is not u8")
+    };
+    assert_eq!(machine.u8s().collect::<Vec<_>>(), [0, 1, 0, 0]);
+
+    // A person's name before the romanisation stored ahead of it; the first in stored order.
+    let ne = engine.name_in(&id, "ne").unwrap();
+    assert_eq!(strings(&ne, "name"), [Some("सिन्थल्याण्ड".to_owned())]);
+    let latn = engine.name_in(&id, "ne-Latn").unwrap();
+    assert_eq!(strings(&latn, "name"), [Some("Sinthalyanda".to_owned())]);
+    assert_eq!(rows(&engine.name_in(&id, "hi").unwrap()), 0);
+    assert_eq!(rows(&engine.name_in(&id, "not a tag").unwrap()), 0);
+    assert_eq!(rows(&engine.names("tgd:np/zzzzzz").unwrap()), 0);
+    assert_eq!(
+        engine.names("nope").unwrap_err().code,
+        ErrorCode::InvalidArgument
+    );
+}
+
 #[test]
 fn errors_are_typed() {
     let (engine, _) = open();

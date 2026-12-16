@@ -649,6 +649,49 @@ func (h *Engine) Get(id string) ([]byte, error) {
 	return takeBytes(out), nil
 }
 
+// Every name of the place with this ID, its canonical name first (D-227): `name`,
+// `lang` (a BCP 47 tag such as `ne-Deva`, null where unknown), `kind` (`official`,
+// `local`, `alt`, … null where unstated), `origin` (`source`, `reviewed`, `romanised`, …)
+// and `machine` (1 where a program wrote it, as a romanisation; an app may show it
+// differently). No rows for an unknown ID.
+//
+// # Errors
+//
+// `ErrorCode::InvalidArgument` if `id` is not a place ID; `ErrorCode::Corrupt` if a
+// section read is corrupt; `MissingComponent` without the names component.
+func (h *Engine) Names(id string) ([]byte, error) {
+	handle := h.acquire()
+	defer h.release()
+	var out tgBytes
+	var msg tgBytes
+	status := rawEngineNames(handle, unsafe.StringData(id), uintptr(len(id)), &out, &msg)
+	if status != 0 {
+		return nil, newError(status, &msg, "tg_engine_names")
+	}
+	return takeBytes(out), nil
+}
+
+// The place's name in `lang` (TG-37), as one row with `names`' columns, or
+// no row where it has none: `lang` is a BCP 47 language (`ne`) or language and script
+// (`ne-Deva`, so a romanisation tagged `ne` is not taken). A name a person wrote comes
+// before a machine's, then the packs' order, which puts a place's common name before its
+// long official form.
+//
+// # Errors
+//
+// As `names`.
+func (h *Engine) NameIn(id string, lang string) ([]byte, error) {
+	handle := h.acquire()
+	defer h.release()
+	var out tgBytes
+	var msg tgBytes
+	status := rawEngineNameIn(handle, unsafe.StringData(id), uintptr(len(id)), unsafe.StringData(lang), uintptr(len(lang)), &out, &msg)
+	if status != 0 {
+		return nil, newError(status, &msg, "tg_engine_name_in")
+	}
+	return takeBytes(out), nil
+}
+
 // The place's parent as the packs answer for it (one row), or no row for a root or an
 // unknown ID.
 //
