@@ -104,8 +104,9 @@ wrong reason is the failure we watch for most.
 
 This machine is shared with other projects (16 GB RAM, 10 cores, limited disk).
 
-- Up to **5–6 parallel agents**, of which **at most 1–2 do heavy work** (cargo builds, data
-  builds, Docker, `act`). Research and docs agents are light.
+- Up to **5–6 parallel agents** (the maintainer asked for them, 2026-12-16), of which **at most
+  2 compile locally at once**; data builds and full suites go to CI (§9). Research, docs and
+  triage agents are light.
 - Give each agent a narrow brief, its own files, and the research note to write. Agents never
   edit the same file. Review what they return before it lands.
 - `CARGO_BUILD_JOBS` stays at 4–6 when another heavy job runs.
@@ -140,7 +141,11 @@ This machine is shared with other projects (16 GB RAM, 10 cores, limited disk).
 ## 9. CI
 
 The repository is **public**, so GitHub Actions runs CI (free for public repos). Do not run
-`act` for this repository. Batch pushes rather than pushing every commit. Workflows, runners and
+`act` for this repository. **Heavy work runs on GitHub, light work locally (2026-12-16):** data
+builds, whole-workspace suites, fuzzing, benchmarks and releases run in CI; locally an agent
+edits, runs only the tests the change touches and pushes, so development stays fast and the
+shared machine stays free. Push verified batches often; read CI's result instead of repeating
+it locally. Workflows, runners and
 sharded data builds: [docs/06-engineering/ci.md](docs/06-engineering/ci.md).
 
 ## 10. Writing
