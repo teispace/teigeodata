@@ -12,6 +12,10 @@ applied: a minor release could break the public API, and every break is listed u
 
 ### Added
 
+- `app-seed`, a layer an app library ships for search at the first launch (#2): Nepal's units
+  to level 3, the world's countries, capitals and cities of 1,000,000 or more, under 500 kB on
+  the wire, with the IDs of `app-np` and `app-world`. Embed profiles gain a part's own build
+  and row filters (`keep`), and `forge world` a `--min-population` cut that keeps capitals.
 - `label_at` in the engine, the API and every binding: "where am I" as a person says it, the
   settlement or locality holding the point, else the finest named admin unit, with the named
   units around it as context; ward numbers and other coded names are never a label (#6,

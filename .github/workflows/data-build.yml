@@ -127,6 +127,18 @@ jobs:
           # The released registries when there are any, else a first build (D-260, D-261).
           forge/target/fast/forge world --release "$RELEASE" ${{ matrix.flag }} ${IDS:+"$IDS"}
           cargo xtask check-pack data/build/baseline/world/world-baseline-${{ matrix.build }}.tgd ${{ matrix.flag }}
+      - name: The seed's world part (TG-35, D-413)
+        # `app-world`'s names, its cities cut to capitals and cities of 1,000,000 or more; the
+        # `seed` job builds `app-seed` from it and the main pack.
+        if: matrix.build == 'lite'
+        run: |
+          forge/target/fast/forge fetch geonames-cities5000 geonames-alternate-names \
+            wikidata-aliases-en cldr-49-ne wikidata-labels-ne wikidata-labels-hi
+          forge/target/fast/forge world --release "$RELEASE" --lite ${IDS:+"$IDS"} \
+            --cities geonames-cities5000 --min-population 1000000 \
+            --alternates geonames-alternate-names --aliases wikidata-aliases-en \
+            --labels cldr-49-ne --labels wikidata-labels-ne --labels wikidata-labels-hi
+          cargo xtask check-pack data/build/baseline/world/world-baseline-lite-geonames-cities5000-pop1000000-*.tgd --lite
       - name: The shipped baseline, one file (D-153; Z1 fails the stage past 8 MB)
         run: |
           forge/target/fast/forge embed ${{ matrix.flag }}
@@ -177,6 +189,7 @@ jobs:
           cp data/build/pack/${{ matrix.cc }}/${{ matrix.cc }}-places-$b.tgd out/
           for f in data/build/baseline/${{ matrix.cc }}/${{ matrix.cc }}-baseline-$b.tgd \
                    data/build/baseline/world/world-baseline-$b.tgd \
+                   data/build/baseline/world/world-baseline-"$b"-geonames-cities5000-pop1000000-*.tgd \
                    data/build/baseline/baseline-$b.tgd; do
             if [ -f "$f" ]; then cp "$f" out/; fi
           done
@@ -201,3 +214,50 @@ jobs:
             data/build/baseline/world/*-${{ matrix.build }}.md
             data/build/baseline/summary-${{ matrix.build }}.md
           if-no-files-found: ignore
+
+  seed:
+    # The seed an app library ships (TG-35, D-413): Nepal from the main pack, the world from the
+    # lite job's seed world part, each with its own build's IDs. G-wire holds it to 500 kB.
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain (from rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            .
+            forge
+      - name: Build the forge
+        run: cargo build --manifest-path forge/Cargo.toml --profile fast --bin forge --locked
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: np-main-packs
+          path: main
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: np-lite-packs
+          path: lite
+      - name: The layer and its gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data/build/pack/np data/build/baseline/world
+          cp main/np-places-main.tgd data/build/pack/np/
+          cp lite/world-baseline-lite-geonames-cities5000-pop1000000-*.tgd data/build/baseline/world/
+          forge/target/fast/forge fetch tzdb-2026f
+          forge/target/fast/forge embed --profile app-seed --release "$RELEASE"
+          cargo xtask check-pack data/build/embed/app-seed-main.tgd
+          cat data/build/embed/summary-app-seed-main.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-seed
+          path: |
+            data/build/embed/app-seed-main.tgd
+            data/build/embed/summary-app-seed-main.md
+          retention-days: 14
+          if-no-files-found: error

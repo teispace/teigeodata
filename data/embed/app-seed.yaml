@@ -1,0 +1,33 @@
+# The seed an app library ships inside itself (TG-35, D-413): place search offline at the first
+# launch, before any pack is downloaded. Nepal's provinces, districts and local levels from the
+# main build (the IDs `app-np` gives them), the world's countries, capitals and cities of
+# 1,000,000 or more from the lite build (the IDs `app-world` gives them), by point, named in
+# Nepali, English, Hindi and Sanskrit, with search and their zones' rules. The world part leaves
+# out its own Nepal rows: lite and main serials are two lines (D-368).
+about: >-
+  The first-launch seed of an app: Nepal's provinces, districts and local levels, the world's
+  countries, capitals and cities of 1,000,000 or more, by point, named in Nepali, English,
+  Hindi and Sanskrit.
+build: main
+components: [point, admin, names, search, timezone, tz-rules]
+# Nepali, Hindi and Sanskrit in Devanagari only: GeoNames tags romanisations `ne` (D-215).
+languages: [ne-Deva, en, hi-Deva, sa-Deva]
+# The world as `app-world` names it, its cities cut at the build to capitals and cities of
+# 1,000,000 or more (`forge world --min-population`): the cut needs the city list's rank.
+world: geonames-cities5000
+world_build: lite
+world_min_population: 1000000
+world_alternates: geonames-alternate-names
+world_aliases: [wikidata-aliases-en]
+world_labels: [cldr-49-ne, wikidata-labels-ne, wikidata-labels-hi]
+world_outlines: none
+# Countries, the cut cities and the zone areas `tz-rules` compiles from; no first-level units
+# (a city's parent becomes its country).
+world_keep: { kinds: [country, settlement, timezone_area] }
+countries:
+  np:
+    rows: all
+    outlines: none
+    keep: { kinds: [country, admin], max_level: 3, former: false }
+address: app-seed
+wire_kb: 500

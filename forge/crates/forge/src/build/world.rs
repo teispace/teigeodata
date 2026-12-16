@@ -88,6 +88,24 @@ pub(super) struct City {
     pub(super) timezone: String,
 }
 
+/// The rank of a national capital (`P.PPLC`, `sources::settlement_rank`).
+const CAPITAL_RANK: u8 = 4;
+
+/// The cities of `min` people or more, and every national capital whatever its size or an
+/// unknown count (TG-35); all of them without a `min`.
+fn large_or_capital(cities: Vec<City>, min: Option<u64>) -> Vec<City> {
+    let Some(min) = min else { return cities };
+    cities
+        .into_iter()
+        .filter(|c| {
+            c.rank >= CAPITAL_RANK
+                || c.population
+                    .and_then(|n| u64::try_from(n).ok())
+                    .is_some_and(|n| n >= min)
+        })
+        .collect()
+}
+
 /// Every row of the city list: the `.txt` table inside its zip.
 pub(super) fn read_cities(zip: &Path) -> Result<Vec<City>, String> {
     let mut out = Vec::new();
@@ -251,6 +269,8 @@ struct Args {
     admin: String,
     admin1: String,
     cities: String,
+    /// Only cities of this many people or more, and national capitals (TG-35).
+    min_population: Option<u64>,
     tz: String,
     tolerance_m: u32,
     /// Overture's islets smaller than this are left out; by default the tolerance's square
@@ -289,26 +309,43 @@ impl Args {
             .chain(&self.aliases)
             .map(String::as_str)
             .collect();
-        variant(&self.cities, &extra, &self.labels, &self.towns)
+        variant(
+            (&self.cities, self.min_population),
+            &extra,
+            &self.labels,
+            &self.towns,
+        )
     }
 
     /// The name this part holds its serials under in the shared registries (D-267): the build
     /// for the default rows, else the build and what adds rows (the city list, the towns), so
     /// one part never retires the serials only another part holds.
     fn holder(&self, build: &str) -> String {
-        format!("{build}{}", variant(&self.cities, &[], &[], &self.towns))
+        format!(
+            "{build}{}",
+            variant((&self.cities, self.min_population), &[], &[], &self.towns)
+        )
     }
 }
 
-/// The file-name part of a world part built from `cities`, the `extra` sources (alternate
-/// names, unit populations other than the default, aliases), the label chain `labels` and the
-/// towns of `towns` (TG-13, D-221, D-259, D-265, D-266, D-268): empty for the default list and
-/// none of them, so the default file keeps its name.
-pub(crate) fn variant(cities: &str, extra: &[&str], labels: &[String], towns: &[String]) -> String {
+/// The file-name part of a world part built from `cities` (its list, and the fewest people a
+/// city has, capitals aside), the `extra` sources (alternate names, unit populations other
+/// than the default, aliases), the label chain `labels` and the towns of `towns` (TG-13,
+/// D-221, D-259, D-265, D-266, D-268, TG-35): empty for the default list and none of them, so
+/// the default file keeps its name.
+pub(crate) fn variant(
+    (cities, min_population): (&str, Option<u64>),
+    extra: &[&str],
+    labels: &[String],
+    towns: &[String],
+) -> String {
     let mut v = String::new();
     if cities != DEFAULT_CITIES {
         v.push('-');
         v.push_str(cities);
+    }
+    if let Some(n) = min_population {
+        let _ = write!(v, "-pop{n}");
     }
     for s in extra {
         v.push('-');
@@ -341,13 +378,14 @@ pub(crate) const DEFAULT_CITIES: &str = "geonames-cities15000";
 pub(crate) const DEFAULT_POPULATIONS: &str = "wikidata-unit-population";
 
 fn parse(args: &[String]) -> Result<Args, String> {
-    let usage = "usage: forge world --release <v> [--lite] [--admin <source>] [--admin1 <source>] [--cities <source>] [--tz <source>] [--tolerance-m <m>] [--islet-km2 <km²>] [--alternates <source>] [--populations <source> | --no-populations] [--aliases <source>]… [--labels <source>]… [--towns <cc>]… [--ids <dir> | --fresh-ids] [--key <seed-file>]";
+    let usage = "usage: forge world --release <v> [--lite] [--admin <source>] [--admin1 <source>] [--cities <source>] [--min-population <people>] [--tz <source>] [--tolerance-m <m>] [--islet-km2 <km²>] [--alternates <source>] [--populations <source> | --no-populations] [--aliases <source>]… [--labels <source>]… [--towns <cc>]… [--ids <dir> | --fresh-ids] [--key <seed-file>]";
     let mut a = Args {
         release: String::new(),
         lite: false,
         admin: "ne-admin0-nep".into(),
         admin1: String::new(),
         cities: DEFAULT_CITIES.into(),
+        min_population: None,
         tz: DEFAULT_TZ.into(),
         tolerance_m: 0,
         islet_km2: -1.0,
@@ -370,6 +408,15 @@ fn parse(args: &[String]) -> Result<Args, String> {
             "--admin" => a.admin = value()?,
             "--admin1" => a.admin1 = value()?,
             "--cities" => a.cities = value()?,
+            "--min-population" => {
+                a.min_population = Some(
+                    value()?
+                        .parse()
+                        .ok()
+                        .filter(|&n: &u64| n > 0)
+                        .ok_or("--min-population: people, above 0")?,
+                );
+            }
             "--tz" => a.tz = value()?,
             "--tolerance-m" => {
                 a.tolerance_m = value()?
@@ -1365,7 +1412,7 @@ fn world_rows(
     rows.extend(unit_rows(&part.units, countries, &labels)?);
     let skip: BTreeSet<String> = packs.iter().cloned().collect();
     let (cities, fallback, orphans, near) = city_rows(
-        read_cities(&lock.path(root, &a.cities)?)?,
+        large_or_capital(read_cities(&lock.path(root, &a.cities)?)?, a.min_population),
         countries,
         &part.units,
         &skip,
@@ -1813,9 +1860,45 @@ fn verify(bytes: &[u8], places: &[&Place]) -> Result<(), String> {
 #[cfg(test)]
 #[allow(clippy::unwrap_used, reason = "tests")]
 mod tests {
-    use super::{Row, code_owners, namespace};
+    use super::{City, Row, code_owners, large_or_capital, namespace, variant};
     use crate::build::Place;
     use teigeodata_core::PlaceKind;
+
+    /// TG-35: with a minimum, a city stays when it has that many people or is a national
+    /// capital, whatever its size or an unknown count; without one, every city stays. The cut
+    /// names its own world part.
+    #[test]
+    fn a_population_cut_keeps_large_cities_and_every_capital() {
+        let city = |id: u64, population: Option<i64>, rank: u8| City {
+            id,
+            name: String::new(),
+            ascii: String::new(),
+            point: (0, 0),
+            cc: "xx".into(),
+            population,
+            rank,
+            elevation: None,
+            timezone: String::new(),
+        };
+        let all = vec![
+            city(1, Some(1_000_000), 3),
+            city(2, Some(999_999), 3),
+            city(3, Some(30_000), 4),
+            city(4, None, 4),
+            city(5, None, 2),
+        ];
+        let ids = |v: Vec<City>| v.into_iter().map(|c| c.id).collect::<Vec<_>>();
+        assert_eq!(
+            ids(large_or_capital(all.clone(), Some(1_000_000))),
+            [1, 3, 4]
+        );
+        assert_eq!(ids(large_or_capital(all, None)), [1, 2, 3, 4, 5]);
+        assert_eq!(
+            variant(("geonames-cities5000", Some(1_000_000)), &[], &[], &[]),
+            "-geonames-cities5000-pop1000000"
+        );
+        assert_eq!(variant((super::DEFAULT_CITIES, None), &[], &[], &[]), "");
+    }
 
     fn row(cc: &str, kind: PlaceKind, population: Option<i64>) -> Row {
         Row {

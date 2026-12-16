@@ -109,11 +109,13 @@ outlines (4.8 MB), the substring and search indexes (3.7 MB), the point-to-unit 
 | `app-np` (main build, D-363: all of Nepal, wards at 50 m; no world part) | 108,995 | 10,235,920 | 6,520,540 |
 | `app-np-100` (the same, outlines at 100 m) | 108,995 | 9,185,808 | 5,513,639 |
 | `dem-coarse-np` (TG-33: Nepal's coarse terrain grid alone, no rows) | 0 | 527,424 | 518,561 |
+| `app-seed` trial (TG-35, local, 2026-12-17: Nepal main to level 3 with former units, the `app-world` part cut to countries, zone areas and settlements of 1,000,000+ by embed, so no small capitals; budget 500 kB) | 2,074 | 382,872 | 233,421 |
 
 ## Changelog
 
 | Date | Change | Why |
 |---|---|---|
+| 2026-12-17 | An `app-seed` trial measured locally; the layer itself is built and gated in CI's data build | D-413 |
 | 2026-11-22 | `app-world`, `app-np`, `app-np-100` and `dem-coarse-np` measured | D-366 |
 | 2026-11-17 | The `app` profile (TG-26) and its variants measured; a part may leave its outlines out | D-362 |
 | 2026-11-13 | Countries named in Nepali by CLDR 49 with their short and variant forms (237 of 248, from 160): `tithipatra` 9,240,757 → 9,240,708 B wire | D-257 |

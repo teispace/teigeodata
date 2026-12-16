@@ -834,6 +834,20 @@ on macOS, `ps` RSS leaves out compressed and swapped memory.
 Measured 2026-11-10 (main, world + Nepal, with D-154): 39,395 rows, 5,895,268 B, in 0.5 s at
 a 26 MB peak; about 18 kB less than the two parts apart.
 
+
+## Consumer layers (`embed --profile`)
+
+`forge embed --profile <name>` builds a layer from `data/embed/<name>.yaml`, a data file
+(TG-12, D-213); the options are listed in `embed_profile.rs`'s module documentation. A layer is
+the world part and any countries, each cut by its profile: its outlines' tolerance or none, its
+name languages, and since D-413 its build (`build` per country, `world_build`) and its rows
+(`keep`, `world_keep`: kinds, a unit's deepest level, a settlement's fewest people, former
+units or not). The world part leaves out the rows of a country whose part comes from another
+build, since lite and main serials are two lines (D-368). The ID gate checks every kept row of
+every part. `app-seed` (TG-35) is Nepal's units to level 3 from the main build and the world's
+countries, capitals and cities of 1,000,000 or more from the lite build, whose world part `forge
+world --min-population` cuts where a city's rank is known. A `forge` test reads every profile.
+
 ## The baseline slice (`baseline`)
 
 `forge baseline <cc> [--lite] [--tolerance-m <m>] [--cities <source>] [--key <seed-file>]`

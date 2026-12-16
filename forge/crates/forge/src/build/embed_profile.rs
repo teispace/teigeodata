@@ -19,6 +19,12 @@
 //!   TG-13), the default list when absent, or `none` for a layer of its countries alone
 //!   (TG-27); `world_tolerance_m` and `world_outlines` cut the world part's boundaries as a
 //!   country's (TG-26);
+//! - per part, `build` (`world_build` for the world part: a part from the other build than the
+//!   layer's, keeping that build's IDs) and `keep` (only rows of some `kinds`, units to
+//!   `max_level`, settlements of `min_population` or more, without former units when `former:
+//!   false`; `world_keep` for the world part, TG-35). The world part leaves out the rows of a
+//!   country whose part comes from another build: lite and main serials are two lines and may
+//!   collide (D-368);
 //! - `wire_kb`: the layer's budget on the wire (the transport asset, zstd 19).
 //!
 //! The world part comes first, then the countries by code; a later part's row replaces an
@@ -38,11 +44,14 @@ use std::path::Path;
 use std::time::Instant;
 
 use serde::Deserialize;
+use teigeodata_core::PlaceKind;
 use teigeodata_format::arcs::Arcs;
 use teigeodata_format::component::{Component, Components};
+use teigeodata_format::components::{Components as Fields, Populations};
 use teigeodata_format::extract::{self, NameRule, Part};
+use teigeodata_format::idmap::IdMap;
 use teigeodata_format::names::{NameRecord, Names, Tag};
-use teigeodata_format::places::Places;
+use teigeodata_format::places::{FLAG_FORMER, Places};
 use teigeodata_format::search::{self, Search};
 use teigeodata_format::{Encoding, Kind, Pack};
 use teigeodata_sync::measure::Measured;
@@ -72,6 +81,10 @@ struct File {
     /// [`NO_WORLD`] for no world part.
     #[serde(default)]
     world: Option<String>,
+    /// The fewest people a world city has, capitals aside (`forge world --min-population`,
+    /// TG-35).
+    #[serde(default)]
+    world_min_population: Option<u64>,
     /// The world part's label chain (`forge world --labels`, D-221).
     #[serde(default)]
     world_labels: Vec<String>,
@@ -98,6 +111,12 @@ struct File {
     /// Whether the world part keeps its boundaries (TG-26).
     #[serde(default)]
     world_outlines: Outlines,
+    /// The world part's rows kept (TG-35); every row when absent.
+    #[serde(default)]
+    world_keep: Keep,
+    /// The build the world part comes from, when not the layer's (TG-35).
+    #[serde(default)]
+    world_build: Option<String>,
     /// The layer's own manifest address (TG-26): with it the layer is named apart from the
     /// world part it was cut from and takes the release given by `--release`; without it the
     /// layer keeps the world part's address and release (the `baseline` profile).
@@ -122,10 +141,88 @@ enum Outlines {
 #[serde(deny_unknown_fields)]
 struct Country {
     rows: Rows,
+    /// The build its part comes from, when not the layer's (TG-35).
+    #[serde(default)]
+    build: Option<String>,
     #[serde(default)]
     tolerance_m: Option<u32>,
     #[serde(default)]
     outlines: Outlines,
+    /// Its rows kept (TG-35); every row when absent.
+    #[serde(default)]
+    keep: Keep,
+}
+
+/// `keep`: which rows of a part the layer keeps (TG-35). A row is kept when its kind is listed
+/// (every kind when none is), a unit is no deeper than `max_level`, and a settlement has
+/// `min_population` people or more (a settlement of unknown size is left out then). A kept
+/// row's parent is its nearest kept ancestor ([`extract::merge`]).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Keep {
+    #[serde(default)]
+    kinds: Vec<String>,
+    #[serde(default)]
+    max_level: Option<u8>,
+    #[serde(default)]
+    min_population: Option<u32>,
+    /// Whether former units stay (the default).
+    #[serde(default = "yes")]
+    former: bool,
+}
+
+impl Default for Keep {
+    fn default() -> Self {
+        Self {
+            kinds: Vec::new(),
+            max_level: None,
+            min_population: None,
+            former: true,
+        }
+    }
+}
+
+const fn yes() -> bool {
+    true
+}
+
+impl Keep {
+    /// Whether it keeps every row: nothing to read per row.
+    fn all(&self) -> bool {
+        self.kinds.is_empty()
+            && self.max_level.is_none()
+            && self.min_population.is_none()
+            && self.former
+    }
+
+    /// The kinds it names, checked: a misspelt kind would silently keep nothing.
+    fn kinds(&self) -> Result<Vec<PlaceKind>, String> {
+        self.kinds
+            .iter()
+            .map(|k| {
+                (0..=u32::from(u8::MAX))
+                    .filter_map(PlaceKind::from_code)
+                    .find(|p| p.name() == k)
+                    .ok_or_else(|| format!("`keep`: `{k}` is not a place kind"))
+            })
+            .collect()
+    }
+
+    /// Whether it keeps a row of `kind` at `level` with `people`, former or not, given the
+    /// checked `kinds`.
+    fn keeps(
+        &self,
+        kinds: &[PlaceKind],
+        (kind, level, people, former): (PlaceKind, u8, Option<u32>, bool),
+    ) -> bool {
+        (self.former || !former)
+            && (kinds.is_empty() || kinds.contains(&kind))
+            && (kind != PlaceKind::Admin || self.max_level.is_none_or(|m| level <= m))
+            && (kind != PlaceKind::Settlement
+                || self
+                    .min_population
+                    .is_none_or(|m| people.is_some_and(|n| n >= m)))
+    }
 }
 
 /// `machine_names`: what becomes of the names a program wrote.
@@ -153,6 +250,11 @@ struct Input {
     tolerance_m: Option<u32>,
     /// The country whose profile keyed its search; `None` for the world part.
     cc: Option<String>,
+    /// Its rows kept.
+    keep: Keep,
+    /// The countries whose rows it leaves out: for the world part, those whose part comes from
+    /// another build (D-368).
+    without: Vec<[u8; 2]>,
 }
 
 pub(super) fn run(
@@ -209,7 +311,7 @@ pub(super) fn run(
             keys: k.as_ref(),
         })
         .collect();
-    let keeps: Vec<Vec<u32>> = packs.iter().map(all_rows).collect::<Result<_, _>>()?;
+    let keeps = kept(&packs, &inputs)?;
     let lods: Vec<u8> = packs
         .iter()
         .zip(&inputs)
@@ -257,7 +359,7 @@ pub(super) fn run(
         root,
         name,
         &p,
-        (&inputs, &packs),
+        (&inputs, &packs, &keeps),
         &sections,
         (key, tzdb.as_deref(), named),
         (t, &outlines),
@@ -441,7 +543,7 @@ pub(super) fn tz_rules(
     // part's) replaces an earlier one of the same zone.
     let mut zones: BTreeMap<String, u32> = BTreeMap::new();
     for row in 0..places.len() {
-        if places.kind(row) != Some(teigeodata_core::PlaceKind::TimezoneArea) {
+        if places.kind(row) != Some(PlaceKind::TimezoneArea) {
             continue;
         }
         let name = names
@@ -477,7 +579,7 @@ fn finish(
     root: &Path,
     name: &str,
     p: &File,
-    (inputs, packs): (&[Input], &[Pack<'_>]),
+    (inputs, packs, keeps): (&[Input], &[Pack<'_>], &[Vec<u32>]),
     sections: &[extract::Body],
     (key, tzdb, named): (Option<&str>, Option<&str>, Option<(&str, &str)>),
     (t, outlines): (Instant, &str),
@@ -490,7 +592,7 @@ fn finish(
     let replaced = if rowless {
         0
     } else {
-        super::embed::check_ids(packs, &out)?
+        super::embed::check_kept_ids(packs, Some(keeps), &out)?
     };
     let asset =
         transport::encode(&out, |d| zstd::bulk::compress(d, 19).ok()).map_err(|e| e.to_string())?;
@@ -582,7 +684,7 @@ fn coverage(p: &File, inputs: &[Input], sections: &[extract::Body]) -> Result<St
     // Group 0 is the rest of the layer; group g > 0 is own[g - 1].
     let mut counts = vec![(0_usize, vec![0_usize; langs.len()]); own.len() + 1];
     for row in 0..places.len() {
-        if places.kind(row) == Some(teigeodata_core::PlaceKind::TimezoneArea) {
+        if places.kind(row) == Some(PlaceKind::TimezoneArea) {
             continue;
         }
         let cc = ids
@@ -659,11 +761,26 @@ fn inputs(root: &Path, p: &File, build: &str) -> Result<Vec<Input>, String> {
     let read = |f: &Path| fs::read(f).map_err(|e| format!("{}: {e}", f.display()));
     let mut out = Vec::new();
     if p.world.as_deref() != Some(NO_WORLD) {
-        out.push(world_input(root, p, build)?);
+        let world_build = p.world_build.as_deref().unwrap_or(build);
+        if !matches!(world_build, "lite" | "main") {
+            return Err(format!("world: build `{world_build}`, not lite or main"));
+        }
+        let mut world = world_input(root, p, world_build)?;
+        world.without = p
+            .countries
+            .iter()
+            .filter(|(_, c)| c.build.as_deref().unwrap_or(build) != world_build)
+            .filter_map(|(cc, _)| <[u8; 2]>::try_from(cc.as_bytes()).ok())
+            .collect();
+        out.push(world);
     } else if p.countries.is_empty() {
         return Err("`world: none` with no country leaves the layer empty".to_owned());
     }
     for (cc, c) in &p.countries {
+        let build = c.build.as_deref().unwrap_or(build);
+        if !matches!(build, "lite" | "main") {
+            return Err(format!("{cc}: build `{build}`, not lite or main"));
+        }
         let f = match c.rows {
             Rows::Slice => root.join(format!(
                 "data/build/baseline/{cc}/{cc}-baseline-{build}.tgd"
@@ -678,6 +795,8 @@ fn inputs(root: &Path, p: &File, build: &str) -> Result<Vec<Input>, String> {
             bytes: outlined(read(&f)?, c.outlines)?,
             tolerance_m: c.tolerance_m,
             cc: Some(cc.clone()),
+            keep: c.keep.clone(),
+            without: Vec::new(),
         });
     }
     Ok(out)
@@ -698,7 +817,10 @@ fn world_input(root: &Path, p: &File, build: &str) -> Result<Input, String> {
         .map(String::as_str)
         .collect();
     let variant = super::world::variant(
-        p.world.as_deref().unwrap_or(super::world::DEFAULT_CITIES),
+        (
+            p.world.as_deref().unwrap_or(super::world::DEFAULT_CITIES),
+            p.world_min_population,
+        ),
         &extra,
         &p.world_labels,
         &p.world_towns,
@@ -711,16 +833,62 @@ fn world_input(root: &Path, p: &File, build: &str) -> Result<Input, String> {
         bytes: outlined(read(&world)?, p.world_outlines)?,
         tolerance_m: p.world_tolerance_m,
         cc: None,
+        keep: p.world_keep.clone(),
+        without: Vec::new(),
     })
 }
 
-fn all_rows(p: &Pack<'_>) -> Result<Vec<u32>, String> {
-    let n = Places::open(&p.section(Kind::PLACES).ok_or("a part without PLACES")?)
-        .map_err(|e| e.to_string())?
-        .len();
-    u32::try_from(n)
-        .map(|n| (0..n).collect())
-        .map_err(|_| "too many rows".to_owned())
+/// Each part's kept rows ([`kept_rows`]).
+fn kept(packs: &[Pack<'_>], inputs: &[Input]) -> Result<Vec<Vec<u32>>, String> {
+    packs
+        .iter()
+        .zip(inputs)
+        .map(|(pk, i)| kept_rows(pk, &i.keep, &i.without).map_err(|e| format!("{}: {e}", i.name)))
+        .collect()
+}
+
+/// The rows of a part the layer keeps: by `keep`, and none of a country in `without` (its ID's
+/// namespace).
+fn kept_rows(p: &Pack<'_>, keep: &Keep, without: &[[u8; 2]]) -> Result<Vec<u32>, String> {
+    let e = |e: teigeodata_format::Error| e.to_string();
+    let places =
+        Places::open(&p.section(Kind::PLACES).ok_or("a part without PLACES")?).map_err(e)?;
+    let n = u32::try_from(places.len()).map_err(|_| "too many rows".to_owned())?;
+    if keep.all() && without.is_empty() {
+        return Ok((0..n).collect());
+    }
+    let kinds = keep.kinds()?;
+    let ids = p
+        .section(Kind::IDMAP)
+        .map(|s| IdMap::open(&s))
+        .transpose()
+        .map_err(e)?;
+    let fields = p
+        .section(Kind::COMPONENTS)
+        .map(|s| Fields::open(&s))
+        .transpose()
+        .map_err(e)?;
+    let people = fields.as_ref().and_then(Populations::of);
+    if keep.min_population.is_some() && people.is_none() {
+        return Err("`keep` asks for a population the part does not carry".to_owned());
+    }
+    let mut out = Vec::new();
+    for (row, r) in (0..n).zip(0_usize..) {
+        let (Some(kind), Some(level)) = (places.kind(r), places.admin_level(r)) else {
+            continue;
+        };
+        let foreign = ids
+            .as_ref()
+            .and_then(|m| m.id(r))
+            .and_then(|id| id.namespace().country())
+            .is_some_and(|cc| without.contains(&cc));
+        let n = people.and_then(|p| p.get(r)).map(|(n, _)| n);
+        let former = places.flags(r).is_some_and(|f| f & FLAG_FORMER != 0);
+        if !foreign && keep.keeps(&kinds, (kind, level, n, former)) {
+            out.push(row);
+        }
+    }
+    Ok(out)
 }
 
 /// A part's pack as the merge takes it: as it is, or without the sections of `boundaries` and
@@ -860,7 +1028,59 @@ fn report(
 
 #[cfg(test)]
 mod tests {
-    use super::{Machine, keeps_name, language};
+    use super::{Keep, Machine, keeps_name, language};
+    use teigeodata_core::PlaceKind;
+
+    /// Every shipped profile reads, names known components, and keeps only known kinds: a
+    /// typo fails here, not in a data build.
+    #[test]
+    fn every_profile_reads() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+        let mut n = 0;
+        for entry in std::fs::read_dir(root.join("data/embed")).unwrap() {
+            let path = entry.unwrap().path();
+            let Some(name) = path.file_stem().and_then(|s| s.to_str()) else {
+                continue;
+            };
+            if path.extension().and_then(|e| e.to_str()) != Some("yaml") {
+                continue;
+            }
+            let (_, p) = super::read_profile(&root, name).unwrap();
+            super::components(&p.components).unwrap();
+            p.world_keep.kinds().unwrap();
+            for c in p.countries.values() {
+                c.keep.kinds().unwrap();
+            }
+            n += 1;
+        }
+        assert!(n >= 8, "{n} profiles");
+    }
+
+    /// TG-35: `keep` by kind, a unit's level, a settlement's people and a former unit; a
+    /// settlement of unknown size is left out under a minimum; a misspelt kind is refused.
+    #[test]
+    fn keep_filters_rows() {
+        let keep: Keep = serde_saphyr::from_str(
+            "{ kinds: [country, admin, settlement], max_level: 3, min_population: 1000000, former: false }",
+        )
+        .unwrap();
+        let kinds = keep.kinds().unwrap();
+        let k = |kind, level, people, former| keep.keeps(&kinds, (kind, level, people, former));
+        assert!(k(PlaceKind::Country, 0, None, false));
+        assert!(k(PlaceKind::Admin, 3, None, false));
+        assert!(!k(PlaceKind::Admin, 4, None, false));
+        assert!(!k(PlaceKind::Admin, 1, None, true));
+        assert!(k(PlaceKind::Settlement, 0, Some(1_000_000), false));
+        assert!(!k(PlaceKind::Settlement, 0, Some(999_999), false));
+        assert!(!k(PlaceKind::Settlement, 0, None, false));
+        assert!(!k(PlaceKind::Locality, 0, Some(5_000_000), false));
+        // The default keeps every row, former units too.
+        let all = Keep::default();
+        assert!(all.all());
+        assert!(all.keeps(&[], (PlaceKind::Admin, 9, None, true)));
+        let bad: Keep = serde_saphyr::from_str("{ kinds: [city] }").unwrap();
+        assert!(bad.kinds().unwrap_err().contains("`city`"));
+    }
     use teigeodata_format::names::{NameRecord, Origin, Tag};
 
     #[test]

@@ -246,13 +246,26 @@ type Want = (teigeodata_core::Point<teigeodata_core::E6>, Option<IsoCode>);
 /// Every ID of every part is one row of the merged pack, at the point and with the ISO 3166
 /// code of the last part that holds it. Returns how many rows a later part replaced.
 pub(super) fn check_ids(packs: &[Pack<'_>], merged: &[u8]) -> Result<usize, String> {
+    check_kept_ids(packs, None, merged)
+}
+
+/// [`check_ids`] over each part's `kept` rows, by part (TG-35); every row when `None`.
+pub(super) fn check_kept_ids(
+    packs: &[Pack<'_>],
+    kept: Option<&[Vec<u32>]>,
+    merged: &[u8],
+) -> Result<usize, String> {
     let e = |e: teigeodata_format::Error| format!("the baseline: {e}");
     let mut want: BTreeMap<PlaceId, Want> = BTreeMap::new();
     let mut total = 0;
-    for p in packs {
+    for (i, p) in packs.iter().enumerate() {
         let (ids, places) = open(p)?;
         let coded = codes(p, places.len())?;
-        for r in 0..ids.len() {
+        let rows: Vec<usize> = kept.and_then(|k| k.get(i)).map_or_else(
+            || (0..ids.len()).collect(),
+            |k| k.iter().map(|&r| r as usize).collect(),
+        );
+        for r in rows {
             let id = ids.id(r).ok_or("a row without an ID")?;
             let point = places.point(r).ok_or("a row without a point")?;
             let row = u32::try_from(r).map_err(|_| "too many rows")?;
