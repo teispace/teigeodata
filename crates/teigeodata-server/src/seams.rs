@@ -76,6 +76,10 @@ pub enum Operation {
     Distance,
     /// The countries and the catalog's packs at a point (D-318).
     Coverage,
+    /// "Where am I" at a point (D-406).
+    Label,
+    /// Places by ID told apart from others of their name (D-406).
+    Distinguish,
     /// Installing packs into the server's store, and asking how an install goes (D-318).
     Install,
     /// The pack set's description.
@@ -117,6 +121,8 @@ impl Operation {
             Self::Boundary => "boundary",
             Self::Distance => "distance",
             Self::Coverage => "coverage",
+            Self::Label => "label",
+            Self::Distinguish => "distinguish",
             Self::Install => "install",
             Self::Packs => "packs",
         }

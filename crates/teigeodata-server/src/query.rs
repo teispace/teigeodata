@@ -527,6 +527,92 @@ pub fn elevation(
     Ok(e.elevation_at(point::<E7>(lat, lon)?, s)?)
 }
 
+/// "Where am I" at a point (D-406): the label first, then the named units holding the point,
+/// coarse to fine, into `out`, with each one's role in `extras`; each with its distance and
+/// bearing to the point. Nothing where no pack holds a place.
+///
+/// # Errors
+/// A coordinate off the globe, or the engine's.
+pub(crate) fn label(
+    e: &Engine,
+    lat: f64,
+    lon: f64,
+    s: &mut Scratch,
+    out: &mut Vec<Item>,
+    extras: &mut Vec<output::Extra>,
+) -> Result<(), QueryError> {
+    use teigeodata_engine::LabelBasis;
+    out.clear();
+    extras.clear();
+    let Some(label) = e.label_at(point::<E6>(lat, lon)?, s)? else {
+        return Ok(());
+    };
+    let role = match label.basis {
+        LabelBasis::Settlement => "settlement",
+        LabelBasis::Unit => "unit",
+        _ => "nearest",
+    };
+    for (i, p) in core::iter::once(label.label)
+        .chain(label.context.iter().copied())
+        .enumerate()
+    {
+        let (plat, plon) = (p.point.lat_degrees(), p.point.lon_degrees());
+        out.push(Item {
+            meters: Some(teigeodata_engine::meters_between(plat, plon, lat, lon)),
+            bearing: Some(teigeodata_engine::bearing_deg(plat, plon, lat, lon)),
+            ..Item::from(p)
+        });
+        extras.push(output::Extra {
+            role: Some(if i == 0 { role } else { "context" }),
+            qualifier: None,
+        });
+    }
+    Ok(())
+}
+
+/// The places with these IDs, in order (unknown IDs left out), into `out`, each with the
+/// names of the fewest ancestors that tell it apart from rows of the same name in `extras`
+/// (D-406).
+///
+/// # Errors
+/// More IDs than `limits` allow, an ID that does not parse, or the engine's.
+pub(crate) fn distinguish(
+    e: &Engine,
+    ids: &[String],
+    limits: &Limits,
+    out: &mut Vec<Item>,
+    extras: &mut Vec<output::Extra>,
+) -> Result<(), QueryError> {
+    limits.count(ids.len())?;
+    out.clear();
+    extras.clear();
+    let mut places = Vec::with_capacity(ids.len());
+    for text in ids {
+        limits.text("an ID", text)?;
+        places.extend(e.get(id(text)?)?);
+    }
+    let mut chains = Vec::new();
+    e.distinguish(&places, &mut chains)?;
+    let mut buf = [0_u8; 1024];
+    for (p, chain) in places.into_iter().zip(&chains) {
+        let mut q = String::new();
+        for a in chain {
+            if let Some(n) = output::installed(e.name(a, &mut buf))? {
+                if !q.is_empty() {
+                    q.push_str(", ");
+                }
+                q.push_str(n);
+            }
+        }
+        out.push(Item::from(p));
+        extras.push(output::Extra {
+            role: None,
+            qualifier: (!q.is_empty()).then_some(q),
+        });
+    }
+    Ok(())
+}
+
 /// One end of a distance: a place by ID, or a point.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]

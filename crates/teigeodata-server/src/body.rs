@@ -23,6 +23,10 @@ pub(crate) enum Asked {
     /// The countries at or near a point and the catalog's packs for it: latitude, longitude,
     /// radius in metres.
     Coverage(f64, f64, Option<u32>),
+    /// "Where am I" at a point: latitude, longitude (D-406).
+    Label(f64, f64),
+    /// Places by ID, each with what tells it apart from others of its name (D-406).
+    Distinguish(Vec<String>),
 }
 
 impl Asked {
@@ -38,6 +42,8 @@ impl Asked {
             Self::Boundary(..) => Operation::Boundary,
             Self::Distance(..) => Operation::Distance,
             Self::Coverage(..) => Operation::Coverage,
+            Self::Label(..) => Operation::Label,
+            Self::Distinguish(_) => Operation::Distinguish,
         }
     }
 }
@@ -56,6 +62,35 @@ thread_local! {
         RefCell::new((Scratch::default(), Vec::new(), Vec::new()));
     /// Each worker's outline memory: a country's outline is large, read once per request.
     pub(crate) static SHAPE: RefCell<Outline> = RefCell::new(Outline::default());
+    /// Each worker's per-place additions of a label or distinguish answer.
+    static EXTRAS: RefCell<Vec<output::Extra>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Writes places with their [`output::Extra`]s, the places of `page` only, as a place answer.
+fn tagged(
+    e: &Engine,
+    items: &mut Vec<Item>,
+    extras: &mut Vec<output::Extra>,
+    geojson: bool,
+    page: Page,
+    out: &mut Vec<u8>,
+) -> Result<Answered, output::OutputError> {
+    let skip = page.skip.min(items.len());
+    items.drain(..skip);
+    extras.drain(..skip.min(extras.len()));
+    let more = items.len() > page.take;
+    items.truncate(page.take);
+    if geojson {
+        output::write_with(e, items, extras, Mode::Geojson, out)?;
+    } else {
+        out.extend_from_slice(b"{\"results\":");
+        output::write_with(e, items, extras, Mode::Json, out)?;
+        close(out, output::attribution_of(e, items).as_deref());
+    }
+    Ok(Answered {
+        results: items.len(),
+        more,
+    })
 }
 
 /// Ends a native body: `"attribution": …}`.
@@ -185,6 +220,14 @@ pub(crate) fn answer(
             Asked::Coverage(lat, lon, radius_m) => {
                 coverage(e, store, *lat, *lon, *radius_m, limits, out)
             }
+            Asked::Label(lat, lon) => EXTRAS.with_borrow_mut(|extras| {
+                query::label(e, *lat, *lon, s, items, extras)?;
+                tagged(e, items, extras, geojson, page, out).map_err(fail)
+            }),
+            Asked::Distinguish(ids) => EXTRAS.with_borrow_mut(|extras| {
+                query::distinguish(e, ids, limits, items, extras)?;
+                tagged(e, items, extras, geojson, page, out).map_err(fail)
+            }),
         }
     })
 }

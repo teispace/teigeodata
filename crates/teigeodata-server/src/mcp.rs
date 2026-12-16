@@ -5,7 +5,7 @@
 //!
 //! **Tools** ([`TOOLS`]): read-only `search`, `reverse`, `nearby`, `get_place`, `lookup`,
 //! `admin_at`, `hierarchy`, `children`, `timezone`, `elevation`, `postal`, `boundary`,
-//! `distance` and `packs` (D-317); over a store `coverage` ([`STORE_TOOLS`]), and on a server
+//! `distance`, `label` and `distinguish` (D-406) and `packs` (D-317); over a store `coverage` ([`STORE_TOOLS`]), and on a server
 //! that installs ([`Mcp::installing`]) `install` and `install_status` ([`INSTALL_TOOLS`],
 //! feature `store`, D-318): an install runs as a task for a client with the tasks extension,
 //! else as a handle, after the person confirms its size (MRTR elicitation, or
@@ -73,7 +73,7 @@ pub const DEPTH: usize = 250;
 pub const ATTRIBUTION: &str = "teigeodata/attribution";
 
 /// The tools, in the order `tools/list` gives them.
-pub const TOOLS: [&str; 17] = [
+pub const TOOLS: [&str; 19] = [
     "search",
     "reverse",
     "nearby",
@@ -87,6 +87,8 @@ pub const TOOLS: [&str; 17] = [
     "postal",
     "boundary",
     "distance",
+    "label",
+    "distinguish",
     "packs",
     "coverage",
     "install",
@@ -1236,6 +1238,17 @@ fn asked(name: &str, a: &Args<'_>, limits: &Limits) -> Result<Asked, QueryError>
 fn not_places(name: &str, a: &Args<'_>) -> Result<Option<Asked>, QueryError> {
     Ok(Some(match name {
         "elevation" => Asked::Elevation(a.need("lat")?, a.need("lon")?),
+        "label" => Asked::Label(a.need("lat")?, a.need("lon")?),
+        "distinguish" => match a.get("ids") {
+            Some(Value::Array(ids)) => Asked::Distinguish(
+                ids.iter()
+                    .map(|i| i.as_str().map(str::to_owned))
+                    .collect::<Option<_>>()
+                    .ok_or_else(|| bad("`ids` must be strings"))?,
+            ),
+            Some(_) => return Err(bad("`ids` must be an array of strings")),
+            None => return Err(bad("`ids` is required")),
+        },
         "coverage" => Asked::Coverage(
             a.need("lat")?,
             a.need("lon")?,
@@ -1598,6 +1611,22 @@ fn tools(limits: &Limits) -> Vec<Tool> {
             &distance_schema(),
         ),
         def(
+            "label",
+            "Where am I",
+            "A point as a person names it: the settlement or locality there, else the finest admin unit holding it, else the nearest place, first, with `role` settlement, unit or nearest; then the named units holding the point, coarse to fine, with `role` context. Ward numbers and other coded names are never a label.",
+            json!({ "lat": lat, "lon": lon }),
+            &["lat", "lon"],
+            &places,
+        ),
+        def(
+            "distinguish",
+            "Tell places apart",
+            "Places by ID, each with a `qualifier` where another place asked has the same name: the names of the fewest ancestors that tell them apart (Jogichaur, Dailekh beside Jogichaur, Jumla). For showing a list of places to a person.",
+            json!({ "ids": { "type": "array", "items": id, "minItems": 1, "maxItems": limits.limit } }),
+            &["ids"],
+            &places,
+        ),
+        def(
             "packs",
             "Installed packs",
             "The packs served: address, component, release, places, installed components and attribution.",
@@ -1648,7 +1677,7 @@ fn nullable(t: &str) -> Value {
 }
 
 fn places_schema() -> Value {
-    json!({
+    let mut schema = json!({
         "type": "object",
         "properties": {
             "results": { "type": "array", "items": {
@@ -1689,7 +1718,14 @@ fn places_schema() -> Value {
             "next_cursor": { "type": "string", "description": "Pass as `cursor` to the same tool for the next page; absent on the last." },
         },
         "required": ["results", "attribution"],
-    })
+    });
+    // Added in 1.4 (D-406); apart from the literal above, which is at `json!`'s depth limit.
+    if let Some(Value::Object(fields)) = schema.pointer_mut("/properties/results/items/properties")
+    {
+        fields.insert("role".into(), json!({ "type": "string", "description": "Its part in a label: settlement, unit or nearest for the label, context for the units around it (label)." }));
+        fields.insert("qualifier".into(), json!({ "type": "string", "description": "The ancestors' names that tell it apart from places of the same name (distinguish)." }));
+    }
+    schema
 }
 
 fn elevation_schema() -> Value {

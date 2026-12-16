@@ -211,6 +211,31 @@ The catalog's packs that cover a point, with their sizes: what to install for it
 GET /v1/coverage?lat=25.2048&lon=55.2708&radius_m=10000
 ```
 
+### `/v1/label`
+
+"Where am I" as a person says it: the settlement or locality within its radius of the point, else the finest admin unit holding it, else the nearest place, first, with its `role` (`settlement`, `unit` or `nearest`); then the named units holding the point, coarse to fine, with `role` `context`. Ward numbers and other coded names are never a label. Each place has `meters` and `bearing` to the point.
+
+| Parameter | Required | What |
+|---|---|---|
+| `lat` | yes | Latitude, WGS84 degrees, -90 to 90. |
+| `lon` | yes | Longitude, WGS84 degrees, -180 to 180. |
+
+```http
+GET /v1/label?lat=28.2096&lon=83.9856
+```
+
+### `/v1/distinguish`
+
+Places by ID, in the order asked, each with a `qualifier` where another place asked has the same name: the names of the fewest ancestors that tell them apart, such as `Dailekh` beside `Jumla`. IDs not found are left out.
+
+| Parameter | Required | What |
+|---|---|---|
+| `ids` | yes | Comma-separated place IDs, at most the server's `limit` bound. |
+
+```http
+GET /v1/distinguish?ids=tgd:np/1xhb,tgd:np/1wmc
+```
+
 ## Nominatim routes
 
 The parameters and fields of Nominatim that its clients use; what teigeodata cannot fill is left out, never faked. IDs are teigeodata's.

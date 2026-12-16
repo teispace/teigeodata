@@ -169,6 +169,21 @@ pub(crate) struct Full<'a> {
     /// Its class (`temple`, `palace`, …; D-381), when it has one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) class: Option<&'static str>,
+    /// Its part in a label answer: `settlement`, `unit` or `nearest` for the label, `context`
+    /// for the units around it (D-406).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) role: Option<&'static str>,
+    /// The names of the fewest ancestors that tell it apart from rows of the same name,
+    /// joined by `", "` (D-406).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) qualifier: Option<String>,
+}
+
+/// What a label or distinguish answer adds to each of its places (D-406).
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Extra {
+    pub(crate) role: Option<&'static str>,
+    pub(crate) qualifier: Option<String>,
 }
 
 /// The [`Full`] record of `item`, as [`record`].
@@ -181,6 +196,8 @@ pub(crate) fn full<'b>(
     Ok(Full {
         class: engine.class(&item.place)?,
         record: record(engine, item, bufs, with_point)?,
+        role: None,
+        qualifier: None,
     })
 }
 
@@ -348,6 +365,8 @@ pub fn feature(
     let properties = Full {
         record: properties,
         class: None,
+        role: None,
+        qualifier: None,
     };
     feature_full(out, place, properties)
 }
@@ -479,7 +498,25 @@ pub fn write(
     mode: Mode,
     out: &mut dyn Write,
 ) -> Result<(), OutputError> {
+    write_with(engine, items, &[], mode, out)
+}
+
+/// [`write`] with each item's [`Extra`] (by index; none past the end) in the JSON and GeoJSON
+/// records.
+pub(crate) fn write_with(
+    engine: &Engine,
+    items: &[Item],
+    extras: &[Extra],
+    mode: Mode,
+    out: &mut dyn Write,
+) -> Result<(), OutputError> {
     let mut bufs = Bufs::default();
+    let with = |r: &mut Full<'_>, i: usize| {
+        if let Some(x) = extras.get(i) {
+            r.role = x.role;
+            r.qualifier.clone_from(&x.qualifier);
+        }
+    };
     match mode {
         Mode::Text => {
             for item in items {
@@ -491,7 +528,8 @@ pub fn write(
             out.write_all(b"[")?;
             for (i, item) in items.iter().enumerate() {
                 out.write_all(if i == 0 { b"\n" } else { b",\n" })?;
-                let r = full(engine, item, &mut bufs, true)?;
+                let mut r = full(engine, item, &mut bufs, true)?;
+                with(&mut r, i);
                 serde_json::to_writer(&mut *out, &r)?;
             }
             out.write_all(b"\n]\n")?;
@@ -502,7 +540,8 @@ pub fn write(
                 if i > 0 {
                     out.write_all(b",\n")?;
                 }
-                let r = full(engine, item, &mut bufs, false)?;
+                let mut r = full(engine, item, &mut bufs, false)?;
+                with(&mut r, i);
                 feature_full(out, &item.place, r)?;
             }
             close_collection(out)?;

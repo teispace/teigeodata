@@ -221,6 +221,8 @@ fn every_tool_answers_what_its_schema_says() {
         ("boundary", json!({ "id": id })),
         ("distance", json!({ "from": id, "to": "27.5,85" })),
         ("distance", json!({ "from": "27.5,85", "to": "28,86" })),
+        ("label", json!({ "lat": 27.5, "lon": 85 })),
+        ("distinguish", json!({ "ids": [id, leaf, parent] })),
         ("packs", json!({})),
     ];
     let mut seen = std::collections::BTreeSet::new();

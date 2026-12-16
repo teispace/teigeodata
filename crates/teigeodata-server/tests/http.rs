@@ -108,12 +108,38 @@ async fn every_route_answers_with_its_attribution() {
         format!("/v1/hierarchy?id={leaf}"),
         format!("/v1/children?id={parent}&limit=3"),
         "/v1/tz?lat=27.5&lon=85&t=0".to_owned(),
+        "/v1/label?lat=27.5&lon=85".to_owned(),
+        format!("/v1/distinguish?ids={id},{leaf},{parent}"),
     ] {
         let (s, j, _) = call(&app, &uri, None).await;
         assert_eq!(s, StatusCode::OK, "{uri}: {j}");
         let n = j["results"].as_array().unwrap().len();
         assert!(n > 0, "{uri}: {j}");
         assert_eq!(j["attribution"], NOTICE, "{uri}");
+    }
+    // A label: the label first with its role, the units around it after, `context`.
+    let (_, j, _) = call(&app, "/v1/label?lat=27.5&lon=85", None).await;
+    let roles: Vec<&str> = j["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["role"].as_str().unwrap())
+        .collect();
+    assert!(matches!(roles[0], "settlement" | "unit"), "{j}");
+    assert!(roles[1..].iter().all(|r| *r == "context"), "{j}");
+    // Places of one name are told apart by a qualifier; a unique name has none.
+    let twins: Vec<String> = (0..model.ids.len())
+        .filter(|&r| model.names[r][0].text == model.names[row][0].text)
+        .map(|r| model.ids[r].to_string())
+        .collect();
+    let (_, j, _) = call(
+        &app,
+        &format!("/v1/distinguish?ids={}", twins.join(",")),
+        None,
+    )
+    .await;
+    for r in j["results"].as_array().unwrap() {
+        assert_eq!(r.get("qualifier").is_some(), twins.len() > 1, "{j}");
     }
     // Nothing found: 200, an empty list and no attribution.
     let (s, j, _) = call(&app, "/v1/search?q=zzzzzzzz", None).await;

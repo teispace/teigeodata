@@ -6,7 +6,7 @@ use crate::query::{Ask, At, Code, Limits, PostalAsk, QueryError};
 
 /// The routes under `/v1/`, in the order the fuzz harness picks them.
 #[cfg(feature = "fuzz")]
-pub(crate) const ROUTES: [&str; 18] = [
+pub(crate) const ROUTES: [&str; 20] = [
     "get",
     "lookup",
     "reverse",
@@ -21,6 +21,8 @@ pub(crate) const ROUTES: [&str; 18] = [
     "boundary",
     "distance",
     "coverage",
+    "label",
+    "distinguish",
     "none",
     "nominatim/search",
     "nominatim/reverse",
@@ -258,6 +260,21 @@ pub const ENDPOINTS: &[Endpoint] = &[
         examples: &["lat=25.2048&lon=55.2708&radius_m=10000"],
     },
     Endpoint {
+        path: "/v1/label",
+        doc: "\"Where am I\" as a person says it: the settlement or locality within its radius of the point, else the finest admin unit holding it, else the nearest place, first, with its `role` (`settlement`, `unit` or `nearest`); then the named units holding the point, coarse to fine, with `role` `context`. Ward numbers and other coded names are never a label. Each place has `meters` and `bearing` to the point.",
+        params: &[LAT, LON],
+        examples: &["lat=28.2096&lon=83.9856"],
+    },
+    Endpoint {
+        path: "/v1/distinguish",
+        doc: "Places by ID, in the order asked, each with a `qualifier` where another place asked has the same name: the names of the fewest ancestors that tell them apart, such as `Dailekh` beside `Jumla`. IDs not found are left out.",
+        params: &[req(
+            "ids",
+            "Comma-separated place IDs, at most the server's `limit` bound.",
+        )],
+        examples: &["ids=tgd:np/1xhb,tgd:np/1wmc"],
+    },
+    Endpoint {
         path: "/search",
         doc: "Nominatim's search: a JSON array of Nominatim places.",
         params: &[
@@ -493,6 +510,15 @@ pub(crate) fn asked(route: &str, p: &Params) -> Result<Asked, QueryError> {
 fn not_places(route: &str, p: &Params) -> Result<Option<Asked>, QueryError> {
     Ok(Some(match route {
         "elevation" => Asked::Elevation(p.need("lat")?, p.need("lon")?),
+        "label" => Asked::Label(p.need("lat")?, p.need("lon")?),
+        "distinguish" => Asked::Distinguish(
+            p.text("ids")?
+                .split(',')
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+                .collect(),
+        ),
         "boundary" => Asked::Boundary(p.text("id")?, p.parsed("lod")?),
         "coverage" => Asked::Coverage(p.need("lat")?, p.need("lon")?, p.parsed("radius_m")?),
         "distance" => Asked::Distance(At::parse(&p.text("from")?), At::parse(&p.text("to")?)),

@@ -28,6 +28,8 @@ The server's instructions to a client:
 | [`postal`](#postal) | Postal codes |
 | [`boundary`](#boundary) | Outline of a place |
 | [`distance`](#distance) | Distance and bearing |
+| [`label`](#label) | Where am I |
+| [`distinguish`](#distinguish) | Tell places apart |
 | [`packs`](#packs) | Installed packs |
 | [`coverage`](#coverage) | Packs for a point |
 | [`install`](#install) | Install packs |
@@ -273,6 +275,31 @@ Answers:
 | `result.to.lat` | number |  |
 | `result.to.lon` | number |  |
 
+### `label`
+
+**Where am I.** A point as a person names it: the settlement or locality there, else the finest admin unit holding it, else the nearest place, first, with `role` settlement, unit or nearest; then the named units holding the point, coarse to fine, with `role` context. Ward numbers and other coded names are never a label.
+
+Hints: read-only, idempotent.
+
+| Argument | Type | Required | What |
+|---|---|---|---|
+| `lat` | number | yes | Latitude, WGS84 degrees. -90 to 90. |
+| `lon` | number | yes | Longitude, WGS84 degrees. -180 to 180. |
+
+Answers [places](#places), a page at a time.
+
+### `distinguish`
+
+**Tell places apart.** Places by ID, each with a `qualifier` where another place asked has the same name: the names of the fewest ancestors that tell them apart (Jogichaur, Dailekh beside Jogichaur, Jumla). For showing a list of places to a person.
+
+Hints: read-only, idempotent.
+
+| Argument | Type | Required | What |
+|---|---|---|---|
+| `ids` | array of string | yes | 1 to 50 items. |
+
+Answers [places](#places), a page at a time.
+
 ### `packs`
 
 **Installed packs.** The packs served: address, component, release, places, installed components and attribution.
@@ -414,6 +441,8 @@ The answer of every place tool: a page of `results`, the `next_cursor` of the ne
 | `results[].names[].lang` | string | A BCP 47 tag, such as ne-Deva. |
 | `results[].population` | integer | Its number of people, when known. |
 | `results[].population_kind` | string | Where the number came from: stated (a source's count) or modelled (a population grid over an admin unit). |
+| `results[].qualifier` | string | The ancestors' names that tell it apart from places of the same name (distinguish). |
+| `results[].role` | string | Its part in a label: settlement, unit or nearest for the label, context for the units around it (label). |
 | `results[].score` | integer | Its search score, comparable only within one query. |
 | `results[].tz_abbr` | string | The zone's abbreviation at that instant. |
 | `results[].utc_offset` | string | The UTC offset at the instant asked, such as +05:45 (timezone). |

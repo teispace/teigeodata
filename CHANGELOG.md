@@ -18,6 +18,8 @@ applied: a minor release could break the public API, and every break is listed u
   D-406).
 - `distinguish`: the fewest ancestors that tell places of one name apart, for pickers that
   listed "Jogichaur" twice (#8, D-406).
+- The HTTP server's `/v1/label` and `/v1/distinguish` and the MCP tools `label` and
+  `distinguish`: places with `role` and `qualifier` (D-406).
 - `elevation_or_place` in the engine, the API and every binding: the terrain from a DEM, else
   the stored height of the nearest place within 750 m, saying which answered (#5, D-407).
 - `tgd export --names` lists each place's names with language and origin, as
