@@ -53,14 +53,11 @@ pub(crate) fn run(
         };
         let mut item = Item::from(place);
         item.all_names = names;
-        let record = output::record(&engine, &item, &mut bufs, !geojson).map_err(bad)?;
-        if geojson {
-            if row > 0 {
-                out.write_all(b",\n")?;
-            }
-            output::feature(out, &place, record)?;
-        } else {
-            serde_json::to_writer(&mut *out, &record)?;
+        if geojson && row > 0 {
+            out.write_all(b",\n")?;
+        }
+        output::write_one(&engine, &item, &mut bufs, geojson, out)?;
+        if !geojson {
             out.write_all(b"\n")?;
         }
     }

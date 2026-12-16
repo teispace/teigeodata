@@ -28,6 +28,7 @@ applied: a minor release could break the public API, and every break is listed u
 - A former admin unit says so: `Place::is_former`, the `former` column in every binding and
   `former: true` in the HTTP, MCP and `tgd` JSON, so Nepal's old development regions are
   told from its provinces at level 1 (#11).
+- `tgd export` writes `class` and `former` as every query answer does (`output::write_one`).
 - `tgd export --names` lists each place's names with language and origin, as
   `tgd get --names` does (#12).
 

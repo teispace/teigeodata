@@ -240,6 +240,7 @@ fn fingerprint(
     let record = output::record(e, &item, bufs, true).map_err(bad)?;
     let mut out = serde_json::to_vec(&record).map_err(|e| Fail::Refused(e.to_string()))?;
     out.extend_from_slice(e.class(&place).map_err(bad)?.unwrap_or("").as_bytes());
+    out.extend_from_slice(&place.flags.to_le_bytes());
     if let Some(s) = search {
         out.extend_from_slice(&[s.importance(place.row), s.unit(place.row)]);
     }

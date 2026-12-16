@@ -205,6 +205,29 @@ pub(crate) fn full<'b>(
     })
 }
 
+/// Writes one place as the server and every `tgd` query answer it, for writers that stream
+/// rows: a JSON record (with its point), or a GeoJSON feature when `geojson`. The record
+/// holds what [`record`] does and also `class` and `former`.
+///
+/// # Errors
+///
+/// An engine error reading the place, or an error writing `out`.
+pub fn write_one(
+    engine: &Engine,
+    item: &Item,
+    bufs: &mut Bufs,
+    geojson: bool,
+    out: &mut dyn Write,
+) -> Result<(), OutputError> {
+    let r = full(engine, item, bufs, !geojson)?;
+    if geojson {
+        feature_full(out, &item.place, r)
+    } else {
+        serde_json::to_writer(&mut *out, &r)?;
+        Ok(())
+    }
+}
+
 #[derive(Serialize)]
 struct Feature<'a> {
     r#type: &'static str,
