@@ -12,7 +12,7 @@ teigeodata-format = { workspace = true, features = ["write"] }
 teigeodata-names.workspace = true
 teigeodata-core.workspace = true
 teigeodata-engine.workspace = true
-calamine = "0.38.0"
+calamine = "0.40.0"
 fst = "0.4.7"
 serde = { version = "1.0.229", features = ["derive"] }
 serde-saphyr = "2.1.1"

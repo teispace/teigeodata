@@ -2,16 +2,16 @@
 //! (`४४६००`) reads as `44600`, and a name holding a digit of any script reads as a code
 //! (D-406). Small enough for every WebAssembly build.
 
-/// The first code point of each block of ten decimal digits that is not ASCII (Unicode
-/// general category `Nd`, the blocks of the BMP).
+/// The first code point of each block of ten decimal digits that is not ASCII (Unicode's
+/// decimal-digit category, the blocks of the BMP).
 const ZEROS: [u32; 36] = [
     0x0660, 0x06F0, 0x07C0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66,
     0x0DE6, 0x0E50, 0x0ED0, 0x0F20, 0x1040, 0x1090, 0x17E0, 0x1810, 0x1946, 0x19D0, 0x1A80, 0x1A90,
     0x1B50, 0x1BB0, 0x1C40, 0x1C50, 0xA620, 0xA8D0, 0xA900, 0xA9D0, 0xA9F0, 0xAA50, 0xABF0, 0xFF10,
 ];
 
-/// The value of `c` as a decimal digit of any script: ASCII, a BMP block of `Nd`, or one of
-/// the mathematical digits; `None` for anything else.
+/// The value of `c` as a decimal digit of any script: ASCII, a BMP block of decimal digits,
+/// or one of the mathematical digits; `None` for anything else.
 ///
 /// ```
 /// use teigeodata_core::digit::decimal;
