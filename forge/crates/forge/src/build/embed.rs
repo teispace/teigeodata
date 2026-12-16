@@ -169,8 +169,29 @@ pub(super) fn rows_of(sections: &[extract::Body]) -> usize {
         .unwrap_or(0)
 }
 
-/// The world part's address and release, or the layer's own (`named`); the world part's
-/// licence; every part's attribution, each line once.
+/// The licence of a layer of parts with `licences`: theirs when they agree; `odbl` when `odbl`
+/// parts hold `cc-by-4.0` ones, as CC-BY data may go into an Open Database Licence database
+/// (attributed) but not the reverse (a main country part under a lite world, TG-35); any other mix is refused. A part
+/// stating none adds nothing.
+fn layer_licence<'a>(licences: &[Option<&'a [u8]>]) -> Result<Option<&'a [u8]>, String> {
+    let stated: BTreeSet<&[u8]> = licences.iter().flatten().copied().collect();
+    match stated.len() {
+        0 => Ok(None),
+        1 => Ok(stated.first().copied()),
+        _ if stated == BTreeSet::from([&b"cc-by-4.0"[..], &b"odbl"[..]]) => Ok(Some(b"odbl")),
+        _ => Err(format!(
+            "the parts' licences do not combine: {}",
+            stated
+                .iter()
+                .map(|l| String::from_utf8_lossy(l))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )),
+    }
+}
+
+/// The world part's address and release, or the layer's own (`named`); the parts' licence
+/// ([`layer_licence`]); every part's attribution, each line once.
 pub(super) fn write(
     packs: &[Pack<'_>],
     sections: &[extract::Body],
@@ -198,7 +219,11 @@ pub(super) fn write(
     }
     w.manifest(Tag::ATTRIBUTION, notices.as_bytes())
         .map_err(e)?;
-    if let Some(v) = world.get(Tag::LICENCE) {
+    let licences: Vec<Option<&[u8]>> = packs
+        .iter()
+        .map(|p| p.manifest().get(Tag::LICENCE))
+        .collect();
+    if let Some(v) = layer_licence(&licences)? {
         w.manifest(Tag::LICENCE, v).map_err(e)?;
     }
     // The release the layer's zone rules were compiled from (D-196, D-224).
@@ -329,7 +354,24 @@ fn report(
 
 #[cfg(test)]
 mod tests {
-    use super::check_ids;
+    use super::{check_ids, layer_licence};
+
+    /// TG-35: parts agreeing keep their licence; a main (`odbl`) part under a lite (`cc-by-4.0`)
+    /// world makes the layer `odbl`; an unknown mix is refused; no licence stated, none written.
+    #[test]
+    fn a_layer_takes_the_licence_its_parts_allow() {
+        let (odbl, by): (&[u8], &[u8]) = (b"odbl", b"cc-by-4.0");
+        assert_eq!(layer_licence(&[Some(by), Some(by)]).unwrap(), Some(by));
+        assert_eq!(layer_licence(&[Some(by), Some(odbl)]).unwrap(), Some(odbl));
+        assert_eq!(
+            layer_licence(&[Some(odbl), None, Some(by)]).unwrap(),
+            Some(odbl)
+        );
+        assert_eq!(layer_licence(&[None, None]).unwrap(), None);
+        let e = layer_licence(&[Some(odbl), Some(b"cc-by-sa-4.0")]).unwrap_err();
+        assert!(e.contains("do not combine"), "{e}");
+    }
+
     use teigeodata_core::{E6, IsoCode, Namespace, PlaceId, PlaceKind, Point, hilbert};
     use teigeodata_format::extract::{self, Part};
     use teigeodata_format::places::{self, PlaceColumns};

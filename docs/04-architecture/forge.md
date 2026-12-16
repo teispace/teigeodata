@@ -844,7 +844,8 @@ name languages, and since D-413 its build (`build` per country, `world_build`) a
 (`keep`, `world_keep`: kinds, a unit's deepest level, a settlement's fewest people, former
 units or not). The world part leaves out the rows of a country whose part comes from another
 build, since lite and main serials are two lines (D-368). The ID gate checks every kept row of
-every part. `app-seed` (TG-35) is Nepal's units to level 3 from the main build and the world's
+every part. The layer's licence is its parts' when they agree, `odbl` when a main part sits
+under a lite (`cc-by-4.0`) one, and any other mix is refused (`embed::layer_licence`). `app-seed` (TG-35) is Nepal's units to level 3 from the main build and the world's
 countries, capitals and cities of 1,000,000 or more from the lite build, whose world part `forge
 world --min-population` cuts where a city's rank is known. A `forge` test reads every profile.
 
