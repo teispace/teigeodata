@@ -1,7 +1,8 @@
 //! Terrain at any point (D-192): `elevation_at` answers from the first layer whose DEM has
 //! samples around the point, falls through layers whose DEM does not, reads as the DEM reader
 //! does, and refuses a layer whose DEM is not installed. Where no fine DEM answers, the coarse
-//! grid does (D-225), and the answer states its spacing.
+//! grid does (D-225), and the answer states its spacing. Where no DEM answers,
+//! `elevation_or_place` gives the stored height of the nearest place within its radius (TG-38).
 
 #![allow(
     clippy::unwrap_used,
@@ -9,12 +10,16 @@
     clippy::panic,
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
-    reason = "tests: failures panic with their message; values are small"
+    clippy::many_single_char_names,
+    reason = "tests: failures panic with their message; values are small; short names for a model, an engine and a point"
 )]
 
-use teigeodata_core::{E7, Point};
+mod common;
+
+use teigeodata_core::{E6, E7, Point};
 use teigeodata_engine::{
-    Component, Components, Datum, DemSource, Engine, Error, Layer, LayerOptions, Scratch, Verify,
+    Component, Components, Datum, DemSource, Elevation, Engine, Error, Layer, LayerOptions,
+    PLACE_HEIGHT_RADIUS_M, Scratch, Verify,
 };
 use teigeodata_format::dem::{
     self, DATUM_EGM2008, Dem, DemScratch, Family, Grid, GridInput, THRESHOLDS, TileOptions,
@@ -354,4 +359,116 @@ fn a_large_dem_is_checked_a_tile_at_a_time() {
         h.elevation_at(at(0), &mut sc),
         Err(Error::Integrity { .. })
     ));
+}
+
+/// The stored height and distance of the place nearest `q` with one within the radius, from
+/// every row of `m`: the brute force `elevation_or_place` must agree with.
+fn nearest_height(m: &common::Model, q: Point<E7>) -> Option<(i16, f64)> {
+    let q = q.to_e6();
+    m.points
+        .iter()
+        .zip(&m.elevations)
+        .filter_map(|(p, h)| Some((h.as_ref().copied()?, meters(q, *p))))
+        .filter(|&(_, d)| d <= PLACE_HEIGHT_RADIUS_M)
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+}
+
+fn meters(a: Point<E6>, b: Point<E6>) -> f64 {
+    teigeodata_format::place_index::meters_between(
+        a.lat_degrees(),
+        a.lon_degrees(),
+        b.lat_degrees(),
+        b.lon_degrees(),
+    )
+}
+
+/// Property: where no DEM answers, the height is the nearest place's with one within
+/// `PLACE_HEIGHT_RADIUS_M`, its distance stated, and `None` beyond: on points at places,
+/// jittered up to about 1.1 km off them, and anywhere in the country.
+#[test]
+fn without_terrain_the_nearest_place_height_answers_within_the_radius() {
+    let m = common::synthetic(2_000, 5);
+    let mut e = Engine::new();
+    e.add(layer(m.encode(), None));
+    let mut s = Scratch::default();
+    let mut r = common::Rng(0x9e37_79b9);
+    let (mut placed, mut none) = (0, 0);
+    for i in 0..3_000 {
+        let q = if i % 3 == 2 {
+            let lat = common::SOUTH
+                + r.below(u64::from((common::NORTH - common::SOUTH).cast_unsigned())) as i32;
+            let lon = common::WEST
+                + r.below(u64::from((common::EAST - common::WEST).cast_unsigned())) as i32;
+            Point::<E7>::from_units(lat, lon).unwrap()
+        } else {
+            let p = m.points[r.below(m.points.len() as u64) as usize].to_e7();
+            let jitter = |r: &mut common::Rng| (r.below(200_001) as i32 - 100_000) * (i % 3);
+            Point::<E7>::from_units(p.lat() + jitter(&mut r), p.lon() + jitter(&mut r)).unwrap()
+        };
+        assert_eq!(e.elevation_at(q, &mut s).unwrap(), None);
+        let got = e.elevation_or_place(q, &mut s).unwrap();
+        match (got, nearest_height(&m, q)) {
+            (Some(Elevation::Place(p)), Some((h, d))) => {
+                assert_eq!(p.meters, h, "{q:?}");
+                assert!(
+                    (p.distance_m - d).abs() < 1e-6,
+                    "{q:?}: {} vs {d}",
+                    p.distance_m
+                );
+                assert_eq!(e.elevation(&p.place).unwrap(), Some(h));
+                assert!(p.distance_m <= PLACE_HEIGHT_RADIUS_M);
+                assert_eq!(got.unwrap().meters(), f64::from(h));
+                placed += 1;
+            }
+            (None, None) => none += 1,
+            (got, want) => panic!("{q:?}: {got:?}, want {want:?}"),
+        }
+    }
+    assert!(placed > 1_000 && none > 500, "{placed} placed, {none} none");
+}
+
+/// A DEM answers first; a place's height stands in where the DEM has no terrain or is not
+/// installed, and a missing DEM is named only where no place answers instead.
+#[test]
+fn terrain_answers_first_and_a_missing_dem_is_named_only_without_a_place() {
+    let m = common::synthetic(2_000, 5);
+    let settlement = m
+        .points
+        .iter()
+        .zip(&m.elevations)
+        .find_map(|(p, h)| h.map(|h| (p.to_e7(), h)))
+        .unwrap();
+    let mut e = Engine::new();
+    e.add(layer(dem_pack("np", 2, 500, &[]), None));
+    e.add(layer(m.encode(), None));
+    let mut s = Scratch::default();
+    for c in [0, 1] {
+        let terrain = e.elevation_at(at(c), &mut s).unwrap().unwrap();
+        assert_eq!(
+            e.elevation_or_place(at(c), &mut s).unwrap(),
+            Some(Elevation::Terrain(terrain))
+        );
+    }
+    let place = |e: &Engine, s: &mut Scratch| match e.elevation_or_place(settlement.0, s) {
+        Ok(Some(Elevation::Place(p))) => (p.meters, p.distance_m),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(place(&e, &mut s), (settlement.1, 0.0));
+
+    // The DEM not installed: the place answers; where none is near, the DEM is named.
+    let mut e = Engine::new();
+    let point = Components::of(&[Component::Point]);
+    e.add(layer(dem_pack("np", 2, 500, &[]), Some(point)));
+    e.add(layer(m.encode(), None));
+    assert_eq!(place(&e, &mut s), (settlement.1, 0.0));
+    let empty = Point::<E7>::from_units(-450_000_000, -1_400_000_000).unwrap();
+    match e.elevation_or_place(empty, &mut s) {
+        Err(Error::MissingComponent { component, .. }) => assert_eq!(component, Component::Dem),
+        other => panic!("{other:?}"),
+    }
+
+    // Places whose heights are not installed are passed over.
+    let mut e = Engine::new();
+    e.add(layer(m.encode(), Some(point)));
+    assert_eq!(e.elevation_or_place(settlement.0, &mut s).unwrap(), None);
 }

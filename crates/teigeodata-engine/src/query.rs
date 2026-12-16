@@ -110,6 +110,58 @@ impl Height {
     }
 }
 
+/// How far from the point [`Engine::elevation_or_place`] takes a place's stored height where no
+/// DEM answers (TG-38): [`SETTLEMENT_RADIUS_M`], the distance within which a point still lies
+/// inside a settlement (D-238). Farther away a place's height says little of the point's: at a
+/// 7 % mean slope, 750 m is about 50 m of height, the P90 vertical bar; on flat ground the
+/// error is far smaller. Beyond it the answer is `None`, not a guess.
+#[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+pub const PLACE_HEIGHT_RADIUS_M: f64 = SETTLEMENT_RADIUS_M;
+
+/// The places, nearest first, [`Engine::elevation_or_place`] looks through for one with a
+/// stored height: a bound on the work of one query where many places nearby have none.
+#[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+const PLACE_HEIGHT_CANDIDATES: usize = 64;
+
+/// A height at a point and what gave it, from [`Engine::elevation_or_place`] (TG-38).
+#[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum Elevation {
+    /// The terrain at the point, from a DEM: what [`Engine::elevation_at`] gives.
+    Terrain(Height),
+    /// No DEM answers there: the stored height of the nearest place that has one, within
+    /// [`PLACE_HEIGHT_RADIUS_M`].
+    Place(PlaceHeight),
+}
+
+#[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+impl Elevation {
+    /// Metres above EGM2008, whichever gave it.
+    #[must_use]
+    pub fn meters(&self) -> f64 {
+        match self {
+            Self::Terrain(h) => h.meters,
+            Self::Place(p) => f64::from(p.meters),
+        }
+    }
+}
+
+/// A place's stored height standing in for the terrain at a point no DEM covers (TG-38).
+#[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct PlaceHeight {
+    /// The place's height in whole metres above EGM2008 ([`Engine::elevation`]).
+    pub meters: i16,
+    /// Where the place's height came from ([`Engine::elevation_source`]); `None` where unstated.
+    pub source: Option<HeightSource>,
+    /// The place.
+    pub place: Place,
+    /// The great-circle distance from the point asked about to the place, in metres.
+    pub distance_m: f64,
+}
+
 /// The most places [`Engine::reverse_in_country`] asks for while looking for `k` in the
 /// point's country: a point just inside a sparse country beside a dense one walks past the
 /// dense one's places first.
@@ -209,6 +261,9 @@ pub struct Scratch {
     dem: Option<Box<teigeodata_format::dem::DemScratch>>,
     neighbours: Vec<Neighbour>,
     near: Vec<NearCand>,
+    /// The places near a point [`Engine::elevation_or_place`] looks through.
+    #[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+    heights: Vec<Near>,
     pub(crate) segs: Vec<Range<usize>>,
     pub(crate) heads: Vec<usize>,
     #[cfg(feature = "admin-index")]
@@ -514,6 +569,69 @@ impl Engine {
             return Ok(Some(h));
         }
         missing.map_or(Ok(None), Err)
+    }
+
+    /// The height at `at`, from a DEM where one answers ([`Engine::elevation_at`]) and otherwise
+    /// the stored height of the nearest place that has one within [`PLACE_HEIGHT_RADIUS_M`]
+    /// (TG-38): a chosen city in a country whose terrain is not installed still has its
+    /// height. The answer says which gave it, and for a place how far away it is. `None` where
+    /// neither does. Of the places near the point, the nearest 64 are looked through. A warm
+    /// query does not allocate.
+    ///
+    /// # Errors
+    /// As [`Engine::elevation_at`], except that [`Error::MissingComponent`] stands only where no
+    /// place's height answers instead; a layer whose heights are not installed is passed over.
+    #[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+    pub fn elevation_or_place(
+        &self,
+        at: Point<E7>,
+        s: &mut Scratch,
+    ) -> Result<Option<Elevation>, Error> {
+        let missing = match self.elevation_at(at, s) {
+            Ok(Some(h)) => return Ok(Some(Elevation::Terrain(h))),
+            Ok(None) => None,
+            Err(e @ Error::MissingComponent { .. }) => Some(e),
+            Err(e) => return Err(e),
+        };
+        let mut near = core::mem::take(&mut s.heights);
+        let found = self.place_height(at, s, &mut near);
+        s.heights = near;
+        match found? {
+            Some(p) => Ok(Some(Elevation::Place(p))),
+            None => missing.map_or(Ok(None), Err),
+        }
+    }
+
+    /// The nearest place to `at` within [`PLACE_HEIGHT_RADIUS_M`] with a stored height, of the
+    /// nearest [`PLACE_HEIGHT_CANDIDATES`], read into `near`.
+    #[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+    fn place_height(
+        &self,
+        at: Point<E7>,
+        s: &mut Scratch,
+        near: &mut Vec<Near>,
+    ) -> Result<Option<PlaceHeight>, Error> {
+        self.within_radius(
+            at.to_e6(),
+            PLACE_HEIGHT_RADIUS_M,
+            PLACE_HEIGHT_CANDIDATES,
+            s,
+            near,
+        )?;
+        for n in near.iter() {
+            let meters = match self.elevation(&n.place) {
+                Ok(Some(m)) => m,
+                Ok(None) | Err(Error::MissingComponent { .. }) => continue,
+                Err(e) => return Err(e),
+            };
+            return Ok(Some(PlaceHeight {
+                meters,
+                source: self.elevation_source(&n.place)?,
+                place: n.place,
+                distance_m: n.meters,
+            }));
+        }
+        Ok(None)
     }
 
     /// The height from the first layer covering `at` whose grid of `kind` (DEM or

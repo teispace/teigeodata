@@ -75,6 +75,8 @@ pub use query::NameInfo;
 pub use query::Population;
 #[cfg(any(feature = "dem", feature = "dem-coarse"))]
 pub use query::{Datum, DemSource, Height};
+#[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+pub use query::{Elevation, PLACE_HEIGHT_RADIUS_M, PlaceHeight};
 pub use query::{Hit, LOCALITY_RADIUS_M, Near, Place, SETTLEMENT_RADIUS_M, Scratch};
 #[cfg(feature = "search")]
 pub use search::{Focus, SearchOptions};

@@ -1,6 +1,6 @@
 //! M1 for the engine: a warm query writes into caller-owned scratch and output buffers and does
-//! not allocate. `get`, `reverse`, `within_radius`, `nearby`, `admin_at`, `tz_at` and `within_bbox` allocate
-//! nothing;
+//! not allocate. `get`, `reverse`, `within_radius`, `nearby`, `admin_at`, `tz_at`, `within_bbox` and
+//! `elevation_or_place` allocate nothing;
 //! `search` allocates only its folded query (`teigeodata_names::fold` returns a `String`).
 
 #![allow(
@@ -100,6 +100,7 @@ fn warm_queries_do_not_allocate() {
                 }
                 e.admin_at(at.to_e7(), s, admin).unwrap();
                 e.tz_at(at.to_e7()).unwrap();
+                assert!(e.elevation_or_place(at.to_e7(), s).unwrap().is_some());
                 let rect = Rect {
                     min_lat: at.lat() - 50_000,
                     max_lat: at.lat() + 50_000,

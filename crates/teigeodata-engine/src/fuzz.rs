@@ -79,6 +79,7 @@ fn at_point(e: &Engine, at: Point<E6>, s: &mut Scratch, w: &mut Work) {
     let _ = e.tz_at(at7);
     let _ = e.tz_offset_at_point(at7, 1_763_164_800);
     let _ = e.elevation_at(at7, s);
+    let _ = e.elevation_or_place(at7, s);
     let _ = e.postal_at(at7, s, &mut w.codes);
 }
 
