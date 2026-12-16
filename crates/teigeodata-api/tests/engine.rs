@@ -225,7 +225,8 @@ fn get_returns_one_row_with_every_column() {
             "iso",
             "population",
             "population_kind",
-            "class"
+            "class",
+            "former"
         ]
     );
     assert_eq!(strings(&blob, "id"), [Some(id)]);
@@ -368,6 +369,28 @@ fn names_and_the_name_in_a_language() {
         engine.names("nope").unwrap_err().code,
         ErrorCode::InvalidArgument
     );
+}
+
+/// A former unit (`FLAG_FORMER`) reads 1 in `former`; a current one 0 (TG-22).
+#[test]
+fn a_former_unit_says_so() {
+    let mut model = synthetic(400, 11);
+    let row = (0..model.ids.len())
+        .find(|&r| model.kinds[r] == teigeodata_core::PlaceKind::Admin)
+        .unwrap();
+    model.flags[row] = teigeodata_format::places::FLAG_FORMER;
+    let engine = Engine::new();
+    engine.open_bytes(&model.encode()).unwrap();
+    let former = |r: usize| {
+        let blob = engine.get(&model.ids[r].to_string()).unwrap();
+        let r = Reader::new(blob.as_bytes()).unwrap();
+        let Some(View::U8(v)) = r.column("former") else {
+            panic!("former is not u8")
+        };
+        v.u8s().collect::<Vec<_>>()
+    };
+    assert_eq!(former(row), [1]);
+    assert_eq!(former(country(&model)), [0]);
 }
 
 #[test]

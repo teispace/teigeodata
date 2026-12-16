@@ -107,6 +107,7 @@ pub(crate) struct Places {
     has_population: Vec<bool>,
     population_kind: Arena,
     class: Arena,
+    former: Vec<u8>,
     /// Search scores, when the query has them.
     pub(crate) score: Option<Vec<i32>>,
     /// Distances in metres and bearings in degrees, when the query has them.
@@ -187,6 +188,7 @@ impl Places {
         self.has_population.push(people.is_some());
         self.population_kind.push(people.and_then(|p| p.1));
         self.class.push(installed(engine.class(place))?);
+        self.former.push(u8::from(place.is_former()));
         Ok(())
     }
 
@@ -204,7 +206,7 @@ impl Places {
     /// `elevation` (`i16`, nullable), `parent` (ID, nullable), `tz` and `iso` (dictionaries,
     /// nullable), `population` (`u32`, nullable) and `population_kind` (`stated` or
     /// `modelled`, nullable; D-351), `class` (dictionary, nullable: `temple`, `palace`, …;
-    /// D-381), then `score`, `meters` and `bearing` when the query set them, `role` for a label and
+    /// D-381), `former` (`u8`: 1 for a former admin unit, TG-22), then `score`, `meters` and `bearing` when the query set them, `role` for a label and
     /// `qualifier` for told-apart rows (D-406), and for a
     /// postal query `postal` (the code), `scheme`, `code_kind` (`area`, `part`, `post_office`,
     /// `point`), `valid_from` and `valid_to` (days since 1970-01-01, nullable).
@@ -239,6 +241,7 @@ impl Places {
                 Column::Nullable(&source_c, &self.population_kind.present),
             ),
             ("class", Column::Nullable(&class_c, &self.class.present)),
+            ("former", Column::U8(&self.former)),
         ];
         if let Some(score) = &self.score {
             columns.push(("score", Column::I32(score)));

@@ -43,8 +43,17 @@ pub struct Place {
     pub kind: Option<PlaceKind>,
     /// Its admin level (0 for a country or none).
     pub admin_level: u8,
-    /// Its flag bits (`places::FLAG_FORMER`).
+    /// Its flag bits (`places::FLAG_FORMER`); [`Place::is_former`] reads them.
     pub flags: u32,
+}
+
+impl Place {
+    /// Whether it is a former admin unit, no longer in use (`places::FLAG_FORMER`): Nepal's
+    /// development regions and zones, kept so old addresses resolve (TG-22).
+    #[must_use]
+    pub const fn is_former(&self) -> bool {
+        self.flags & teigeodata_format::places::FLAG_FORMER != 0
+    }
 }
 
 /// A place's number of people, from [`Engine::population`] (D-351).

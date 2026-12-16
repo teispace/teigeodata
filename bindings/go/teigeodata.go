@@ -408,8 +408,9 @@ func BearingDeg(lat1 float64, lon1 float64, lat2 float64, lon2 float64) (float64
 //
 // Place results are blobs with the columns `id`, `name`, `kind`, `level`, `lat`, `lon`,
 // `elevation`, `parent`, `tz`, `iso`, `population`, `population_kind` (`stated` or
-// `modelled`) and `class` (a landmark's class, such as `temple`; D-381); absent values are
-// null. A search adds `score`, and a reverse lookup adds `meters` and `bearing`.
+// `modelled`), `class` (a landmark's class, such as `temple`; D-381) and `former` (1 for an
+// admin unit no longer in use, such as Nepal's development regions, kept so old addresses
+// resolve; else 0); absent values are null. A search adds `score`, and a reverse lookup adds `meters` and `bearing`.
 //
 // Its methods may run on any goroutine at once. Close frees it at once; otherwise it is freed
 // once unreachable. A method called after Close fails with CodeInvalidArgument, or panics

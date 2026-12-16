@@ -169,6 +169,9 @@ pub(crate) struct Full<'a> {
     /// Its class (`temple`, `palace`, …; D-381), when it has one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) class: Option<&'static str>,
+    /// `true` for a former admin unit, no longer in use (TG-22); left out otherwise.
+    #[serde(skip_serializing_if = "core::ops::Not::not")]
+    pub(crate) former: bool,
     /// Its part in a label answer: `settlement`, `unit` or `nearest` for the label, `context`
     /// for the units around it (D-406).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -196,6 +199,7 @@ pub(crate) fn full<'b>(
     Ok(Full {
         class: engine.class(&item.place)?,
         record: record(engine, item, bufs, with_point)?,
+        former: item.place.is_former(),
         role: None,
         qualifier: None,
     })
@@ -355,6 +359,7 @@ pub fn feature(
     let properties = Full {
         record: properties,
         class: None,
+        former: place.is_former(),
         role: None,
         qualifier: None,
     };

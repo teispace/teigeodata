@@ -1008,8 +1008,9 @@ final class TeiGeodata {
 ///
 /// Place results are blobs with the columns `id`, `name`, `kind`, `level`, `lat`, `lon`,
 /// `elevation`, `parent`, `tz`, `iso`, `population`, `population_kind` (`stated` or
-/// `modelled`) and `class` (a landmark's class, such as `temple`; D-381); absent values are
-/// null. A search adds `score`, and a reverse lookup adds `meters` and `bearing`.
+/// `modelled`), `class` (a landmark's class, such as `temple`; D-381) and `former` (1 for an
+/// admin unit no longer in use, such as Nepal's development regions, kept so old addresses
+/// resolve; else 0); absent values are null. A search adds `score`, and a reverse lookup adds `meters` and `bearing`.
 ///
 /// Freed by [close], or when collected if never closed. Use it on the isolate that made it.
 final class Engine implements Finalizable {

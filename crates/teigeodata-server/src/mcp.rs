@@ -1723,6 +1723,7 @@ fn places_schema() -> Value {
     if let Some(Value::Object(fields)) = schema.pointer_mut("/properties/results/items/properties")
     {
         fields.insert("role".into(), json!({ "type": "string", "description": "Its part in a label: settlement, unit or nearest for the label, context for the units around it (label)." }));
+        fields.insert("former".into(), json!({ "type": "boolean", "description": "true for a former admin unit, no longer in use (kept so old addresses resolve); absent otherwise." }));
         fields.insert("qualifier".into(), json!({ "type": "string", "description": "The ancestors' names that tell it apart from places of the same name (distinguish)." }));
     }
     schema
