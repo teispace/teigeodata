@@ -57,9 +57,9 @@ Placed by D-362. TG-24 and TG-25 are P0; the browser comes first.
 | TG | Request | Status | Notes |
 |---|---|---|---|
 | TG-20 | Modelled populations in the lite pack | planned: next Nepal data release | Reported 2026-11-17: lite gives Lumbini Province 2,078 people |
-| TG-21 | A city's own population, not its district's | planned: next Nepal data release | Kathmandu's level-3 unit carries the district's count |
-| TG-22 | Former units marked as former | planned: next Nepal data release | The old development regions sit at level 1; the former zones ("Bagmati zone") answer as current units (reported 2026-11-17) |
-| TG-23 | Names per language in `export --format ndjson` | planned | As `get --names --json` gives them |
+| TG-21 | A city's own population, not its district's | done (D-412), ships in the next Nepal data release | Kathmandu's level-3 unit carries the district's count |
+| TG-22 | Former units marked as former | done (D-410): a `former` column and flag in 1.4.0; duplicates merged in the next data release | The old development regions sit at level 1; the former zones ("Bagmati zone") answer as current units (reported 2026-11-17) |
+| TG-23 | Names per language in `export --format ndjson` | done: `tgd export --names`, in 1.4.0 | As `get --names --json` gives them |
 | TG-24 | The signed catalog live, and a mirror the catalog trusts | mirror page published; the live catalog waits on the key ceremony (maintainer) | Store, verifier and multi-mirror fetch are built. Mirror layout sent: metadata `N.root.json`, `timestamp.json`, `V.snapshot.json`, `V.targets.json`, `V.<role>.json`; assets `<address>.<component>.<release>.<hash8>.tgd.zst` with `Range` (206); CORS for browsers. The public page: [running a mirror](https://teigeodata.teispace.com/docs/concepts/mirrors) |
 | TG-25 | The store in the browser (fetch, Cache Storage or IndexedDB, Worker, the baseline first) | research done ([note](../../02-research/notes/browser-store.md)): OPFS and an async Worker driver | Not built: `teigeodata-wasm` opens bytes only. The verify and install core is `no_std` and sans-I/O; missing are a fetch transport, a storage backend and a Worker entry |
 | TG-26 | An app-sized pack: Nepal in full, the world's cities of 5,000+ and first-level units, ne/en/hi/sa | released: data-2026.11.17 (profile `app`, D-362) | 172,339 places, 12.55 MB on disk, 7.04 MB on the wire: Nepal with outlines at 20 m (`admin_at` to the local level: wards are points only, Q-035), the rest by point. With the world's outlines as stored: 15.12 MB, 9.24 MB on the wire (`admin_at` abroad to admin 1; the world part has no coarser level yet). India's districts and towns add 1,457 places, 0.16 MB (0.10 MB on the wire). Sanskrit names on 121 Nepal places, none abroad (no pinned source) |
@@ -71,6 +71,13 @@ Placed by D-362. TG-24 and TG-25 are P0; the browser comes first.
 | TG-32 | Landmarks as their own class | released (D-381): a landmark is a `locality` with a `class` (`palace`, `temple`, `airport`, …), in [data-2026.11.22.2](https://github.com/teispace/teigeodata/releases/tag/data-2026.11.22.2) | Narayanhiti Royal Palace is a settlement. The schema has seven kinds and no landmark; GeoNames' spot features need their own kind or a mapping to `locality` |
 | TG-33 | The coarse terrain grid as an optional layer pack | released: [data-2026.11.22](https://github.com/teispace/teigeodata/releases/tag/data-2026.11.22) | `dem-coarse-np-lite.tgd`, a layer of no rows: 527,424 B on disk, 518,561 B on the wire (NASADEM, from the lite build, so it stacks with either Nepal pack) |
 | TG-34 | The app layer under its own name and release | done (73296e3), released in data-2026.11.22 | A profile's `address` names the layer; `forge embed --release` gives its release: `app`, `app-world`, `app-np`, `app-np-100` and `dem-coarse-np`, each release 2026.11.22 |
+| TG-35 | A seed layer small enough to ship inside an app library | done (D-413): profile `app-seed`, built in CI's data build | Nepal's units to level 3 (main IDs), the world's countries, capitals and cities of 1,000,000+ (lite IDs), under 500 kB on the wire; a local trial gave 2,074 rows, 233,421 B |
+| TG-36 | `teigeodata-sync`'s HTTPS on ring | done (D-405), in 1.4.0 | aws-lc is banned by `cargo deny` |
+| TG-37 | A short name for a country in each language | done (D-408): `names`/`name_in` and the common-name ranking, in 1.4.0 | G-name gates it in every pack |
+| TG-38 | The world's heights through `elevation_at` | done (D-407): `elevation_or_place`, in 1.4.0 | The place's height where no terrain grid covers the point |
+| TG-39 | A person-facing label for "where I am" | done (D-406): `label_at` everywhere, HTTP `/v1/label`, in 1.4.0 | |
+| TG-40 | Names valid as text in every script | done (D-411): names tidied at the build, the G-text gate | Today's released packs fail G-text; the next data release passes it |
+| TG-41 | Duplicate names told apart | done (D-406): `distinguish`, in 1.4.0 | |
 
 ## Questions back
 
