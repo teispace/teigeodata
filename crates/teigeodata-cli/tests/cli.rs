@@ -462,6 +462,60 @@ fn export_streams_every_place_as_ndjson_or_geojson() {
     assert_eq!(child.wait().unwrap().code(), Some(0));
 }
 
+/// `export --names` gives each place's names with their languages, the very list
+/// `get --names` gives (TG-23); without the flag the records carry none.
+#[test]
+fn export_names_gives_names_per_language_as_get_does() {
+    let d = dir("export-names");
+    let p = d.join("np.tgd");
+    let mut m = common::synthetic(800, 3);
+    let tag = teigeodata_format::names::Tag::new;
+    for names in m.names.iter_mut().step_by(7) {
+        names.push(common::OwnedName {
+            text: "नाम".into(),
+            lang: tag("ne"),
+            script: tag("Deva"),
+            kind: None,
+            valid: (None, None),
+            rule: 0,
+        });
+    }
+    std::fs::write(&p, signed(&m.encode())).unwrap();
+    assert!(records(&p).iter().all(|r| r.get("names").is_none()));
+    let named: Vec<Value> = ok(&["export", s(&p), "--names"])
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert!(
+        named.iter().all(|r| r["names"].is_array()),
+        "a record without names"
+    );
+    assert!(
+        named
+            .iter()
+            .flat_map(|r| r["names"].as_array().unwrap())
+            .any(|n| n["lang"] == "ne-Deva" && n["text"] == "नाम"),
+        "no name carries its language"
+    );
+    let pack = ["--pack", s(&p)];
+    for r in named.iter().step_by(97) {
+        let got = one(&with(&["get", r["id"].as_str().unwrap(), "--names"], &pack));
+        assert_eq!(&got[0], r);
+    }
+    let out = d.join("named.geojson");
+    ok(&[
+        "export",
+        s(&p),
+        "--format",
+        "geojson",
+        "--names",
+        "-o",
+        s(&out),
+    ]);
+    let g: Value = serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap();
+    assert_eq!(g["features"][0]["properties"]["names"], named[0]["names"]);
+}
+
 #[test]
 fn usage_and_missing_files_have_their_exit_codes() {
     assert_eq!(tgd(&["inspect"]).status.code(), Some(2));

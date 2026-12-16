@@ -138,6 +138,10 @@ enum Command {
         /// The file to write; standard output when left out.
         #[arg(short, long)]
         out: Option<PathBuf>,
+        /// Also list every name of each place with its language and origin, as `get --names`
+        /// does (D-227).
+        #[arg(long)]
+        names: bool,
     },
     /// The place with this ID (a retired ID gives its survivor).
     Get {
@@ -854,14 +858,15 @@ fn run(cli: Cli, out: &mut dyn Write) -> Result<(), Fail> {
             pack,
             format,
             out: to,
+            names,
         } => match to {
             Some(path) => {
                 let file = std::fs::File::create(&path).map_err(|e| Fail::of(path.display(), e))?;
                 let mut w = BufWriter::with_capacity(1 << 16, file);
-                export::run(&pack, format, &mut w)?;
+                export::run(&pack, format, names, &mut w)?;
                 w.flush().map_err(|e| Fail::of(path.display(), e))
             }
-            None => export::run(&pack, format, out),
+            None => export::run(&pack, format, names, out),
         },
     }
 }

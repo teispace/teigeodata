@@ -1,6 +1,8 @@
 //! `export`: every place of a pack, streamed in its stored (Hilbert) order, as NDJSON or a
 //! GeoJSON FeatureCollection, each place mapped by [`teigeodata_server::output`]. One place is held at a
 //! time; IDs and names are written straight from their buffers, so a row costs no allocation.
+//! `--names` adds every name of each place with its language, through the same record `get
+//! --names` writes (D-227); that list is built per place.
 //! GeoJSON carries the pack's attribution as the foreign member `attribution`; NDJSON has
 //! nowhere to put it, so it goes to standard error.
 
@@ -12,7 +14,12 @@ use teigeodata_engine::{Engine, Layer, LayerOptions, Load};
 use crate::{Fail, Format};
 use teigeodata_server::output::{self, Bufs, Item};
 
-pub(crate) fn run(path: &Path, format: Format, out: &mut dyn Write) -> Result<(), Fail> {
+pub(crate) fn run(
+    path: &Path,
+    format: Format,
+    names: bool,
+    out: &mut dyn Write,
+) -> Result<(), Fail> {
     let bad = |e: teigeodata_engine::Error| Fail::of(path.display(), e);
     let layer = Layer::open(
         path,
@@ -44,8 +51,9 @@ pub(crate) fn run(path: &Path, format: Format, out: &mut dyn Write) -> Result<()
                 path.display()
             )));
         };
-        let record =
-            output::record(&engine, &Item::from(place), &mut bufs, !geojson).map_err(bad)?;
+        let mut item = Item::from(place);
+        item.all_names = names;
+        let record = output::record(&engine, &item, &mut bufs, !geojson).map_err(bad)?;
         if geojson {
             if row > 0 {
                 out.write_all(b",\n")?;
