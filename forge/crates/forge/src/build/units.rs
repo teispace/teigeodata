@@ -159,6 +159,15 @@ fn country_names(
     out
 }
 
+/// `en` when the record's own names say `label` in English: the canonical name is then
+/// English, so `name_in(…, "en")` finds it rather than an English alternate (D-415). The
+/// copy itself is not stored twice ([`country_names`] skips the label's text).
+fn english(label: &str, own: &[PlaceName]) -> Option<String> {
+    own.iter()
+        .any(|n| n.text == label && n.lang.as_deref() == Some("en"))
+        .then(|| "en".to_string())
+}
+
 /// The country, from the record of its Wikidata item, when a source has it.
 ///
 /// The country takes its record's names but, as a lent name (D-060), none that is the primary
@@ -180,13 +189,13 @@ pub(super) fn country_place(
         if let Some(r) = recs.get(&id)
             && let Some(point) = r.point
         {
+            let own = read_names(build, s)?.remove(&id).unwrap_or_default();
             let mut names = vec![PlaceName {
                 text: r.name.clone(),
-                lang: None,
+                lang: english(&r.name, &own),
                 kind: Some(NameType::Official),
                 origin: crate::build::Origin::Unknown,
             }];
-            let own = read_names(build, s)?.remove(&id).unwrap_or_default();
             names.extend(country_names(
                 &r.name,
                 own,
@@ -237,7 +246,7 @@ pub(super) fn parent_to_country(places: &mut [Place], key: &str) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::{Place, PlaceName, country_names, parent_to_country};
+    use super::{Place, PlaceName, country_names, english, parent_to_country};
     use teigeodata_core::PlaceKind;
     use teigeodata_names::PhoneticKey;
 
@@ -248,6 +257,25 @@ mod tests {
             kind: None,
             origin: crate::build::Origin::Unknown,
         }
+    }
+
+    /// D-415: the label is English when the record says it in English, not when only
+    /// another language or an untagged name says it.
+    #[test]
+    fn the_label_is_english_when_the_record_says_so() {
+        let tagged = |t: &str, l: &str| PlaceName {
+            lang: Some(l.to_string()),
+            ..name(t)
+        };
+        assert_eq!(
+            english("Nepal", &[tagged("Nepal", "en")]).as_deref(),
+            Some("en")
+        );
+        assert_eq!(
+            english("Nepal", &[tagged("Nepal", "de"), name("Nepal")]),
+            None
+        );
+        assert_eq!(english("Nepal", &[tagged("Nepál", "en")]), None);
     }
 
     #[test]

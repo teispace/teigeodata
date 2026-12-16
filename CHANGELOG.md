@@ -41,6 +41,9 @@ applied: a minor release could break the public API, and every break is listed u
 
 ### Fixed
 
+- A country's English name: `name_in(…, "en")` answered a Wikidata alternate ("Bal-bo" for
+  Nepal) because the canonical English name was stored without a language. It is tagged
+  `en` from the next data build.
 - Names are valid text in every script (#7): `teigeodata_names::text` (`flaw`, `tidy`) checks
   NFC, broken Indic conjuncts and stray joiners; the forge tidies every name it ships and the
   G-text pack gate checks them. Machhapuchhre's municipality no longer shows a dotted circle.

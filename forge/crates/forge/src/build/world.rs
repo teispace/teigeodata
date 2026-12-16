@@ -596,18 +596,24 @@ pub(super) fn unit_names(
 
 /// A feature's names: `NAME` first (the canonical name), then each language's, without
 /// repeating a text already listed in the same language or untagged; names too long to store
-/// left out.
+/// left out. The canonical name is tagged `en` when the English column says the same:
+/// Natural Earth's `NAME` is its English short name, and without the tag a person's English
+/// name for the place would be a Wikidata alternate (D-415).
 fn names_of(names: &[(Option<&'static str>, String)]) -> Vec<PlaceName> {
     let mut seen: BTreeSet<(Option<&str>, &str)> = BTreeSet::new();
     let mut out = Vec::new();
     // A name too long to store is left out first, as a pack's are (`keep_named`), so the
     // canonical name is the first one stored (Overture's bilingual Abkhazia, D-155).
-    let storable = names.iter().filter(|(_, t)| super::pack::fits(t));
-    for (i, (lang, text)) in storable.enumerate() {
+    let storable = || names.iter().filter(|(_, t)| super::pack::fits(t));
+    let english = storable().next().is_some_and(|(lang, canonical)| {
+        lang.is_none() && storable().any(|(l, t)| *l == Some("en") && t == canonical)
+    });
+    for (i, (lang, text)) in storable().enumerate() {
         if !seen.insert((*lang, text)) || (lang.is_some() && seen.contains(&(None, text.as_str())))
         {
             continue;
         }
+        let lang = if i == 0 && english { Some("en") } else { *lang };
         out.push(PlaceName {
             text: text.clone(),
             lang: lang.map(str::to_string),
@@ -1860,9 +1866,40 @@ fn verify(bytes: &[u8], places: &[&Place]) -> Result<(), String> {
 #[cfg(test)]
 #[allow(clippy::unwrap_used, reason = "tests")]
 mod tests {
-    use super::{City, Row, code_owners, large_or_capital, namespace, variant};
+    use super::{City, Row, code_owners, large_or_capital, names_of, namespace, variant};
     use crate::build::Place;
     use teigeodata_core::PlaceKind;
+
+    /// D-415: the canonical name is English where the English column says the same, so
+    /// `name_in(…, "en")` finds it; other languages' copies of it stay unstored, and a
+    /// canonical name English does not repeat stays untagged.
+    #[test]
+    fn the_canonical_name_is_english_when_the_english_column_agrees() {
+        let n = |v: &[(Option<&'static str>, &str)]| {
+            names_of(
+                &v.iter()
+                    .map(|(l, t)| (*l, (*t).to_string()))
+                    .collect::<Vec<_>>(),
+            )
+            .into_iter()
+            .map(|p| (p.lang, p.text))
+            .collect::<Vec<_>>()
+        };
+        let s = |l: Option<&str>, t: &str| (l.map(str::to_string), t.to_string());
+        assert_eq!(
+            n(&[
+                (None, "Nepal"),
+                (Some("de"), "Nepal"),
+                (Some("en"), "Nepal"),
+                (Some("hi"), "नेपाल")
+            ]),
+            [s(Some("en"), "Nepal"), s(Some("hi"), "नेपाल")]
+        );
+        assert_eq!(
+            n(&[(None, "Côte d'Ivoire"), (Some("en"), "Ivory Coast")]),
+            [s(None, "Côte d'Ivoire"), s(Some("en"), "Ivory Coast")]
+        );
+    }
 
     /// TG-35: with a minimum, a city stays when it has that many people or is a national
     /// capital, whatever its size or an unknown count; without one, every city stays. The cut
