@@ -96,6 +96,14 @@ pub const FORMAT: Param = opt(
     "`json` (the default) or `geojson`: a FeatureCollection (RFC 7946) of the places.",
 );
 
+/// The other query parameter every native place route takes: `lang`, a BCP 47 tag, adds each
+/// place's name in that language as `name_lang` where it has one.
+#[cfg(feature = "http")]
+pub const LANG: Param = opt(
+    "lang",
+    "A BCP 47 tag such as `ne`, `hi-Deva` or `en`: each place also carries `name_lang`, its name in that language, where it has one.",
+);
+
 /// Every route that takes query parameters, native (`/v1/…`) first, then the Nominatim ones.
 #[cfg(feature = "http")]
 pub const ENDPOINTS: &[Endpoint] = &[

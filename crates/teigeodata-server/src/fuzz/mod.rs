@@ -109,7 +109,10 @@ pub fn query_string(data: &[u8]) {
         &e,
         None,
         &asked,
-        false,
+        body::Form {
+            geojson: false,
+            lang: p.get("lang"),
+        },
         &Limits::SERVER,
         body::Page::ALL,
         &mut out,

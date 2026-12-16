@@ -30,7 +30,11 @@ use tower::ServiceExt;
 const NOTICE: &str = "Synthetic Source, ODbL";
 
 fn app(seams: Seams) -> (Arc<App>, common::Model, std::path::PathBuf) {
-    let model = common::synthetic(300, 7);
+    app_of(common::synthetic(300, 7), seams)
+}
+
+/// The server over `model`'s pack.
+fn app_of(model: common::Model, seams: Seams) -> (Arc<App>, common::Model, std::path::PathBuf) {
     let p = model.encode();
     let pack = Pack::open(&p).unwrap();
     let sections: Vec<(Kind, Encoding, u64, &[u8])> = pack
@@ -116,6 +120,54 @@ async fn a_label_has_roles_and_twins_have_qualifiers() {
     .await;
     for r in j["results"].as_array().unwrap() {
         assert_eq!(r.get("qualifier").is_some(), twins.len() > 1, "{j}");
+    }
+}
+
+/// `lang` adds each place's name in that language as `name_lang`, on every place route, and
+/// leaves it out where the place has none; a value that is not a tag is refused.
+#[tokio::test]
+async fn lang_adds_the_name_in_that_language() {
+    let mut model = common::synthetic(300, 7);
+    let ne = teigeodata_format::names::Tag::new("ne").unwrap();
+    let deva = teigeodata_format::names::Tag::new("Deva").unwrap();
+    model.names[0].push(common::OwnedName {
+        text: "सिन्थल्याण्ड".into(),
+        lang: Some(ne),
+        script: Some(deva),
+        kind: None,
+        valid: (None, None),
+        rule: 0,
+    });
+    let id = model.ids[0].to_string();
+    let other = model.ids[1].to_string();
+    let (app, _, _dir) = app_of(model, Seams::default());
+    for lang in ["ne", "ne-Deva"] {
+        let (s, j, _) = call(&app, &format!("/v1/get?id={id}&lang={lang}"), None).await;
+        assert_eq!(s, StatusCode::OK, "{j}");
+        assert_eq!(j["results"][0]["name_lang"], "सिन्थल्याण्ड", "{lang}: {j}");
+    }
+    // GeoJSON carries it among the properties.
+    let (_, j, _) = call(
+        &app,
+        &format!("/v1/lookup?ids={id},{other}&lang=ne&format=geojson"),
+        None,
+    )
+    .await;
+    let f = j["features"].as_array().unwrap();
+    assert_eq!(f[0]["properties"]["name_lang"], "सिन्थल्याण्ड", "{j}");
+    // None in that language, another script, or no `lang`: no field.
+    for uri in [
+        format!("/v1/get?id={other}&lang=ne"),
+        format!("/v1/get?id={id}&lang=ne-Latn"),
+        format!("/v1/get?id={id}&lang=hi"),
+        format!("/v1/get?id={id}"),
+    ] {
+        let (_, j, _) = call(&app, &uri, None).await;
+        assert!(j["results"][0].get("name_lang").is_none(), "{uri}: {j}");
+    }
+    for bad in ["", "ne_Deva", "n%20e", &"x".repeat(36)] {
+        let (s, j, _) = call(&app, &format!("/v1/get?id={id}&lang={bad}"), None).await;
+        assert_eq!(s, StatusCode::BAD_REQUEST, "{bad:?}: {j}");
     }
 }
 

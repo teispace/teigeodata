@@ -12,6 +12,9 @@ applied: a minor release could break the public API, and every break is listed u
 
 ### Added
 
+- `lang` on every HTTP place route and MCP place tool: each place also carries `name_lang`,
+  its name in that BCP 47 language (`ne`, `hi-Deva`), where it has one; a malformed tag is
+  refused with `invalid_argument`.
 - `app-seed`, a layer an app library ships for search at the first launch (#2): Nepal's units
   to level 3, the world's countries, capitals and cities of 1,000,000 or more, under 500 kB on
   the wire, with the IDs of `app-np` and `app-world`. Embed profiles gain a part's own build

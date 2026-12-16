@@ -66,12 +66,50 @@ thread_local! {
     static EXTRAS: RefCell<Vec<output::Extra>> = const { RefCell::new(Vec::new()) };
 }
 
+/// How a place answer is written: a GeoJSON `FeatureCollection` or JSON, and the language
+/// each place's `name_lang` is in.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Form<'a> {
+    pub(crate) geojson: bool,
+    pub(crate) lang: Option<&'a str>,
+}
+
+/// The longest `lang` taken: BCP 47's longest well-formed tags in common use fit in 35 bytes
+/// (RFC 5646 §4.4.1).
+const LANG_BYTES: usize = 35;
+
+/// The `lang` asked, checked: ASCII letters, digits and hyphens, at most [`LANG_BYTES`].
+/// A well-formed tag no name has answers no `name_lang`; a malformed one is refused.
+///
+/// # Errors
+/// [`Code::InvalidArgument`] for a value that is not a tag.
+#[cfg_attr(
+    not(any(feature = "http", feature = "mcp")),
+    allow(dead_code, reason = "only the servers take `lang`")
+)]
+pub(crate) fn lang(v: Option<&str>) -> Result<Option<&str>, QueryError> {
+    match v {
+        None => Ok(None),
+        Some(l)
+            if !l.is_empty()
+                && l.len() <= LANG_BYTES
+                && l.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') =>
+        {
+            Ok(Some(l))
+        }
+        Some(l) => Err(QueryError::new(
+            Code::InvalidArgument,
+            format!("`lang` must be a BCP 47 tag such as ne or hi-Deva: {l:?}"),
+        )),
+    }
+}
+
 /// Writes places with their [`output::Extra`]s, the places of `page` only, as a place answer.
 fn tagged(
     e: &Engine,
     items: &mut Vec<Item>,
     extras: &mut Vec<output::Extra>,
-    geojson: bool,
+    form: Form<'_>,
     page: Page,
     out: &mut Vec<u8>,
 ) -> Result<Answered, output::OutputError> {
@@ -80,11 +118,11 @@ fn tagged(
     extras.drain(..skip.min(extras.len()));
     let more = items.len() > page.take;
     items.truncate(page.take);
-    if geojson {
-        output::write_with(e, items, extras, Mode::Geojson, out)?;
+    if form.geojson {
+        output::write_with(e, items, extras, form.lang, Mode::Geojson, out)?;
     } else {
         out.extend_from_slice(b"{\"results\":");
-        output::write_with(e, items, extras, Mode::Json, out)?;
+        output::write_with(e, items, extras, form.lang, Mode::Json, out)?;
         close(out, output::attribution_of(e, items).as_deref());
     }
     Ok(Answered {
@@ -140,7 +178,7 @@ pub(crate) fn answer(
     e: &Engine,
     store: Option<&Path>,
     asked: &Asked,
-    geojson: bool,
+    form: Form<'_>,
     limits: &Limits,
     page: Page,
     out: &mut Vec<u8>,
@@ -153,20 +191,7 @@ pub(crate) fn answer(
         match asked {
             Asked::Places(ask) => {
                 query::answer(e, ask, limits, s, items)?;
-                items.drain(..page.skip.min(items.len()));
-                let more = items.len() > page.take;
-                items.truncate(page.take);
-                if geojson {
-                    output::write(e, items, Mode::Geojson, out).map_err(fail)?;
-                } else {
-                    out.extend_from_slice(b"{\"results\":");
-                    output::write(e, items, Mode::Json, out).map_err(fail)?;
-                    close(out, output::attribution_of(e, items).as_deref());
-                }
-                Ok(Answered {
-                    results: items.len(),
-                    more,
-                })
+                tagged(e, items, &mut Vec::new(), form, page, out).map_err(fail)
             }
             Asked::Elevation(lat, lon) => {
                 let h = query::elevation(e, *lat, *lon, s)?;
@@ -222,11 +247,11 @@ pub(crate) fn answer(
             }
             Asked::Label(lat, lon) => EXTRAS.with_borrow_mut(|extras| {
                 query::label(e, *lat, *lon, s, items, extras)?;
-                tagged(e, items, extras, geojson, page, out).map_err(fail)
+                tagged(e, items, extras, form, page, out).map_err(fail)
             }),
             Asked::Distinguish(ids) => EXTRAS.with_borrow_mut(|extras| {
                 query::distinguish(e, ids, limits, items, extras)?;
-                tagged(e, items, extras, geojson, page, out).map_err(fail)
+                tagged(e, items, extras, form, page, out).map_err(fail)
             }),
         }
     })

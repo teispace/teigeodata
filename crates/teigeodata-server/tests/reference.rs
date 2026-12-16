@@ -15,7 +15,7 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use serde_json::Value;
-use teigeodata_server::http::{ENDPOINTS, FORMAT, Param};
+use teigeodata_server::http::{ENDPOINTS, FORMAT, LANG, Param};
 use teigeodata_server::mcp::{
     INSTALL_TOOLS, INSTRUCTIONS, STORE_TOOLS, resource_templates, tool_definitions,
 };
@@ -102,7 +102,7 @@ servers map a place in one place. The Nominatim routes answer Nominatim's own fo
 the server, with examples that ran: [HTTP server](/docs/servers/http).\n\n",
     );
     out.push_str("Every native place route also takes:\n\n");
-    param_rows(&mut out, &[FORMAT]);
+    param_rows(&mut out, &[FORMAT, LANG]);
     out.push_str("\n## Native routes\n");
     let mut nominatim = false;
     for e in ENDPOINTS {

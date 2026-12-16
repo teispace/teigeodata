@@ -49,6 +49,7 @@ Hints: read-only, idempotent.
 | `focus.lat` | number | yes | Latitude, WGS84 degrees. -90 to 90. |
 | `focus.lon` | number | yes | Longitude, WGS84 degrees. -180 to 180. |
 | `focus.scale_km` | number |  | Over 0; default `50`. |
+| `lang` | string |  | A BCP 47 tag such as ne, hi-Deva or en: each place also carries `name_lang`, its name in that language, where it has one. 1 to 35 bytes. |
 | `limit` | integer |  | How many results, the page's size. 0 to 50; default `10`. |
 | `strict` | boolean |  | Rank by match quality first. Default `false`. |
 
@@ -66,6 +67,7 @@ Hints: read-only, idempotent.
 | `lon` | number | yes | Longitude, WGS84 degrees. -180 to 180. |
 | `cursor` | string |  | The `next_cursor` of the previous page; the other arguments are then taken from it. |
 | `in_country` | boolean |  | Default `false`. |
+| `lang` | string |  | A BCP 47 tag such as ne, hi-Deva or en: each place also carries `name_lang`, its name in that language, where it has one. 1 to 35 bytes. |
 | `limit` | integer |  | How many results, the page's size. 0 to 50; default `10`. |
 
 Answers [places](#places), a page at a time.
@@ -80,6 +82,7 @@ Hints: read-only, idempotent.
 |---|---|---|---|
 | `id` | string | yes | A place ID from an earlier answer, such as tgd:np/1xhb. 1 to 256 bytes. |
 | `cursor` | string |  | The `next_cursor` of the previous page; the other arguments are then taken from it. |
+| `lang` | string |  | A BCP 47 tag such as ne, hi-Deva or en: each place also carries `name_lang`, its name in that language, where it has one. 1 to 35 bytes. |
 | `limit` | integer |  | How many results, the page's size. 0 to 50; default `10`. |
 | `radius_m` | number |  | Metres. 0 to 1000000.0. |
 
@@ -94,6 +97,7 @@ Hints: read-only, idempotent.
 | Argument | Type | Required | What |
 |---|---|---|---|
 | `id` | string | yes | A place ID from an earlier answer, such as tgd:np/1xhb. 1 to 256 bytes. |
+| `lang` | string |  | A BCP 47 tag such as ne, hi-Deva or en: each place also carries `name_lang`, its name in that language, where it has one. 1 to 35 bytes. |
 | `names` | boolean |  | Default `false`. |
 
 Answers [places](#places), a page at a time.
@@ -107,6 +111,7 @@ Hints: read-only, idempotent.
 | Argument | Type | Required | What |
 |---|---|---|---|
 | `ids` | array of string | yes | 1 to 50 items. |
+| `lang` | string |  | A BCP 47 tag such as ne, hi-Deva or en: each place also carries `name_lang`, its name in that language, where it has one. 1 to 35 bytes. |
 
 Answers [places](#places), a page at a time.
 
@@ -120,6 +125,7 @@ Hints: read-only, idempotent.
 |---|---|---|---|
 | `lat` | number | yes | Latitude, WGS84 degrees. -90 to 90. |
 | `lon` | number | yes | Longitude, WGS84 degrees. -180 to 180. |
+| `lang` | string |  | A BCP 47 tag such as ne, hi-Deva or en: each place also carries `name_lang`, its name in that language, where it has one. 1 to 35 bytes. |
 
 Answers [places](#places), a page at a time.
 
@@ -132,6 +138,7 @@ Hints: read-only, idempotent.
 | Argument | Type | Required | What |
 |---|---|---|---|
 | `id` | string | yes | A place ID from an earlier answer, such as tgd:np/1xhb. 1 to 256 bytes. |
+| `lang` | string |  | A BCP 47 tag such as ne, hi-Deva or en: each place also carries `name_lang`, its name in that language, where it has one. 1 to 35 bytes. |
 
 Answers [places](#places), a page at a time.
 
@@ -145,6 +152,7 @@ Hints: read-only, idempotent.
 |---|---|---|---|
 | `id` | string | yes | A place ID from an earlier answer, such as tgd:np/1xhb. 1 to 256 bytes. |
 | `cursor` | string |  | The `next_cursor` of the previous page; the other arguments are then taken from it. |
+| `lang` | string |  | A BCP 47 tag such as ne, hi-Deva or en: each place also carries `name_lang`, its name in that language, where it has one. 1 to 35 bytes. |
 | `limit` | integer |  | How many results, the page's size. 0 to 50; default `10`. |
 
 Answers [places](#places), a page at a time.
@@ -158,6 +166,7 @@ Hints: read-only, idempotent.
 | Argument | Type | Required | What |
 |---|---|---|---|
 | `id` | string |  | A place ID from an earlier answer, such as tgd:np/1xhb. 1 to 256 bytes. |
+| `lang` | string |  | A BCP 47 tag such as ne, hi-Deva or en: each place also carries `name_lang`, its name in that language, where it has one. 1 to 35 bytes. |
 | `lat` | number |  | Latitude, WGS84 degrees. -90 to 90. |
 | `lon` | number |  | Longitude, WGS84 degrees. -180 to 180. |
 | `t` | integer |  | Unix seconds. |
@@ -285,6 +294,7 @@ Hints: read-only, idempotent.
 |---|---|---|---|
 | `lat` | number | yes | Latitude, WGS84 degrees. -90 to 90. |
 | `lon` | number | yes | Longitude, WGS84 degrees. -180 to 180. |
+| `lang` | string |  | A BCP 47 tag such as ne, hi-Deva or en: each place also carries `name_lang`, its name in that language, where it has one. 1 to 35 bytes. |
 
 Answers [places](#places), a page at a time.
 
@@ -297,6 +307,7 @@ Hints: read-only, idempotent.
 | Argument | Type | Required | What |
 |---|---|---|---|
 | `ids` | array of string | yes | 1 to 50 items. |
+| `lang` | string |  | A BCP 47 tag such as ne, hi-Deva or en: each place also carries `name_lang`, its name in that language, where it has one. 1 to 35 bytes. |
 
 Answers [places](#places), a page at a time.
 
@@ -434,6 +445,7 @@ The answer of every place tool: a page of `results`, the `next_cursor` of the ne
 | `results[].lat` | number | Latitude, WGS84 degrees. |
 | `results[].lon` | number | Longitude, WGS84 degrees. |
 | `results[].meters` | number | Distance from the point or place asked about, metres. |
+| `results[].name_lang` | string | Its name in the language asked with `lang`, where it has one. |
 | `results[].names` | array of object | Every name, canonical first (get_place with names). |
 | `results[].names[].machine` | boolean | Made by a machine (a romanisation, a transliteration or a donor label): an app may show it differently. |
 | `results[].names[].origin` | string | Where the name came from. |

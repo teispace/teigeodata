@@ -180,6 +180,9 @@ pub(crate) struct Full<'a> {
     /// joined by `", "` (D-406).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) qualifier: Option<String>,
+    /// Its name in the language asked (`lang`), when it has one there (`Engine::name_in`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) name_lang: Option<String>,
 }
 
 /// What a label or distinguish answer adds to each of its places (D-406).
@@ -202,6 +205,7 @@ pub(crate) fn full<'b>(
         former: item.place.is_former(),
         role: None,
         qualifier: None,
+        name_lang: None,
     })
 }
 
@@ -385,6 +389,7 @@ pub fn feature(
         former: place.is_former(),
         role: None,
         qualifier: None,
+        name_lang: None,
     };
     feature_full(out, place, properties)
 }
@@ -516,24 +521,31 @@ pub fn write(
     mode: Mode,
     out: &mut dyn Write,
 ) -> Result<(), OutputError> {
-    write_with(engine, items, &[], mode, out)
+    write_with(engine, items, &[], None, mode, out)
 }
 
-/// [`write`] with each item's [`Extra`] (by index; none past the end) in the JSON and GeoJSON
-/// records.
+/// [`write`] with each item's [`Extra`] (by index; none past the end) and, with `lang`, its
+/// name in that language, in the JSON and GeoJSON records.
 pub(crate) fn write_with(
     engine: &Engine,
     items: &[Item],
     extras: &[Extra],
+    lang: Option<&str>,
     mode: Mode,
     out: &mut dyn Write,
 ) -> Result<(), OutputError> {
     let mut bufs = Bufs::default();
-    let with = |r: &mut Full<'_>, i: usize| {
+    let mut name = [0; NAME];
+    let mut with = |r: &mut Full<'_>, i: usize, place: &Place| -> Result<(), Error> {
         if let Some(x) = extras.get(i) {
             r.role = x.role;
             r.qualifier.clone_from(&x.qualifier);
         }
+        if let Some(lang) = lang {
+            r.name_lang =
+                installed(engine.name_in(place, lang, &mut name))?.map(|(text, _)| text.to_owned());
+        }
+        Ok(())
     };
     match mode {
         Mode::Text => {
@@ -547,7 +559,7 @@ pub(crate) fn write_with(
             for (i, item) in items.iter().enumerate() {
                 out.write_all(if i == 0 { b"\n" } else { b",\n" })?;
                 let mut r = full(engine, item, &mut bufs, true)?;
-                with(&mut r, i);
+                with(&mut r, i, &item.place)?;
                 serde_json::to_writer(&mut *out, &r)?;
             }
             out.write_all(b"\n]\n")?;
@@ -559,7 +571,7 @@ pub(crate) fn write_with(
                     out.write_all(b",\n")?;
                 }
                 let mut r = full(engine, item, &mut bufs, false)?;
-                with(&mut r, i);
+                with(&mut r, i, &item.place)?;
                 feature_full(out, &item.place, r)?;
             }
             close_collection(out)?;

@@ -42,10 +42,10 @@ use axum::routing::get;
 use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
-use crate::body::{Asked, Page, answer};
+use crate::body::{self, Asked, Form, Page, answer};
 use crate::compat::{self, Route};
 use crate::packs::Packs;
-pub use crate::params::{ENDPOINTS, Endpoint, FORMAT, Param};
+pub use crate::params::{ENDPOINTS, Endpoint, FORMAT, LANG, Param};
 use crate::params::{Params, asked};
 use crate::query::{Code, Limits, QueryError};
 use crate::seams::{Caller, Incoming, Operation, Seams, Usage};
@@ -404,6 +404,10 @@ async fn v1(
             ));
         }
     };
+    let lang = match body::lang(p.get("lang")) {
+        Ok(l) => l,
+        Err(e) => return error(&e),
+    };
     let op = asked.operation();
     let req = Request {
         headers: &headers,
@@ -419,7 +423,7 @@ async fn v1(
         &e,
         app.packs.root(),
         &asked,
-        geojson,
+        Form { geojson, lang },
         &app.config.limits,
         Page::ALL,
         &mut body,

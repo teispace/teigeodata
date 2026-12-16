@@ -268,6 +268,8 @@ impl Mcp {
             return Ok(self.metered(&caller, Operation::Boundary, 1, r, start));
         }
         let asked = asked(name, &a, &self.0.limits)?;
+        let lang = a.text("lang")?;
+        let lang = body::lang(lang.as_deref())?;
         let op = asked.operation();
         let caller = self.0.seams.admit(incoming, op)?;
         // A paged ask runs to the end of its page and one more, so the answer knows whether
@@ -289,7 +291,11 @@ impl Mcp {
         let e = self.0.packs.load();
         let mut text = Vec::with_capacity(1024);
         let store = self.0.packs.root();
-        let answered = body::answer(&e, store, &asked, false, &limits, page, &mut text)?;
+        let form = body::Form {
+            geojson: false,
+            lang,
+        };
+        let answered = body::answer(&e, store, &asked, form, &limits, page, &mut text)?;
         let mut v: Value = serde_json::from_slice(&text)
             .map_err(|_| QueryError::new(Code::Internal, "the answer failed"))?;
         let attribution = v
@@ -678,7 +684,10 @@ impl Mcp {
                 &e,
                 None,
                 &Asked::Boundary(id, lod),
-                true,
+                body::Form {
+                    geojson: true,
+                    lang: None,
+                },
                 &self.0.limits,
                 Page::ALL,
                 &mut text,
@@ -1466,6 +1475,7 @@ fn tools(limits: &Limits) -> Vec<Tool> {
     let limit = json!({ "type": "integer", "minimum": 0, "maximum": limits.limit, "default": Limits::DEFAULT_LIMIT, "description": "How many results, the page's size." });
     let cursor = json!({ "type": "string", "description": "The `next_cursor` of the previous page; the other arguments are then taken from it." });
     let places = places_schema();
+    let lang = json!({ "type": "string", "minLength": 1, "maxLength": 35, "pattern": "^[A-Za-z0-9-]+$", "description": "A BCP 47 tag such as ne, hi-Deva or en: each place also carries `name_lang`, its name in that language, where it has one." });
     let read_only = || {
         ToolAnnotations::new()
             .read_only(true)
@@ -1479,6 +1489,13 @@ fn tools(limits: &Limits) -> Vec<Tool> {
                props: Value,
                required: &[&str],
                output: &Value| {
+        let mut props = props;
+        // Every tool answering places takes `lang`.
+        if output == &places
+            && let Some(p) = props.as_object_mut()
+        {
+            p.insert("lang".into(), lang.clone());
+        }
         let mut input = Map::new();
         input.insert("type".into(), "object".into());
         input.insert("properties".into(), props);
@@ -1724,6 +1741,7 @@ fn places_schema() -> Value {
     {
         fields.insert("role".into(), json!({ "type": "string", "description": "Its part in a label: settlement, unit or nearest for the label, context for the units around it (label)." }));
         fields.insert("former".into(), json!({ "type": "boolean", "description": "true for a former admin unit, no longer in use (kept so old addresses resolve); absent otherwise." }));
+        fields.insert("name_lang".into(), json!({ "type": "string", "description": "Its name in the language asked with `lang`, where it has one." }));
         fields.insert("qualifier".into(), json!({ "type": "string", "description": "The ancestors' names that tell it apart from places of the same name (distinguish)." }));
     }
     schema

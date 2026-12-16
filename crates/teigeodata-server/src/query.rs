@@ -533,6 +533,7 @@ pub fn elevation(
 ///
 /// # Errors
 /// A coordinate off the globe, or the engine's.
+#[cfg(any(feature = "http", feature = "fuzz", feature = "mcp"))]
 pub(crate) fn label(
     e: &Engine,
     lat: f64,
@@ -576,6 +577,7 @@ pub(crate) fn label(
 ///
 /// # Errors
 /// More IDs than `limits` allow, an ID that does not parse, or the engine's.
+#[cfg(any(feature = "http", feature = "fuzz", feature = "mcp"))]
 pub(crate) fn distinguish(
     e: &Engine,
     ids: &[String],

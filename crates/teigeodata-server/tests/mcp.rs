@@ -259,6 +259,48 @@ fn every_tool_answers_what_its_schema_says() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// Every tool answering places takes `lang` and adds `name_lang` where the place has a name
+/// in it, through a page's cursor too; a value that is not a tag is refused.
+#[test]
+fn lang_adds_the_name_in_that_language() {
+    let mut model = common::synthetic(300, 7);
+    model.names[0].push(common::OwnedName {
+        text: "सिन्थल्याण्ड".into(),
+        lang: teigeodata_format::names::Tag::new("ne"),
+        script: teigeodata_format::names::Tag::new("Deva"),
+        kind: None,
+        valid: (None, None),
+        rule: 0,
+    });
+    let id = model.ids[0].to_string();
+    let (mcp, _, dir) = server_of(model, Seams::default());
+    let tools = teigeodata_server::mcp::tool_definitions(&Limits::SERVER);
+    let get = tools.iter().find(|t| t.name == "get_place").unwrap();
+    let places = get.output_schema.clone();
+    let schema = serde_json::to_string(places.as_deref().unwrap()).unwrap();
+    assert!(schema.contains("\"name_lang\""), "a place has `name_lang`");
+    for t in &tools {
+        let takes = t.input_schema["properties"].get("lang").is_some();
+        assert_eq!(takes, t.output_schema == places, "{}", t.name);
+    }
+    let v = answered(
+        &mcp,
+        "get_place",
+        &call(&mcp, "get_place", json!({ "id": id, "lang": "ne-Deva" })),
+    );
+    assert_eq!(v["results"][0]["name_lang"], "सिन्थल्याण्ड", "{v}");
+    let v = answered(
+        &mcp,
+        "lookup",
+        &call(&mcp, "lookup", json!({ "ids": [id], "lang": "hi" })),
+    );
+    assert!(v["results"][0].get("name_lang").is_none(), "{v}");
+    let r = call(&mcp, "get_place", json!({ "id": id, "lang": "ne Deva" }));
+    assert_eq!(code(&r), "invalid_argument");
+    drop(mcp); // A mapped pack cannot be removed on Windows.
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 #[test]
 fn every_failure_is_a_tool_error_with_its_code() {
     let (mcp, model, dir) = server(Seams::default());
