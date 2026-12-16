@@ -179,11 +179,14 @@ impl Engine {
     }
 }
 
-/// Whether a name reads as a name rather than a code: not empty, and no digit in any script
-/// (`char::is_numeric` covers Devanagari, Arabic-Indic and every other decimal digit).
+/// Whether a name reads as a name rather than a code: not empty, and no decimal digit in any
+/// script ([`teigeodata_core::digit::decimal`]: Devanagari, Arabic-Indic and the rest).
 #[must_use]
 pub(crate) fn is_human_name(name: &str) -> bool {
-    !name.trim().is_empty() && !name.chars().any(char::is_numeric)
+    !name.trim().is_empty()
+        && !name
+            .chars()
+            .any(|c| teigeodata_core::digit::decimal(c).is_some())
 }
 
 /// Whether `a` and `b` agree on their first `n` names (a key shorter than `n` agrees only

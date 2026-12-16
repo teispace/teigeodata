@@ -39,7 +39,9 @@ const VARIANTS: &[Variant] = &[
         description: "Accurate, offline places in WebAssembly: every query, search included.",
         features: None,
         holds: "every component",
-        budget_gz: 262_144,
+        // 270 KiB: measured 270,612 B on 2026-12-17 with label_at, distinguish, names,
+        // name_in and elevation_or_place (D-409).
+        budget_gz: 276_480,
     },
     Variant {
         name: "lookup",
@@ -51,7 +53,8 @@ const VARIANTS: &[Variant] = &[
              dem-coarse,tz-rules,postal,extra",
         ),
         holds: "every query at a point or by ID",
-        budget_gz: 153_600,
+        // 164 KiB: measured 162,781 B on 2026-12-17 (D-409).
+        budget_gz: 167_936,
     },
     Variant {
         name: "store",

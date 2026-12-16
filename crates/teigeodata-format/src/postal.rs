@@ -435,31 +435,17 @@ fn apply(
     (read == clean.len()).then_some(len)
 }
 
-/// The first code point of each block of ten decimal digits that is not ASCII (Unicode
-/// general category `Nd`, the blocks of the BMP), so a code typed in any script's digits is found.
-const DIGIT_ZEROS: [u32; 36] = [
-    0x0660, 0x06F0, 0x07C0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66,
-    0x0DE6, 0x0E50, 0x0ED0, 0x0F20, 0x1040, 0x1090, 0x17E0, 0x1810, 0x1946, 0x19D0, 0x1A80, 0x1A90,
-    0x1B50, 0x1BB0, 0x1C40, 0x1C50, 0xA620, 0xA8D0, 0xA900, 0xA9D0, 0xA9F0, 0xAA50, 0xABF0, 0xFF10,
-];
-
 /// The ASCII form of `c`: itself if printable ASCII; a full-width form's ASCII; a decimal
 /// digit of any script; a Unicode space or dash. `None` for anything else.
 #[must_use]
 pub fn ascii(c: char) -> Option<u8> {
     let u = u32::from(c);
-    let digit = |d: u32| u8::try_from(d).ok().map(|d| b'0' + d);
     match u {
         0x20..0x7f => u8::try_from(u).ok(),
         0xFF01..=0xFF5E => u8::try_from(u - 0xFEE0).ok(),
         0x2010..=0x2015 | 0x2212 | 0xFE58 | 0xFE63 => Some(b'-'),
-        // The mathematical digits: five styles of ten.
-        0x1_D7CE..0x1_D800 => digit((u - 0x1_D7CE) % 10),
         _ if c.is_whitespace() => Some(b' '),
-        _ => DIGIT_ZEROS
-            .iter()
-            .find(|&&z| (z..z + 10).contains(&u))
-            .and_then(|&z| digit(u - z)),
+        _ => teigeodata_core::digit::decimal(c).map(|d| b'0' + d),
     }
 }
 
