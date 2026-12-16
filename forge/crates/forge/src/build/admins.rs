@@ -98,6 +98,29 @@ impl Class {
     }
 }
 
+/// The level a record's names state: the one level whose word (`words`: the profile's level and
+/// unit-type words, folded, each with its level) ends one of `names` as a word of its own
+/// ("Kathmandu District", "काठमाडौं जिल्ला"). `None` when no name ends in one, or names end in
+/// words of two levels.
+pub(super) fn stated_level(names: &[&str], words: &[(String, u8)]) -> Option<u8> {
+    let mut found: Option<u8> = None;
+    for n in names {
+        let f = teigeodata_names::fold(n);
+        for (w, level) in words {
+            let ends = f
+                .strip_suffix(w.as_str())
+                .is_some_and(|head| head.ends_with(' ') && head.len() > 1);
+            if ends {
+                if found.is_some_and(|l| l != *level) {
+                    return None;
+                }
+                found = Some(*level);
+            }
+        }
+    }
+    found
+}
+
 /// The current units, ready for matching.
 pub(super) struct Units<'a> {
     /// Match key of a unit name → the units with it (place indexes).
@@ -108,6 +131,8 @@ pub(super) struct Units<'a> {
     outline: HashMap<&'a str, (usize, usize)>,
     places: &'a [Place],
     levels: &'a [Level],
+    /// The profile's level words, folded, each with its level ([`stated_level`]).
+    words: &'a [(String, u8)],
 }
 
 impl<'a> Units<'a> {
@@ -140,7 +165,14 @@ impl<'a> Units<'a> {
             outline,
             places,
             levels,
+            words: &[],
         }
+    }
+
+    /// The units reading a record's level from its names with `words` ([`stated_level`]).
+    pub(super) const fn stating(mut self, words: &'a [(String, u8)]) -> Self {
+        self.words = words;
+        self
     }
 
     /// The current unit a cluster with these names, at `point`, names; its place index.
@@ -161,7 +193,14 @@ impl<'a> Units<'a> {
         if matching.is_empty() {
             return None;
         }
-        let want = class.level();
+        // A record of no class (a Wikidata item) states its level by a level word its names end
+        // with: Wikidata's "Kathmandu District" is the district, not the metropolitan city of
+        // the name that holds the same point (TG-21).
+        let want = class.level().or_else(|| {
+            (class == Class::Other)
+                .then(|| stated_level(names, self.words))
+                .flatten()
+        });
         // The units holding the point, the source's level first, then deepest first.
         let mut holding: Vec<usize> = self
             .levels
@@ -249,7 +288,7 @@ pub(super) fn apply(place: &mut Place, link: Link) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::{Class, NEAR_M, Units};
+    use super::{Class, NEAR_M, Units, stated_level};
     use crate::aliases::rules::Rules;
     use crate::build::{Level, Origin, Place, PlaceName};
     use crate::geom::{GridIndex, Polygon};
@@ -310,6 +349,77 @@ mod tests {
         assert_eq!(find(Class::Division, (500_000, 500_000)), Some(0));
         const { assert!(NEAR_M < 33_000.0) };
         assert_eq!(find(Class::Other, (500_000, 4_000_000)), None);
+    }
+
+    /// TG-21: a record of no class whose name ends in a level word links to the unit of that
+    /// level, though a deeper unit of the name holds the same point; with no such word, the
+    /// deepest, as before.
+    #[test]
+    fn a_record_states_its_level_by_its_name() {
+        let square = |key: &str, number: u8| {
+            let poly = Polygon {
+                rings: vec![vec![
+                    (0, 0),
+                    (1_000_000, 0),
+                    (1_000_000, 1_000_000),
+                    (0, 1_000_000),
+                ]],
+            };
+            Level {
+                number,
+                keys: vec![key.into()],
+                index: GridIndex::new(std::slice::from_ref(&poly), 1_000_000),
+                polys: vec![poly],
+            }
+        };
+        let unit = |key: &str, level: u8| Place {
+            key: key.into(),
+            kind: PlaceKind::Admin,
+            admin_level: level,
+            flags: 0,
+            class: 0,
+            point: (500_000, 500_000),
+            names: vec![PlaceName {
+                text: "Kathmandu".into(),
+                lang: None,
+                kind: None,
+                origin: Origin::Official,
+            }],
+            population: None,
+            rank: 0,
+            parent: None,
+            sources: vec![],
+        };
+        let places = [unit("admin:D", 2), unit("admin:M", 3)];
+        let levels = [square("admin:D", 2), square("admin:M", 3)];
+        let mut rules = Rules::new(None, None);
+        rules.add_admin("Kathmandu");
+        rules.finish();
+        let words = [
+            ("district".to_string(), 2),
+            ("जिल्ला".to_string(), 2),
+            ("metropolitan city".to_string(), 3),
+        ];
+        let units = Units::new(&places, &levels, &rules).stating(&words);
+        let at = (500_000, 500_000);
+        let find = |names: &[&str]| units.find(Class::Other, at, names, &rules);
+        // Wikidata's item carries the plain name among its labels; that is what matches.
+        assert_eq!(find(&["Kathmandu District", "Kathmandu"]), Some(0));
+        assert_eq!(find(&["Kathmandu", "काठमाडौं जिल्ला"]), Some(0));
+        assert_eq!(find(&["Kathmandu Metropolitan City", "Kathmandu"]), Some(1));
+        assert_eq!(find(&["Kathmandu"]), Some(1));
+        // A stated GeoNames level wins over the words.
+        let named = ["Kathmandu District", "Kathmandu"];
+        assert_eq!(units.find(Class::Current(3), at, &named, &rules), Some(1));
+        // A name that is only the word, or words of two levels, state nothing.
+        assert_eq!(stated_level(&["District"], &words), None);
+        assert_eq!(
+            stated_level(
+                &["Kathmandu District", "Kathmandu Metropolitan City"],
+                &words
+            ),
+            None
+        );
     }
 
     #[test]

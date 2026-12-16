@@ -357,7 +357,7 @@ pub(crate) fn run(root: &Path, args: &[String]) -> Result<String, String> {
         &g.sources,
         &units,
         &core,
-        (&namer, profile.phonetic),
+        (&namer, profile.phonetic, &profile.stated_levels),
         (&fixes, a.lite),
     )?;
     let joined = dedupe::join_spots(&mut clustered, &spots);
@@ -748,6 +748,9 @@ pub(crate) struct Profile {
     /// The single-word native and English names of the admin levels, folded (`जिल्ला`,
     /// `district`): a query may end in one, which is not part of the name (D-243).
     pub(crate) level_words: Vec<String>,
+    /// The admin levels' and unit types' English and native names, folded, each with its
+    /// level: a record of no class states its level by one (`admins::stated_level`, TG-21).
+    pub(crate) stated_levels: Vec<(String, u8)>,
     /// Per source family (`codab`): where a unit's code holds its unit type.
     pub(crate) unit_codes: BTreeMap<String, CodeSlice>,
     /// Native-script generics, folded, each with its Latin spellings, folded.
@@ -761,6 +764,9 @@ pub(crate) struct Profile {
 #[derive(Debug, Default, serde::Deserialize)]
 pub(crate) struct UnitType {
     pub(crate) level: u8,
+    /// The English name (`Metropolitan City`).
+    #[serde(default)]
+    pub(crate) english: String,
     #[serde(default)]
     pub(crate) abbreviations: Vec<Term>,
     #[serde(default)]
@@ -806,6 +812,9 @@ struct ProfileFile {
 /// An admin level or unit type's native names, as the profile states them.
 #[derive(Debug, Default, serde::Deserialize)]
 pub(crate) struct Labelled {
+    /// The level it names.
+    #[serde(default)]
+    pub(crate) level: u8,
     /// The English name (`District`).
     #[serde(default)]
     pub(crate) english: String,
@@ -900,6 +909,32 @@ impl Profile {
                     })
                     .filter(|t| !t.is_empty() && !t.contains(char::is_whitespace))
                     .map(fold)
+                    .collect();
+                w.sort();
+                w.dedup();
+                w
+            },
+            stated_levels: {
+                let levels = p
+                    .admin_levels
+                    .iter()
+                    .map(|l| (l.level, &l.english, &l.native));
+                let types = p
+                    .unit_types
+                    .iter()
+                    .map(|u| (u.level, &u.english, &u.native));
+                let mut w: Vec<(String, u8)> = levels
+                    .chain(types)
+                    .filter(|(level, _, _)| *level > 0)
+                    .flat_map(|(level, english, native)| {
+                        native
+                            .iter()
+                            .map(|n| n.text.as_str())
+                            .chain([english.as_str()])
+                            .map(fold)
+                            .filter(|w| !w.is_empty())
+                            .map(move |w| (w, level))
+                    })
                     .collect();
                 w.sort();
                 w.dedup();

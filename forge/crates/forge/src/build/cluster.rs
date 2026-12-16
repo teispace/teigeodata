@@ -376,7 +376,7 @@ pub(super) fn cluster_places(
     read: &[String],
     units: &Units,
     core: &BTreeMap<String, (i32, i32)>,
-    (display, phonetic): (&Namer, Option<PhoneticKey>),
+    (display, phonetic, stated): (&Namer, Option<PhoneticKey>, &[(String, u8)]),
     (fixes, lite): (&[Correction], bool),
 ) -> Result<Clustered, String> {
     let levels = &units.levels;
@@ -402,7 +402,7 @@ pub(super) fn cluster_places(
     }
     let groups = groups(clusters, &records, &mut rules)?;
     rules.finish();
-    let unit_index = admins::Units::new(&units.places, levels, &rules);
+    let unit_index = admins::Units::new(&units.places, levels, &rules).stating(stated);
     let mut admin = AdminCounts::default();
     let (mut out, mut unnamed, mut held, mut abroad, mut spots) =
         (Vec::new(), 0_usize, 0_usize, Vec::new(), BTreeSet::new());

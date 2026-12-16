@@ -145,7 +145,7 @@ pub(super) fn origin_of(source: &str) -> crate::build::Origin {
 }
 
 /// A source's name kind as a NAMES type (`None` for the plain primary name, and for
-/// GeoNames' `preferred`, the common name in its language: D-408).
+/// `GeoNames`' `preferred`, the common name in its language: D-408).
 pub(super) fn name_type(kind: &str) -> Option<NameType> {
     match kind {
         "official" => Some(NameType::Official),
@@ -185,7 +185,7 @@ mod tests {
     use super::{name_type, settlement_rank};
     use teigeodata_format::names::NameType;
 
-    /// A stated legal form is `official`; a common name, GeoNames' preferred one included, has
+    /// A stated legal form is `official`; a common name, `GeoNames`' preferred one included, has
     /// no type, so the two lines type a country's names alike (D-408, TG-37).
     #[test]
     fn only_a_stated_legal_form_is_official() {

@@ -496,7 +496,9 @@ ID registry `<cc>-ids-<main|lite>.tsv` from the `conflate` output of the same so
   current unit it names (name key and containment, the source's level first, else the named
   unit whose outline is nearest, within 30 km: of the source's level, or of any level for a
   record with no class such as a Wikidata item, never for a division, D-239) and gives it its
-  keys and names; a former unit
+  keys and names. A record with no class states its level by a level or unit-type word of the
+  profile its name ends with ("Kathmandu District" is the district, not the metropolitan city
+  of the name at the same point, D-412); a former unit
   (`ADM1H`–`ADM4H`) that links to none becomes an admin place flagged former, without a
   polygon, under its successor one level up; an `ADMD` becomes a locality. The summary counts
   each outcome.

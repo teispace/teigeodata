@@ -37,6 +37,9 @@ applied: a minor release could break the public API, and every break is listed u
 - Names are valid text in every script (#7): `teigeodata_names::text` (`flaw`, `tidy`) checks
   NFC, broken Indic conjuncts and stray joiners; the forge tidies every name it ships and the
   G-text pack gate checks them. Machhapuchhre's municipality no longer shows a dotted circle.
+- A district's record no longer lands on the city of its name (#10): the forge reads a
+  Wikidata item's level from the level word its name ends with, so Kathmandu Metropolitan
+  City stops carrying the district's population.
 - `name_in` ranks a current name before an alternate and both before a historical one, so a
   country answers its common name (नेपाल), never a long or old form; the forge types
   GeoNames' preferred name as common, not official, and every data build checks each
