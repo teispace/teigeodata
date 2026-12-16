@@ -232,7 +232,9 @@ fn alternate_row(line: &str, ids: &BTreeSet<u64>, out: &mut Output) {
         AltKind::Historic => "old",
         AltKind::Colloquial => "colloquial",
         AltKind::Short => "short",
-        AltKind::Preferred => "official",
+        // GeoNames' preferred name is the common one in its language (नेपाल), not the legal
+        // long form OSM tags `official_name`: untyped (D-408).
+        AltKind::Preferred => "preferred",
         AltKind::Plain => "alternate",
     };
     out.names.push(Name {
@@ -324,5 +326,12 @@ mod tests {
                 .any(|n| n.text == "KTM" && n.kind == "short" && n.lang.is_empty())
         );
         assert!(!out.names.iter().any(|n| n.text == "VNKT"));
+        // A preferred name is the common name, never `official` (D-408, TG-37).
+        alternate_row("14\t1283240\tne\tकाठमाडौं\t1\t\t\t", &ids, &mut out);
+        assert!(
+            out.names
+                .iter()
+                .any(|n| n.text == "काठमाडौं" && n.kind == "preferred")
+        );
     }
 }

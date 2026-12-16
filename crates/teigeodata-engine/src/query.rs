@@ -792,8 +792,11 @@ impl Engine {
 
     /// The name of `place` in `lang`, a BCP 47 language (`ne`) or language and script
     /// (`ne-Deva`, so a romanisation tagged `ne` is not taken), decoded into `buf`, with what
-    /// it is. A name a person wrote comes before a machine one (D-227), then the stored order.
-    /// `None` when the place has no name in `lang` or `lang` is not such a tag.
+    /// it is. A name a person wrote comes before a machine one (D-227); then a current name
+    /// (untyped, official or local) before an alternate, and both before a colloquial, a
+    /// historical or a former official one (TG-37, D-408); then the stored order, which puts
+    /// a country's common name before its long official form. `None` when the place has no
+    /// name in `lang` or `lang` is not such a tag.
     ///
     /// # Errors
     /// [`Error::Integrity`] if NAMES is corrupt; [`Error::Format`] if `buf` is too small.
@@ -816,7 +819,7 @@ impl Engine {
         let best = names
             .names(place.row as usize)
             .filter(fits)
-            .min_by_key(|n| n.origin().is_machine());
+            .min_by_key(|n| (n.origin().is_machine(), name_tier(n.kind())));
         match best {
             Some(n) => {
                 let info = NameInfo::of(&n);
@@ -1866,6 +1869,20 @@ impl NameInfo {
             kind: n.kind(),
             origin: n.origin(),
         }
+    }
+}
+
+/// How current a name of a type is, for [`Engine::name_in`]: 0 for a name in use (untyped,
+/// official, local), 1 for an alternate, 2 for a colloquial one, 3 for one no longer in use.
+#[cfg(feature = "names")]
+fn name_tier(kind: Option<teigeodata_format::names::NameType>) -> u8 {
+    use teigeodata_format::names::NameType;
+    match kind {
+        None | Some(NameType::Official | NameType::Local) => 0,
+        Some(NameType::Colloquial) => 2,
+        Some(NameType::Historical | NameType::FormerOfficial) => 3,
+        // An alternate, and a type added later until it is placed here.
+        Some(_) => 1,
     }
 }
 

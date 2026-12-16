@@ -4,7 +4,8 @@
 //!
 //! - `profile.yaml` (required, schema `teigeodata/profile/v1`): languages, scripts, the admin
 //!   ladder, unit types with their abbreviations and source codes, droppable suffixes, and how
-//!   each source encodes unit types.
+//!   each source encodes unit types; the country's common name per language with a source
+//!   (`common_names`, checked on every pack by `check-pack`'s G-name, D-408).
 //! - `lexicon.yaml` (optional, schema `teigeodata/lexicon/v1`): generic place-name terms
 //!   ([`crate::lexicon`]).
 //! - `build.yaml` (optional, schema `teigeodata/build/v1`): how `forge make` builds the
@@ -72,6 +73,10 @@ pub(crate) struct Profile {
     /// Related languages whose labels fill missing names, per target (D-236).
     #[serde(default)]
     name_donors: Vec<NameDonors>,
+    /// The country's common name in its languages, which `name_in` must answer for its
+    /// country row in every pack (`cargo xtask check-pack`, TG-37, D-408).
+    #[serde(default)]
+    pub(crate) common_names: Vec<CommonName>,
     /// Source adapter ID → how that source encodes things for this country.
     #[serde(default)]
     sources: BTreeMap<String, SourceRules>,
@@ -85,6 +90,32 @@ pub(crate) struct Profile {
 struct Conflation {
     #[serde(default)]
     min_recall: Option<f64>,
+}
+
+/// A country's common name in one language, with its source.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CommonName {
+    /// A BCP 47 language, or language and script (`ne-Deva`).
+    pub(crate) lang: String,
+    pub(crate) text: String,
+    pub(crate) source: String,
+}
+
+/// The common names of the country whose folder is `address`, empty without a profile or
+/// without any.
+pub(crate) fn common_names(root: &Path, address: &str) -> Result<Vec<CommonName>, String> {
+    let path = root
+        .join("data/countries")
+        .join(address)
+        .join("profile.yaml");
+    if !path.is_file() {
+        return Ok(Vec::new());
+    }
+    let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let p: Profile =
+        serde_saphyr::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(p.common_names)
 }
 
 #[derive(Deserialize)]
@@ -332,6 +363,31 @@ fn xlit_ids(root: &Path) -> BTreeSet<String> {
         .collect()
 }
 
+/// Each transliteration profile exists; each common name is in one of the country's
+/// languages, with a text and a source.
+fn check_common_names(p: &Profile, xlits: &BTreeSet<String>) -> Vec<String> {
+    let unknown = p.transliterate.iter().filter(|id| !xlits.contains(*id));
+    let mut out: Vec<String> = unknown
+        .map(|id| format!("transliterate: no profile data/xlit/{id}.yaml"))
+        .collect();
+    for c in &p.common_names {
+        let lang = c.lang.split('-').next().unwrap_or_default();
+        if !p.languages.iter().any(|l| l == lang) {
+            out.push(format!(
+                "common_names: {} is not one of the country's languages",
+                c.lang
+            ));
+        }
+        if c.text.trim().is_empty() || c.source.trim().is_empty() {
+            out.push(format!(
+                "common_names: {} needs a text and a source",
+                c.lang
+            ));
+        }
+    }
+    out
+}
+
 fn check_profile(
     cc: &str,
     text: &str,
@@ -361,8 +417,7 @@ fn check_profile(
             ));
         }
     }
-    let unknown = p.transliterate.iter().filter(|id| !xlits.contains(*id));
-    out.extend(unknown.map(|id| format!("transliterate: no profile data/xlit/{id}.yaml")));
+    out.extend(check_common_names(&p, xlits));
     if p.country != cc.to_ascii_uppercase() {
         out.push(format!(
             "country `{}` must be `{}`",

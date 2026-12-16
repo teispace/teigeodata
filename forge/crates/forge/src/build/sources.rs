@@ -144,7 +144,8 @@ pub(super) fn origin_of(source: &str) -> crate::build::Origin {
     }
 }
 
-/// A source's name kind as a NAMES type (`None` for the plain primary name).
+/// A source's name kind as a NAMES type (`None` for the plain primary name, and for
+/// GeoNames' `preferred`, the common name in its language: D-408).
 pub(super) fn name_type(kind: &str) -> Option<NameType> {
     match kind {
         "official" => Some(NameType::Official),
@@ -181,7 +182,18 @@ pub(super) fn read_clusters(
 
 #[cfg(test)]
 mod tests {
-    use super::settlement_rank;
+    use super::{name_type, settlement_rank};
+    use teigeodata_format::names::NameType;
+
+    /// A stated legal form is `official`; a common name, GeoNames' preferred one included, has
+    /// no type, so the two lines type a country's names alike (D-408, TG-37).
+    #[test]
+    fn only_a_stated_legal_form_is_official() {
+        assert_eq!(name_type("official"), Some(NameType::Official));
+        assert_eq!(name_type("preferred"), None);
+        assert_eq!(name_type(""), None);
+        assert_eq!(name_type("short"), Some(NameType::Alt));
+    }
 
     #[test]
     fn a_settlement_ranks_by_its_highest_class() {

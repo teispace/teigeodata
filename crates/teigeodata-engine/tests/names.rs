@@ -29,12 +29,12 @@ fn name(text: &str, lang: Option<&str>, script: Option<&str>, origin: Origin) ->
 
 /// One place: its canonical Latin name, a machine Nepali name stored before a human one, and
 /// a romanisation tagged `ne`.
-fn engine() -> Engine {
+fn model() -> Model {
     let ns = Namespace::from_country(*b"np").unwrap();
     let point = Point::<E7>::from_units(277_000_000, 853_000_000)
         .unwrap()
         .to_e6();
-    let m = Model {
+    Model {
         address: "np".into(),
         component: "places".into(),
         release: "2026.11.0".into(),
@@ -69,7 +69,11 @@ fn engine() -> Engine {
         parents: Vec::new(),
         iso: Vec::new(),
         raw: Vec::new(),
-    };
+    }
+}
+
+fn engine() -> Engine {
+    let m = model();
     let options = LayerOptions {
         verify: Verify::Lazy,
         ..LayerOptions::default()
@@ -108,4 +112,53 @@ fn a_name_in_a_language_prefers_a_person_over_a_machine() {
     assert_eq!(all.len(), 4);
     assert_eq!(all[0], ("Biratnagar".to_owned(), Origin::GeoNames));
     assert_eq!(all[1].1, Origin::Transliteration);
+}
+
+/// A country row as the packs store it (data-2026.11.22.2): alternates in English first; in
+/// Nepali the common name untyped (main) or typed official (lite) before the legal long form.
+/// `name_in` answers the common name in both lines, and an alternate only where nothing
+/// current is there; a historical name never wins over a current one (TG-37, D-408).
+#[test]
+fn a_country_answers_its_common_name_before_alternates_and_long_forms() {
+    use teigeodata_engine::NameType;
+    let typed = |text: &str, lang: &str, script: &str, kind: Option<NameType>| OwnedName {
+        kind,
+        ..name(text, Some(lang), Some(script), Origin::Wikidata)
+    };
+    let mut model = model();
+    for common_kind in [None, Some(NameType::Official)] {
+        model.names[0] = vec![
+            name("Nepal", None, Some("Latn"), Origin::Unknown),
+            typed("Bal-bo", "en", "Latn", Some(NameType::Alt)),
+            typed(
+                "Federal Democratic Republic of Nepal",
+                "en",
+                "Latn",
+                Some(NameType::Alt),
+            ),
+            typed("Gorkha Raj", "ne", "Deva", Some(NameType::Historical)),
+            typed("नेपाल", "ne", "Deva", common_kind),
+            typed(
+                "संघीय लोकतान्त्रिक गणतन्त्रात्मक नेपाल",
+                "ne",
+                "Deva",
+                Some(NameType::Official),
+            ),
+            typed(
+                "संघीय लोकतान्त्रिक गणतन्त्र नेपाल",
+                "ne",
+                "Deva",
+                Some(NameType::Alt),
+            ),
+        ];
+        let mut e = Engine::new();
+        e.add(Layer::from_bytes(model.encode(), LayerOptions::default()).unwrap());
+        let id = model.ids[0];
+        let place = e.get(id).unwrap().unwrap();
+        let mut buf = [0; 256];
+        let (text, _) = e.name_in(&place, "ne", &mut buf).unwrap().unwrap();
+        assert_eq!(text, "नेपाल", "{common_kind:?}");
+        let (text, _) = e.name_in(&place, "en", &mut buf).unwrap().unwrap();
+        assert_eq!(text, "Bal-bo", "only alternates in English: the first");
+    }
 }

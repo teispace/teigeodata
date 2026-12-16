@@ -30,6 +30,10 @@ applied: a minor release could break the public API, and every break is listed u
 
 ### Fixed
 
+- `name_in` ranks a current name before an alternate and both before a historical one, so a
+  country answers its common name (नेपाल), never a long or old form; the forge types
+  GeoNames' preferred name as common, not official, and every data build checks each
+  country's stated common names (G-name, #4, D-408).
 - Sync: HTTPS runs on rustls with the `ring` provider, not aws-lc (ureq 3.6.0 with
   `rustls-no-provider`); `aws-lc-rs` and `aws-lc-sys` are banned in `deny.toml` (#3, D-405).
 - Format: a pack whose polygon vertex lies near the far edge of the coordinate range no longer

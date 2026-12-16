@@ -11,7 +11,7 @@ publish = false
 [dependencies]
 teigeodata-core.workspace = true
 # The shipped pack read as a client reads it (xtask accuracy).
-teigeodata-engine = { workspace = true, default-features = false, features = ["mmap", "elevation", "dem", "dem-coarse"] }
+teigeodata-engine = { workspace = true, default-features = false, features = ["mmap", "elevation", "dem", "dem-coarse", "names"] }
 teigeodata-format = { workspace = true, features = ["write"] }
 teigeodata-names = { workspace = true, features = ["serde"] }
 teigeodata-sync = { workspace = true, features = ["http", "repo", "store", "write"] }

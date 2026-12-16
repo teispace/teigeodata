@@ -7,6 +7,10 @@
 //! `reviewed-sources.yaml`, whose `credit` counts as a notice when the build reads its class
 //! (D-360).
 //!
+//! G-name (D-408, TG-37): the pack's country row answers, through `Engine::name_in`, the
+//! common name its country's profile states in each language (`common_names`), so an app
+//! that asks for a country's name in Nepali gets नेपाल, never the legal long form.
+//!
 //! G-wire (D-135): the pack's wire bytes per component ([`crate::wire`]) add up to its
 //! transport asset, and each component the country budgets (`wire_kb`) fits.
 
@@ -124,6 +128,11 @@ pub(crate) fn run(root: &Path, args: &[String]) -> Result<String, Vec<String>> {
             }
         }
     }
+    let named = common_names(root, m.address(), &bytes).map_err(|p| {
+        p.into_iter()
+            .map(|p| format!("{path}: G-name: {p}"))
+            .collect::<Vec<_>>()
+    })?;
     let wire = crate::wire::Wire::measure(&bytes).map_err(|e| one(format!("{path}: {e}")))?;
     let budget = crate::recipe::wire_kb(root, m.address()).map_err(one)?;
     let problems = wire.gate(&budget);
@@ -135,12 +144,62 @@ pub(crate) fn run(root: &Path, args: &[String]) -> Result<String, Vec<String>> {
     }
     let notices = m.attribution().map_or(0, |a| a.lines().count());
     Ok(format!(
-        "{}{}pack ok: {path} ({} build), {notices} notices, sections verified, wire within {} budgets",
+        "{}{}pack ok: {path} ({} build), {notices} notices, sections verified, {named} common names, wire within {} budgets",
         sizes(&pack, bytes.len()),
         wire.report(),
         if lite { "lite" } else { "main" },
         budget.len()
     ))
+}
+
+/// G-name: each common name the profile of the pack's country states (`address`) is what
+/// `name_in` answers for the pack's country rows; the number checked. A pack with no country
+/// row (a part) or a country with no stated names checks none.
+fn common_names(root: &Path, address: &str, bytes: &[u8]) -> Result<usize, Vec<String>> {
+    use teigeodata_core::PlaceKind;
+    use teigeodata_engine::{Engine, Layer, LayerOptions};
+    let want = crate::data::common_names(root, address).map_err(|e| vec![e])?;
+    if want.is_empty() {
+        return Ok(0);
+    }
+    let mut e = Engine::new();
+    let layer = e.add(
+        Layer::from_bytes(bytes.to_vec(), LayerOptions::default())
+            .map_err(|x| vec![x.to_string()])?,
+    );
+    let rows = e.layers().next().map_or(0, Layer::rows);
+    let (mut problems, mut checked, mut buf) = (Vec::new(), 0, [0_u8; 1024]);
+    for row in 0..rows {
+        let row = u32::try_from(row).map_err(|x| vec![x.to_string()])?;
+        let Some(p) = e.at_row(layer, row).map_err(|x| vec![x.to_string()])? else {
+            continue;
+        };
+        if p.kind != Some(PlaceKind::Country) {
+            continue;
+        }
+        for c in &want {
+            let got = e
+                .name_in(&p, &c.lang, &mut buf)
+                .map_err(|x| vec![x.to_string()])?
+                .map(|(t, _)| t.to_owned());
+            if got.as_deref() != Some(c.text.as_str()) {
+                problems.push(format!(
+                    "{}: name_in({}) is \"{}\", the profile states \"{}\" ({})",
+                    p.id,
+                    c.lang,
+                    got.as_deref().unwrap_or("no name"),
+                    c.text,
+                    c.source
+                ));
+            }
+            checked += 1;
+        }
+    }
+    if problems.is_empty() {
+        Ok(checked)
+    } else {
+        Err(problems)
+    }
 }
 
 /// Each section's stored bytes, items and share of the file, largest first: what a component

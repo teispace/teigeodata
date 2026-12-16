@@ -43,6 +43,10 @@ name_donors:
     status: accepted
     evidence:
       - { kind: usage, detail: "G-donor on the lite build of 2026-11-12 (nepali-names §5.8): each kept donor writes the Nepali name on 64% to 77% of the places with both, above the transliterator's 45.5%" }
+# The country's common name per language: what `name_in` must answer for its country row in
+# every pack (G-name in `cargo xtask check-pack`, D-408, TG-37); never the legal long form.
+common_names:
+  - { lang: ne-Deva, text: "नेपाल", source: "CLDR 49 common/main/ne.xml, territory NP (cldr-49-ne)" }
 admin_levels:
   - { level: 1, english: Province, native: [{ lang: ne, script: Deva, text: "प्रदेश" }] }
   - { level: 2, english: District, native: [{ lang: ne, script: Deva, text: "जिल्ला" }] }
