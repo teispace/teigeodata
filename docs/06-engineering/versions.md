@@ -118,7 +118,8 @@ Every pinned tool, toolchain and major dependency, with when it was checked. Che
 | duckdb (QA only) | 1.20000.1 (DuckDB 2.0) | 2026-11-06 | crates.io | 2026-12-06 |
 | ed25519-dalek | 3.0 | 2026-11-06 | crates.io | 2026-12-06 |
 | blake3 | 1.8 | 2026-11-06 | crates.io | 2026-12-06 |
-| ureq (`teigeodata-sync` feature `http`, D-168) | 3.5.1 | 2026-11-10 | crates.io | 2026-12-10 |
+| ureq (`teigeodata-sync` feature `http`, D-168; `rustls-no-provider`, D-405) | 3.6.0 | 2026-12-16 | crates.io | 2027-01-16 |
+| rustls (`teigeodata-sync` feature `http`, `ring` provider only, D-405) | 0.23.49 | 2026-12-16 | crates.io | 2027-01-16 |
 | clap (`tgd`, derive, D-178) | 4.6.7 | 2026-11-11 | crates.io | 2026-12-11 |
 | clap_complete (`tgd completions`, 4.9e) | 4.6.11 | 2026-11-11 | crates.io | 2026-12-11 |
 | tough (`tools/tough-oracle`, the TUF differential, D-165) | 0.24.0 | 2026-11-10 | crates.io | 2026-12-10 |

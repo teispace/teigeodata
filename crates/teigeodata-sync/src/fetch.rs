@@ -1009,8 +1009,9 @@ const fn too_large() -> FetchError {
     FetchError::Response("a frame too large for this platform")
 }
 
-/// The default transport (feature `http`): `ureq` over rustls with Mozilla's roots (D-279),
-/// HTTP/1.1, redirects followed with the `Range` header kept (GitHub's asset host redirects).
+/// The default transport (feature `http`): `ureq` over rustls on ring (D-405) with Mozilla's
+/// roots (D-279), HTTP/1.1, redirects followed with the `Range` header kept (GitHub's asset
+/// host redirects).
 #[cfg(feature = "http")]
 #[derive(Clone, Debug)]
 pub struct Ureq {
@@ -1048,7 +1049,12 @@ impl Ureq {
         head: core::time::Duration,
         read: core::time::Duration,
     ) -> Self {
+        let tls = ureq::tls::TlsConfig::builder()
+            .provider(ureq::tls::TlsProvider::Rustls)
+            .unversioned_rustls_crypto_provider(ring_provider())
+            .build();
         let config = ureq::Agent::config_builder()
+            .tls_config(tls)
             .http_status_as_error(false)
             .timeout_connect(Some(connect))
             .timeout_recv_response(Some(head))
@@ -1059,6 +1065,27 @@ impl Ureq {
             agent: config.into(),
         }
     }
+}
+
+/// rustls over ring (D-405), built once and shared by every agent. It is handed to each agent,
+/// never installed as the process default, so an application that installs its own provider
+/// keeps it and no call here can fail or panic on one already installed. rustls deprecates
+/// ring's provider for having no post-quantum key exchange; pack integrity rests on the signed
+/// catalog, not on TLS (D-279), and aws-lc is the C library consumers ban.
+#[cfg(feature = "http")]
+fn ring_provider() -> alloc::sync::Arc<rustls::crypto::CryptoProvider> {
+    static PROVIDER: std::sync::OnceLock<alloc::sync::Arc<rustls::crypto::CryptoProvider>> =
+        std::sync::OnceLock::new();
+    PROVIDER
+        .get_or_init(|| {
+            #[expect(
+                deprecated,
+                reason = "ring has no post-quantum key exchange; aws-lc is banned (D-405)"
+            )]
+            let ring = rustls::crypto::ring::default_provider();
+            alloc::sync::Arc::new(ring)
+        })
+        .clone()
 }
 
 /// The read size of a streamed response.
@@ -1284,6 +1311,39 @@ mod tests {
         g.extend_from_slice(&(!crc).to_le_bytes());
         g.extend_from_slice(&u32::from(len).to_le_bytes());
         g
+    }
+
+    /// Every agent runs rustls on ring's provider, one shared copy, and none relies on a
+    /// process default (D-405): with `rustls-no-provider` an agent without one panics at its
+    /// first handshake.
+    #[cfg(feature = "http")]
+    #[test]
+    fn every_agent_runs_on_one_ring_provider() {
+        use super::Ureq;
+        let provider = |t: &Ureq| {
+            t.agent
+                .config()
+                .tls_config()
+                .unversioned_rustls_crypto_provider()
+                .clone()
+                .unwrap()
+        };
+        let (a, b) = (provider(&Ureq::new()), provider(&Ureq::default()));
+        assert!(alloc::sync::Arc::ptr_eq(&a, &b), "built once, shared");
+        let suites = |s: &[rustls::SupportedCipherSuite]| {
+            s.iter()
+                .map(rustls::SupportedCipherSuite::suite)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            suites(&a.cipher_suites),
+            suites(rustls::crypto::ring::DEFAULT_CIPHER_SUITES),
+            "ring's suites"
+        );
+        assert!(
+            rustls::crypto::CryptoProvider::get_default().is_none(),
+            "no process default"
+        );
     }
 
     /// A host that accepts and never answers fails at the head timeout, not never.

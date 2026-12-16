@@ -43,6 +43,12 @@ exceptions = [
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+# rustls runs on ring (D-405): aws-lc is a C library every client would cross-compile for iOS,
+# Android and Windows, and consumers ban it. ureq's `rustls` feature brings it from 3.6.0.
+deny = [
+    { crate = "aws-lc-rs", reason = "rustls runs on ring (D-405)" },
+    { crate = "aws-lc-sys", reason = "rustls runs on ring (D-405)" },
+]
 
 [sources]
 unknown-registry = "deny"
