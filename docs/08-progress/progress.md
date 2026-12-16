@@ -39,9 +39,10 @@ A short status. The numbers and evidence live in each phase file and the
   every lockfile; `names`/`name_in` everywhere and the common-name ranking with G-name (#4,
   D-408); wasm budgets for the new queries (D-409); former units flagged in every answer and
   merged when duplicated (#11, D-410); names valid text with G-text (#7, D-411); a record's
-  level read from its name (#10, D-412). Next (2026-12-17): CI green, the 1.4.0 release, a
-  data release built in CI (it carries D-408, D-410..412 and runs G-name and G-text), close
-  the issues with their versions; then #2 (the seed layer).
+  level read from its name (#10, D-412); the `app-seed` layer and its profile options, built
+  in CI's data build (#2, D-413); RustSec advisories of 2026-12 patched in every lockfile.
+  Next: CI green, the 1.4.0 release, a data release built in CI (it carries D-408, D-410..413
+  and runs G-name and G-text), close the issues with their versions.
 - **Then:** plan W1 (India) with the maintainer, research first (AGENTS.md
   §4): India's sources and licences (Q-002, Q-024), its admin ladder, scripts and the
   perspective cut (Q-023); then TG-15 step 6 and TG-14's India tier.
@@ -155,4 +156,5 @@ A short status. The numbers and evidence live in each phase file and the
 | 2026-11-23 | The catalog's key vault and the live catalog (D-383, D-384); census 2021 local-level counts (D-386), the mirror across releases (D-387); **v1.2.0 on every registry**; **M8 met** (D-390); delta packs decided, built, read (D-385, D-391), their query rules (D-394) and shipped as the default update (D-395); no `tgd merge` (D-396); settlement catchment rejected for Q-028 (D-392); **M4 met** (D-397, D-398) | close the project's own open items, then plan W1 (D-393) |
 | 2026-11-25 | `Layer::licence` names a pack's ID line (`odbl` main, `cc-by-4.0` lite; asked for by an SDK adapter); **v1.3.0 on every registry** (release run 45472019989; macOS runner shortages cancelled queued jobs, rerun; checked from a fresh project on the tag against two published packs) | plan W1 (India) with the maintainer |
 | 2026-12-16 | Resumed on the consumers' issues: fuzz overflow fix, D-404 mirror, #3 ring (D-405), `label_at` and `distinguish` everywhere (D-406, #6, #8), `elevation_or_place` (D-407, #5), `export --names` (#12), lockfile gate | 1.4.0, then #4, #2, #7, #11, #10 and a data release |
-| 2026-12-17 | `names`/`name_in` (#4, D-408), wasm budgets (D-409), former units (#11, D-410), valid name text and G-text (#7, D-411), a record's level by its name (#10, D-412) | 1.4.0, a data release, then #2 |
+| 2026-12-17 | `names`/`name_in` (#4, D-408), wasm budgets (D-409), former units (#11, D-410), valid name text and G-text (#7, D-411), a record's level by its name (#10, D-412) | 1.4.0, a data release |
+| 2026-12-17 | The `app-seed` layer (#2, D-413): per-part build and `keep`, `forge world --min-population`, a CI `seed` job; advisories patched (serde_json, curve25519-dalek, calamine) | CI's first `app-seed` build, 1.4.0 |
