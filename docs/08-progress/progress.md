@@ -40,9 +40,13 @@ A short status. The numbers and evidence live in each phase file and the
   D-408); wasm budgets for the new queries (D-409); former units flagged in every answer and
   merged when duplicated (#11, D-410); names valid text with G-text (#7, D-411); a record's
   level read from its name (#10, D-412); the `app-seed` layer and its profile options, built
-  in CI's data build (#2, D-413); RustSec advisories of 2026-12 patched in every lockfile.
-  Next: CI green, the 1.4.0 release, a data release built in CI (it carries D-408, D-410..413
-  and runs G-name and G-text), close the issues with their versions.
+  in CI's data build (#2, D-413); RustSec advisories of 2026-12 patched in every lockfile;
+  `lang` → `name_lang` on HTTP and MCP (D-414); a country's English name tagged `en`
+  (D-415); version 1.4.0 committed, its semver gate clean after `Operation`'s new variants
+  moved last. Next: the 1.4.0 dry run green (musl jobs once failed on Docker Hub's pull
+  limit), the real run (maintainer approval), data release 2026.12.17 from CI (both packs
+  passed every gate; `app-seed` 2,100 rows, 214 kB on the wire, needed its licence fix),
+  close the issues with their versions.
 - **Then:** plan W1 (India) with the maintainer, research first (AGENTS.md
   §4): India's sources and licences (Q-002, Q-024), its admin ladder, scripts and the
   perspective cut (Q-023); then TG-15 step 6 and TG-14's India tier.
