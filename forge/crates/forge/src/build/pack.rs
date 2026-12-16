@@ -844,6 +844,14 @@ pub(super) fn name_sections(
     admin_source: &str,
     split: bool,
 ) -> Result<NameParts, String> {
+    // Every stored name is valid text (TG-40): `naming::tidy_text` made it so in every build.
+    for p in rows {
+        for n in p.names.iter().filter(|n| fits(&n.text)) {
+            if let Some(f) = teigeodata_names::text::flaw(&n.text) {
+                return Err(format!("{}: the name {:?} is {f}", p.key, n.text));
+            }
+        }
+    }
     let langs = if split {
         LanguageParts::of(rows.iter().map(|p| {
             p.names

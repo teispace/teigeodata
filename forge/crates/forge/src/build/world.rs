@@ -1182,7 +1182,9 @@ pub(crate) fn run(root: &Path, args: &[String]) -> Result<String, String> {
     let packs = pack_countries(root)?;
     let mut countries = natural_earth::read(&lock.path(root, &a.admin)?)?;
     let part = partition(root, &a, &lock, &packs, build, &mut countries)?;
-    let (rows, geometry, counts, codes) = world_rows(root, &a, &packs, &lock, &countries, &part)?;
+    let (mut rows, geometry, counts, codes) =
+        world_rows(root, &a, &packs, &lock, &countries, &part)?;
+    super::naming::tidy_text(rows.iter_mut().map(|r| &mut r.place));
 
     // Rows: Hilbert order of the stored point, ties by key (as a country pack).
     let mut order: Vec<(u64, &str, usize)> = rows

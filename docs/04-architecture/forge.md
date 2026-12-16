@@ -661,6 +661,13 @@ from EGM96 to EGM2008), then `build`
   (zstd 19, as a release does) and counts each frame for its section's component
   (`teigeodata_format::component`). The parts must add up to the asset, and each component the
   recipe budgets in `wire_kb` must fit, with what it needs. Nepal budgets `point: 550`.
+- **Text (G-text, D-411).** Every name the pack stores, in every NAMES part, is valid text
+  in its script (`teigeodata_names::text::flaw`): NFC, no Indic virama before a vowel sign
+  of its script, no ZWJ or ZWNJ that is not between two letters or marks. The forge makes
+  them so (`naming::tidy_text`, in the country and the world builds) and its NAMES writer
+  refuses a flawed one; `check-pack` checks the pack as built.
+- **Common names (G-name, D-408).** Each common name a country's profile states is what
+  `name_in` answers for its country row.
 - **Budget (G-budget, D-129).** The stage table gives each stage's time and, on Linux, its
   peak resident memory (`VmHWM`, reset per stage through `/proc/self/clear_refs`); the run
   line gives the highest peak and the largest size of `data/build`. A recipe's

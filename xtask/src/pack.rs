@@ -133,6 +133,11 @@ pub(crate) fn run(root: &Path, args: &[String]) -> Result<String, Vec<String>> {
             .map(|p| format!("{path}: G-name: {p}"))
             .collect::<Vec<_>>()
     })?;
+    let texts = valid_text(&pack).map_err(|p| {
+        p.into_iter()
+            .map(|p| format!("{path}: G-text: {p}"))
+            .collect::<Vec<_>>()
+    })?;
     let wire = crate::wire::Wire::measure(&bytes).map_err(|e| one(format!("{path}: {e}")))?;
     let budget = crate::recipe::wire_kb(root, m.address()).map_err(one)?;
     let problems = wire.gate(&budget);
@@ -144,7 +149,7 @@ pub(crate) fn run(root: &Path, args: &[String]) -> Result<String, Vec<String>> {
     }
     let notices = m.attribution().map_or(0, |a| a.lines().count());
     Ok(format!(
-        "{}{}pack ok: {path} ({} build), {notices} notices, sections verified, {named} common names, wire within {} budgets",
+        "{}{}pack ok: {path} ({} build), {notices} notices, sections verified, {texts} names valid text, {named} common names, wire within {} budgets",
         sizes(&pack, bytes.len()),
         wire.report(),
         if lite { "lite" } else { "main" },
@@ -194,6 +199,45 @@ fn common_names(root: &Path, address: &str, bytes: &[u8]) -> Result<usize, Vec<S
             }
             checked += 1;
         }
+    }
+    if problems.is_empty() {
+        Ok(checked)
+    } else {
+        Err(problems)
+    }
+}
+
+/// The most G-text problems listed; past it, a count.
+const TEXT_PROBLEMS: usize = 20;
+
+/// G-text (TG-40): every name the pack stores, in every NAMES part, is valid text in its
+/// script ([`teigeodata_names::text::flaw`]: NFC, no broken conjunct, no stray joiner). The
+/// number of names checked; a pack without NAMES checks none.
+fn valid_text(pack: &Pack<'_>) -> Result<usize, Vec<String>> {
+    use teigeodata_format::Kind;
+    use teigeodata_format::names::{NameSet, TEXT_BUFFER};
+    if pack.section(Kind::NAMES).is_none() {
+        return Ok(0);
+    }
+    let names = NameSet::open(pack.parts(Kind::NAMES)).map_err(|e| vec![format!("NAMES: {e}")])?;
+    let (mut problems, mut flawed, mut checked) = (Vec::new(), 0_usize, 0_usize);
+    let mut buf = [0_u8; TEXT_BUFFER];
+    for row in 0..names.len() {
+        for name in names.names(row) {
+            let text = name
+                .text(&mut buf)
+                .map_err(|e| vec![format!("row {row}: {e}")])?;
+            checked += 1;
+            if let Some(f) = teigeodata_names::text::flaw(text) {
+                flawed += 1;
+                if problems.len() < TEXT_PROBLEMS {
+                    problems.push(format!("row {row}: {text:?} is {f}"));
+                }
+            }
+        }
+    }
+    if flawed > problems.len() {
+        problems.push(format!("and {} more", flawed - problems.len()));
     }
     if problems.is_empty() {
         Ok(checked)

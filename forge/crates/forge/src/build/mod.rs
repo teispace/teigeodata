@@ -414,6 +414,7 @@ pub(crate) fn run(root: &Path, args: &[String]) -> Result<String, String> {
     let zones = zone_places(root, &lock, g.tz.as_deref(), coverage, &a)?;
     let rules = tz_rules::compile(root, &lock, g.tz.as_deref(), &zones)?;
     places.extend(zones.places.iter().cloned());
+    let tidied = naming::tidy_text(&mut places);
     let unnamed = keep_named(&mut places) + unnamed_clusters;
     let elevations = elevation::load(root, (&build, &g.sources), g.dem.as_deref(), &places)?;
 
@@ -473,6 +474,10 @@ pub(crate) fn run(root: &Path, args: &[String]) -> Result<String, String> {
     summary.push_str(&donated);
     summary.push_str(&transliterated);
     summary.push_str(&reviewed);
+    let _ = writeln!(
+        summary,
+        "Names made valid text (TG-40): {tidied} (NFC, broken conjuncts, stray joiners)."
+    );
     if let Some(e) = &elevations {
         summary.push_str(&e.summary(&build, &g.sources, &places)?);
     }

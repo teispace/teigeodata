@@ -21,6 +21,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 pub mod romanise;
+pub mod text;
 pub mod xlit;
 
 use unicode_normalization::UnicodeNormalization;

@@ -376,10 +376,52 @@ pub(super) fn display_name(
     }
 }
 
+/// Makes every name of `places` valid text in its script (TG-40, [`teigeodata_names::text`]):
+/// NFC, no broken conjunct, no stray joiner. A name that becomes empty, or the same as one
+/// before it, is dropped. Returns how many names changed.
+pub(super) fn tidy_text<'p>(places: impl IntoIterator<Item = &'p mut Place>) -> usize {
+    let mut changed = 0;
+    for p in places {
+        let mut any = false;
+        for n in &mut p.names {
+            if let std::borrow::Cow::Owned(t) = teigeodata_names::text::tidy(&n.text) {
+                n.text = t;
+                any = true;
+                changed += 1;
+            }
+        }
+        if any {
+            let mut kept: Vec<PlaceName> = Vec::with_capacity(p.names.len());
+            for n in p.names.drain(..) {
+                if !n.text.is_empty() && !kept.iter().any(|k| k.same(&n)) {
+                    kept.push(n);
+                }
+            }
+            p.names = kept;
+        }
+    }
+    changed
+}
+
 #[cfg(test)]
 mod qualified_tests {
-    use super::{Naming, Place, PlaceName, cut_unit_type_words, drop_qualified, qualified_head};
+    use super::{
+        Naming, Place, PlaceName, cut_unit_type_words, drop_qualified, qualified_head, tidy_text,
+    };
     use teigeodata_core::PlaceKind;
+
+    /// TG-40: names are made valid text; a name that becomes another, or empty, goes.
+    #[test]
+    fn names_are_made_valid_text_and_repeats_dropped() {
+        let mut p = place(
+            "m",
+            PlaceKind::Admin,
+            &["माछापुच्छ्र्े", "माछापुच्छ्रे", "\u{200D}", "Machhapuchchhre"],
+        );
+        assert_eq!(tidy_text(std::iter::once(&mut p)), 2);
+        let texts: Vec<&str> = p.names.iter().map(|n| n.text.as_str()).collect();
+        assert_eq!(texts, ["माछापुच्छ्रे", "Machhapuchchhre"]);
+    }
 
     /// D-243: a unit's labelled names lose a trailing type word after a space, longest first;
     /// the canonical name, a glued word, a name that is only the type word, an unlabelled name
