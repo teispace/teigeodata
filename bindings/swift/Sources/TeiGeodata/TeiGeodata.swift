@@ -592,6 +592,61 @@ public final class Engine: @unchecked Sendable {
         return takeData(out)
     }
 
+    /// "Where am I" as a person says it (TG-39, D-406): the label first, then the units that
+    /// hold the point, coarse to fine, each with a human name (never a ward number). The
+    /// label is the settlement or locality within its radius of the point, else the finest
+    /// named unit holding it, else the nearest place; its `role` says which (`settlement`,
+    /// `unit`, `nearest`); the other rows' `role` is `context`. `meters` and `bearing` run
+    /// from each place to the point. No rows where no pack holds a place.
+    ///
+    /// # Errors
+    ///
+    /// `ErrorCode::InvalidArgument` for a point off the globe; `ErrorCode::Corrupt` if a
+    /// section read is corrupt; `MissingComponent` without the admin, admin-index and names
+    /// components.
+    public func labelAt(_ lat: Double, lon: Double) throws(TeiGeodataError) -> Data {
+        var out = tg_bytes()
+        let status = withExtendedLifetime(self) { tg_engine_label_at(raw, lat, lon, &out) }
+        try check(status)
+        return takeData(out)
+    }
+
+    /// The places with these IDs (comma-separated, at most `LIMIT_MAX`), in order, each
+    /// with a `qualifier`: the names of the fewest ancestors, nearest first and joined by
+    /// `", "`, that tell its row apart from every other row of the same name (TG-41, D-406),
+    /// as a picker shows "Jogichaur" with "Dailekh" beside another with "Jumla". Null where
+    /// the place's own name already does. Unknown IDs give no row.
+    ///
+    /// # Errors
+    ///
+    /// `ErrorCode::InvalidArgument` if an ID is not a place ID or there are more than
+    /// `LIMIT_MAX`; `ErrorCode::Corrupt` if a section read is corrupt;
+    /// `MissingComponent` without the admin and names components.
+    public func distinguish(_ ids: String) throws(TeiGeodataError) -> Data {
+        var out = tg_bytes()
+        var ids = ids
+        let status = withExtendedLifetime(self) { ids.withUTF8 { idsBytes in tg_engine_distinguish(raw, idsBytes.baseAddress, idsBytes.count, &out) } }
+        try check(status)
+        return takeData(out)
+    }
+
+    /// The height at the point (TG-38): the terrain from a DEM where one covers it, else the
+    /// stored height of the nearest place within 750 m that has one (D-407). One row:
+    /// `meters` above EGM2008, `basis` (`terrain` or `place`), `source` (the DEM product's
+    /// key or the place height's source, null where unstated), `place` (the place's ID, null
+    /// for terrain) and `distance_m` (0 for terrain). No row where neither answers.
+    ///
+    /// # Errors
+    ///
+    /// `ErrorCode::InvalidArgument` for a point off the globe; `ErrorCode::Corrupt` if a
+    /// read is corrupt.
+    public func elevationOrPlace(_ lat: Double, lon: Double) throws(TeiGeodataError) -> Data {
+        var out = tg_bytes()
+        let status = withExtendedLifetime(self) { tg_engine_elevation_or_place(raw, lat, lon, &out) }
+        try check(status)
+        return takeData(out)
+    }
+
     /// The terrain height at the point, as one row: `meters` above the datum (bilinear between
     /// the DEM samples around it), `source` (the DEM product's key, null where the pack does
     /// not state it), `resolution_m` (the sample spacing north to south) and `datum`

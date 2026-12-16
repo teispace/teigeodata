@@ -299,6 +299,30 @@ int32_t teigeodata_w_engine_admin_at(uintptr_t handle, double lat, double lon, t
     return status == 0 ? 0 : p_tg_last_error(msg);
 }
 
+static int32_t (*p_tg_engine_label_at)(const void *handle, double lat, double lon, void *out);
+
+int32_t teigeodata_w_engine_label_at(uintptr_t handle, double lat, double lon, teigeodata_bytes *out, teigeodata_bytes *msg) {
+    if (p_tg_engine_label_at == NULL) return -1;
+    const int32_t status = p_tg_engine_label_at((const void *)handle, lat, lon, out);
+    return status == 0 ? 0 : p_tg_last_error(msg);
+}
+
+static int32_t (*p_tg_engine_distinguish)(const void *handle, const void *ids, size_t ids_len, void *out);
+
+int32_t teigeodata_w_engine_distinguish(uintptr_t handle, const uint8_t *ids, size_t ids_len, teigeodata_bytes *out, teigeodata_bytes *msg) {
+    if (p_tg_engine_distinguish == NULL) return -1;
+    const int32_t status = p_tg_engine_distinguish((const void *)handle, ids, ids_len, out);
+    return status == 0 ? 0 : p_tg_last_error(msg);
+}
+
+static int32_t (*p_tg_engine_elevation_or_place)(const void *handle, double lat, double lon, void *out);
+
+int32_t teigeodata_w_engine_elevation_or_place(uintptr_t handle, double lat, double lon, teigeodata_bytes *out, teigeodata_bytes *msg) {
+    if (p_tg_engine_elevation_or_place == NULL) return -1;
+    const int32_t status = p_tg_engine_elevation_or_place((const void *)handle, lat, lon, out);
+    return status == 0 ? 0 : p_tg_last_error(msg);
+}
+
 static int32_t (*p_tg_engine_elevation_at)(const void *handle, double lat, double lon, void *out);
 
 int32_t teigeodata_w_engine_elevation_at(uintptr_t handle, double lat, double lon, teigeodata_bytes *out, teigeodata_bytes *msg) {
@@ -660,6 +684,9 @@ char *teigeodata_load(const char *path) {
     *(void **)&p_tg_engine_reverse = teigeodata_sym(lib, "tg_engine_reverse");
     *(void **)&p_tg_engine_within_radius = teigeodata_sym(lib, "tg_engine_within_radius");
     *(void **)&p_tg_engine_admin_at = teigeodata_sym(lib, "tg_engine_admin_at");
+    *(void **)&p_tg_engine_label_at = teigeodata_sym(lib, "tg_engine_label_at");
+    *(void **)&p_tg_engine_distinguish = teigeodata_sym(lib, "tg_engine_distinguish");
+    *(void **)&p_tg_engine_elevation_or_place = teigeodata_sym(lib, "tg_engine_elevation_or_place");
     *(void **)&p_tg_engine_elevation_at = teigeodata_sym(lib, "tg_engine_elevation_at");
     *(void **)&p_tg_engine_postal_lookup = teigeodata_sym(lib, "tg_engine_postal_lookup");
     *(void **)&p_tg_engine_postal_prefix = teigeodata_sym(lib, "tg_engine_postal_prefix");

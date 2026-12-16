@@ -43,6 +43,9 @@ extension type _JsEngine._(JSObject _) implements JSObject {
   external JSUint8Array reverse(double lat, double lon, int limit);
   external JSUint8Array withinRadius(double lat, double lon, double radiusM, int limit);
   external JSUint8Array adminAt(double lat, double lon);
+  external JSUint8Array labelAt(double lat, double lon);
+  external JSUint8Array distinguish(String ids);
+  external JSUint8Array elevationOrPlace(double lat, double lon);
   external JSUint8Array elevationAt(double lat, double lon);
   external JSUint8Array postalLookup(String code, String scheme);
   external JSUint8Array postalPrefix(String prefix, String scheme, int limit);
@@ -494,6 +497,63 @@ final class Engine {
   Uint8List adminAt(double lat, double lon) {
     try {
       return _live.adminAt(lat, lon).toDart;
+    } catch (e, s) {
+      _rethrow(e, s);
+    }
+  }
+
+  /// "Where am I" as a person says it (TG-39, D-406): the label first, then the units that
+  /// hold the point, coarse to fine, each with a human name (never a ward number). The
+  /// label is the settlement or locality within its radius of the point, else the finest
+  /// named unit holding it, else the nearest place; its `role` says which (`settlement`,
+  /// `unit`, `nearest`); the other rows' `role` is `context`. `meters` and `bearing` run
+  /// from each place to the point. No rows where no pack holds a place.
+  ///
+  /// # Errors
+  ///
+  /// `ErrorCode::InvalidArgument` for a point off the globe; `ErrorCode::Corrupt` if a
+  /// section read is corrupt; `MissingComponent` without the admin, admin-index and names
+  /// components.
+  Uint8List labelAt(double lat, double lon) {
+    try {
+      return _live.labelAt(lat, lon).toDart;
+    } catch (e, s) {
+      _rethrow(e, s);
+    }
+  }
+
+  /// The places with these IDs (comma-separated, at most `LIMIT_MAX`), in order, each
+  /// with a `qualifier`: the names of the fewest ancestors, nearest first and joined by
+  /// `", "`, that tell its row apart from every other row of the same name (TG-41, D-406),
+  /// as a picker shows "Jogichaur" with "Dailekh" beside another with "Jumla". Null where
+  /// the place's own name already does. Unknown IDs give no row.
+  ///
+  /// # Errors
+  ///
+  /// `ErrorCode::InvalidArgument` if an ID is not a place ID or there are more than
+  /// `LIMIT_MAX`; `ErrorCode::Corrupt` if a section read is corrupt;
+  /// `MissingComponent` without the admin and names components.
+  Uint8List distinguish(String ids) {
+    try {
+      return _live.distinguish(ids).toDart;
+    } catch (e, s) {
+      _rethrow(e, s);
+    }
+  }
+
+  /// The height at the point (TG-38): the terrain from a DEM where one covers it, else the
+  /// stored height of the nearest place within 750 m that has one (D-407). One row:
+  /// `meters` above EGM2008, `basis` (`terrain` or `place`), `source` (the DEM product's
+  /// key or the place height's source, null where unstated), `place` (the place's ID, null
+  /// for terrain) and `distance_m` (0 for terrain). No row where neither answers.
+  ///
+  /// # Errors
+  ///
+  /// `ErrorCode::InvalidArgument` for a point off the globe; `ErrorCode::Corrupt` if a
+  /// read is corrupt.
+  Uint8List elevationOrPlace(double lat, double lon) {
+    try {
+      return _live.elevationOrPlace(lat, lon).toDart;
     } catch (e, s) {
       _rethrow(e, s);
     }

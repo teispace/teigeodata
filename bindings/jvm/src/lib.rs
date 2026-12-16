@@ -1123,6 +1123,120 @@ pub extern "system" fn Java_org_teispace_teigeodata_TeiGeodata_00024Engine_nativ
         .resolve::<ThrowRuntimeExAndDefault>()
 }
 
+/// "Where am I" as a person says it (TG-39, D-406): the label first, then the units that
+/// hold the point, coarse to fine, each with a human name (never a ward number). The
+/// label is the settlement or locality within its radius of the point, else the finest
+/// named unit holding it, else the nearest place; its `role` says which (`settlement`,
+/// `unit`, `nearest`); the other rows' `role` is `context`. `meters` and `bearing` run
+/// from each place to the point. No rows where no pack holds a place.
+///
+/// # Errors
+///
+/// `ErrorCode::InvalidArgument` for a point off the globe; `ErrorCode::Corrupt` if a
+/// section read is corrupt; `MissingComponent` without the admin, admin-index and names
+/// components.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_teispace_teigeodata_TeiGeodata_00024Engine_nativeLabelAt<
+    'caller,
+>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    handle: jlong,
+    lat: jni::sys::jdouble,
+    lon: jni::sys::jdouble,
+) -> JByteArray<'caller> {
+    unowned
+        .with_env(|env| -> jni::errors::Result<JByteArray<'caller>> {
+            let result = (|| -> Result<_, teigeodata_api::Error> {
+                // SAFETY: the Java class passes its live handle, kept alive and unfreed for the
+                // call (a read lock and a reachability fence).
+                let this = unsafe { handle_ref::<teigeodata_api::Engine>(handle, "handle") }?;
+                this.label_at(lat, lon)
+            })();
+            match result {
+                Ok(value) => env.byte_array_from_slice(value.as_bytes()),
+                Err(e) => throw(env, &e).map(|()| Default::default()),
+            }
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// The places with these IDs (comma-separated, at most `LIMIT_MAX`), in order, each
+/// with a `qualifier`: the names of the fewest ancestors, nearest first and joined by
+/// `", "`, that tell its row apart from every other row of the same name (TG-41, D-406),
+/// as a picker shows "Jogichaur" with "Dailekh" beside another with "Jumla". Null where
+/// the place's own name already does. Unknown IDs give no row.
+///
+/// # Errors
+///
+/// `ErrorCode::InvalidArgument` if an ID is not a place ID or there are more than
+/// `LIMIT_MAX`; `ErrorCode::Corrupt` if a section read is corrupt;
+/// `MissingComponent` without the admin and names components.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_teispace_teigeodata_TeiGeodata_00024Engine_nativeDistinguish<
+    'caller,
+>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    handle: jlong,
+    ids: JString<'caller>,
+) -> JByteArray<'caller> {
+    unowned
+        .with_env(|env| -> jni::errors::Result<JByteArray<'caller>> {
+            let result = (|| -> Result<_, teigeodata_api::Error> {
+                // SAFETY: the Java class passes its live handle, kept alive and unfreed for the
+                // call (a read lock and a reachability fence).
+                let this = unsafe { handle_ref::<teigeodata_api::Engine>(handle, "handle") }?;
+                let ids = ids.try_to_string(env).map_err(|e| teigeodata_api::Error {
+                    code: ErrorCode::InvalidArgument,
+                    message: format!("ids: {e}"),
+                })?;
+                this.distinguish(&ids)
+            })();
+            match result {
+                Ok(value) => env.byte_array_from_slice(value.as_bytes()),
+                Err(e) => throw(env, &e).map(|()| Default::default()),
+            }
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// The height at the point (TG-38): the terrain from a DEM where one covers it, else the
+/// stored height of the nearest place within 750 m that has one (D-407). One row:
+/// `meters` above EGM2008, `basis` (`terrain` or `place`), `source` (the DEM product's
+/// key or the place height's source, null where unstated), `place` (the place's ID, null
+/// for terrain) and `distance_m` (0 for terrain). No row where neither answers.
+///
+/// # Errors
+///
+/// `ErrorCode::InvalidArgument` for a point off the globe; `ErrorCode::Corrupt` if a
+/// read is corrupt.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_teispace_teigeodata_TeiGeodata_00024Engine_nativeElevationOrPlace<
+    'caller,
+>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    handle: jlong,
+    lat: jni::sys::jdouble,
+    lon: jni::sys::jdouble,
+) -> JByteArray<'caller> {
+    unowned
+        .with_env(|env| -> jni::errors::Result<JByteArray<'caller>> {
+            let result = (|| -> Result<_, teigeodata_api::Error> {
+                // SAFETY: the Java class passes its live handle, kept alive and unfreed for the
+                // call (a read lock and a reachability fence).
+                let this = unsafe { handle_ref::<teigeodata_api::Engine>(handle, "handle") }?;
+                this.elevation_or_place(lat, lon)
+            })();
+            match result {
+                Ok(value) => env.byte_array_from_slice(value.as_bytes()),
+                Err(e) => throw(env, &e).map(|()| Default::default()),
+            }
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
 /// The terrain height at the point, as one row: `meters` above the datum (bilinear between
 /// the DEM samples around it), `source` (the DEM product's key, null where the pack does
 /// not state it), `resolution_m` (the sample spacing north to south) and `datum`

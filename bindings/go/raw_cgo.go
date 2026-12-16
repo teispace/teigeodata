@@ -144,6 +144,15 @@ int32_t teigeodata_w_engine_within_radius(uintptr_t handle, double lat, double l
 int32_t teigeodata_w_engine_admin_at(uintptr_t handle, double lat, double lon, teigeodata_bytes *out, teigeodata_bytes *msg);
 #cgo noescape teigeodata_w_engine_admin_at
 #cgo nocallback teigeodata_w_engine_admin_at
+int32_t teigeodata_w_engine_label_at(uintptr_t handle, double lat, double lon, teigeodata_bytes *out, teigeodata_bytes *msg);
+#cgo noescape teigeodata_w_engine_label_at
+#cgo nocallback teigeodata_w_engine_label_at
+int32_t teigeodata_w_engine_distinguish(uintptr_t handle, const uint8_t *ids, size_t ids_len, teigeodata_bytes *out, teigeodata_bytes *msg);
+#cgo noescape teigeodata_w_engine_distinguish
+#cgo nocallback teigeodata_w_engine_distinguish
+int32_t teigeodata_w_engine_elevation_or_place(uintptr_t handle, double lat, double lon, teigeodata_bytes *out, teigeodata_bytes *msg);
+#cgo noescape teigeodata_w_engine_elevation_or_place
+#cgo nocallback teigeodata_w_engine_elevation_or_place
 int32_t teigeodata_w_engine_elevation_at(uintptr_t handle, double lat, double lon, teigeodata_bytes *out, teigeodata_bytes *msg);
 #cgo noescape teigeodata_w_engine_elevation_at
 #cgo nocallback teigeodata_w_engine_elevation_at
@@ -428,6 +437,18 @@ func rawEngineWithinRadius(handle uintptr, lat float64, lon float64, radiusM flo
 
 func rawEngineAdminAt(handle uintptr, lat float64, lon float64, out *tgBytes, msg *tgBytes) int32 {
 	return int32(C.teigeodata_w_engine_admin_at(C.uintptr_t(handle), C.double(lat), C.double(lon), (*C.teigeodata_bytes)(unsafe.Pointer(out)), (*C.teigeodata_bytes)(unsafe.Pointer(msg))))
+}
+
+func rawEngineLabelAt(handle uintptr, lat float64, lon float64, out *tgBytes, msg *tgBytes) int32 {
+	return int32(C.teigeodata_w_engine_label_at(C.uintptr_t(handle), C.double(lat), C.double(lon), (*C.teigeodata_bytes)(unsafe.Pointer(out)), (*C.teigeodata_bytes)(unsafe.Pointer(msg))))
+}
+
+func rawEngineDistinguish(handle uintptr, ids *byte, idsLen uintptr, out *tgBytes, msg *tgBytes) int32 {
+	return int32(C.teigeodata_w_engine_distinguish(C.uintptr_t(handle), (*C.uint8_t)(ids), C.size_t(idsLen), (*C.teigeodata_bytes)(unsafe.Pointer(out)), (*C.teigeodata_bytes)(unsafe.Pointer(msg))))
+}
+
+func rawEngineElevationOrPlace(handle uintptr, lat float64, lon float64, out *tgBytes, msg *tgBytes) int32 {
+	return int32(C.teigeodata_w_engine_elevation_or_place(C.uintptr_t(handle), C.double(lat), C.double(lon), (*C.teigeodata_bytes)(unsafe.Pointer(out)), (*C.teigeodata_bytes)(unsafe.Pointer(msg))))
 }
 
 func rawEngineElevationAt(handle uintptr, lat float64, lon float64, out *tgBytes, msg *tgBytes) int32 {

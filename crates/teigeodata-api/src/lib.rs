@@ -711,6 +711,172 @@ impl Engine {
         })
     }
 
+    /// "Where am I" as a person says it (TG-39, D-406): the label first, then the units that
+    /// hold the point, coarse to fine, each with a human name (never a ward number). The
+    /// label is the settlement or locality within its radius of the point, else the finest
+    /// named unit holding it, else the nearest place; its `role` says which (`settlement`,
+    /// `unit`, `nearest`); the other rows' `role` is `context`. `meters` and `bearing` run
+    /// from each place to the point. No rows where no pack holds a place.
+    ///
+    /// # Errors
+    ///
+    /// [`ErrorCode::InvalidArgument`] for a point off the globe; [`ErrorCode::Corrupt`] if a
+    /// section read is corrupt; `MissingComponent` without the admin, admin-index and names
+    /// components.
+    pub fn label_at(&self, lat: f64, lon: f64) -> Result<Blob> {
+        let at = point::<E6>(lat, lon)?;
+        #[cfg(all(feature = "admin", feature = "admin-index", feature = "names"))]
+        {
+            use teigeodata_engine::LabelBasis;
+            let engine = self.shared.load();
+            let label = BUFFERS.with_borrow_mut(|b| engine.label_at(at, &mut b.scratch))?;
+            let Some(label) = label else {
+                return Places::default().blob();
+            };
+            let role = match label.basis {
+                LabelBasis::Settlement => "settlement",
+                LabelBasis::Unit => "unit",
+                _ => "nearest",
+            };
+            let rows: Vec<Place> = core::iter::once(label.label)
+                .chain(label.context.iter().copied())
+                .collect();
+            let mut out = Places::of(&engine, rows.iter().copied())?;
+            out.role = Some(
+                core::iter::once(role)
+                    .chain(label.context.iter().map(|_| "context"))
+                    .collect(),
+            );
+            out.near = Some(towards(&rows, lat, lon));
+            out.blob()
+        }
+        #[cfg(not(all(feature = "admin", feature = "admin-index", feature = "names")))]
+        {
+            let _ = at;
+            Err(not_built(Component::AdminIndex).into())
+        }
+    }
+
+    /// The places with these IDs (comma-separated, at most [`LIMIT_MAX`]), in order, each
+    /// with a `qualifier`: the names of the fewest ancestors, nearest first and joined by
+    /// `", "`, that tell its row apart from every other row of the same name (TG-41, D-406),
+    /// as a picker shows "Jogichaur" with "Dailekh" beside another with "Jumla". Null where
+    /// the place's own name already does. Unknown IDs give no row.
+    ///
+    /// # Errors
+    ///
+    /// [`ErrorCode::InvalidArgument`] if an ID is not a place ID or there are more than
+    /// [`LIMIT_MAX`]; [`ErrorCode::Corrupt`] if a section read is corrupt;
+    /// `MissingComponent` without the admin and names components.
+    pub fn distinguish(&self, ids: &str) -> Result<Blob> {
+        let ids: Vec<PlaceId> = ids
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(place_id)
+            .collect::<Result<_>>()?;
+        if ids.len() > LIMIT_MAX as usize {
+            return Err(Error::new(
+                ErrorCode::InvalidArgument,
+                format!("{} IDs; at most {LIMIT_MAX}", ids.len()),
+            ));
+        }
+        #[cfg(all(feature = "admin", feature = "admin-index", feature = "names"))]
+        {
+            let engine = self.shared.load();
+            let mut places = Vec::with_capacity(ids.len());
+            for id in ids {
+                places.extend(engine.get(id)?);
+            }
+            let mut chains = Vec::new();
+            engine.distinguish(&places, &mut chains)?;
+            let mut out = Places::of(&engine, places.iter().copied())?;
+            let mut qualifier = places::Arena::default();
+            let (mut buf, mut text) = ([0_u8; 1024], String::new());
+            for chain in &chains {
+                text.clear();
+                for a in chain {
+                    if let Some(n) = engine.name(a, &mut buf)? {
+                        if !text.is_empty() {
+                            text.push_str(", ");
+                        }
+                        text.push_str(n);
+                    }
+                }
+                qualifier.push((!text.is_empty()).then_some(text.as_str()));
+            }
+            out.qualifier = Some(qualifier);
+            out.blob()
+        }
+        #[cfg(not(all(feature = "admin", feature = "admin-index", feature = "names")))]
+        {
+            let _ = ids;
+            Err(not_built(Component::Admin).into())
+        }
+    }
+
+    /// The height at the point (TG-38): the terrain from a DEM where one covers it, else the
+    /// stored height of the nearest place within 750 m that has one (D-407). One row:
+    /// `meters` above EGM2008, `basis` (`terrain` or `place`), `source` (the DEM product's
+    /// key or the place height's source, null where unstated), `place` (the place's ID, null
+    /// for terrain) and `distance_m` (0 for terrain). No row where neither answers.
+    ///
+    /// # Errors
+    ///
+    /// [`ErrorCode::InvalidArgument`] for a point off the globe; [`ErrorCode::Corrupt`] if a
+    /// read is corrupt.
+    pub fn elevation_or_place(&self, lat: f64, lon: f64) -> Result<Blob> {
+        let at = point::<E7>(lat, lon)?;
+        #[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+        {
+            use teigeodata_engine::Elevation;
+            let engine = self.shared.load();
+            let height =
+                BUFFERS.with_borrow_mut(|b| engine.elevation_or_place(at, &mut b.scratch))?;
+            let (mut meters, mut basis, mut source, mut stated) = (vec![], vec![], vec![], vec![]);
+            let (mut place, mut placed, mut distance) = (String::new(), vec![], vec![]);
+            match height {
+                Some(Elevation::Terrain(h)) => {
+                    meters.push(h.meters);
+                    basis.push("terrain");
+                    source.push(h.source.map_or("", teigeodata_engine::DemSource::key));
+                    stated.push(h.source.is_some());
+                    placed.push(false);
+                    distance.push(0.0);
+                }
+                Some(Elevation::Place(h)) => {
+                    meters.push(f64::from(h.meters));
+                    basis.push("place");
+                    source.push(h.source.map_or("", teigeodata_engine::HeightSource::name));
+                    stated.push(h.source.is_some());
+                    place = h.place.id.to_string();
+                    placed.push(true);
+                    distance.push(h.distance_m);
+                }
+                _ => {}
+            }
+            let place_v: Vec<&str> = if meters.is_empty() {
+                vec![]
+            } else {
+                vec![place.as_str()]
+            };
+            let (source_c, place_c) = (Column::Dict(&source), Column::Utf8(&place_v));
+            Blob::encode(&[
+                ("meters", Column::F64(&meters)),
+                ("basis", Column::Dict(&basis)),
+                ("source", Column::Nullable(&source_c, &stated)),
+                ("place", Column::Nullable(&place_c, &placed)),
+                ("distance_m", Column::F64(&distance)),
+            ])
+            .map_err(|e| Error::new(ErrorCode::Internal, e.to_string()))
+        }
+        #[cfg(not(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse"))))]
+        {
+            let _ = at;
+            Err(not_built(Component::Dem).into())
+        }
+    }
+
     /// The terrain height at the point, as one row: `meters` above the datum (bilinear between
     /// the DEM samples around it), `source` (the DEM product's key, null where the pack does
     /// not state it), `resolution_m` (the sample spacing north to south) and `datum`
@@ -1202,6 +1368,21 @@ fn not_built(component: Component) -> teigeodata_engine::Error {
 }
 
 /// A blob of `near`'s places with their `meters` and `bearing`.
+/// Each place's distance in metres and bearing in degrees to the point `lat`, `lon`.
+#[cfg(all(feature = "admin", feature = "admin-index", feature = "names"))]
+fn towards(places: &[Place], lat: f64, lon: f64) -> (Vec<f64>, Vec<f64>) {
+    places
+        .iter()
+        .map(|p| {
+            let (plat, plon) = (p.point.lat_degrees(), p.point.lon_degrees());
+            (
+                teigeodata_engine::meters_between(plat, plon, lat, lon),
+                teigeodata_engine::bearing_deg(plat, plon, lat, lon),
+            )
+        })
+        .unzip()
+}
+
 fn near_blob(engine: &teigeodata_engine::Engine, near: &[Near]) -> Result<Blob> {
     let mut out = Places::of(engine, near.iter().map(|n| n.place))?;
     out.near = Some((

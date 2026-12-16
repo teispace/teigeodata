@@ -13,14 +13,14 @@ const NAME: usize = 1024;
 
 /// Strings of one column in one arena: no allocation per row.
 #[derive(Default)]
-struct Arena {
+pub(crate) struct Arena {
     text: String,
     ends: Vec<usize>,
     present: Vec<bool>,
 }
 
 impl Arena {
-    fn push(&mut self, s: Option<&str>) {
+    pub(crate) fn push(&mut self, s: Option<&str>) {
         if let Some(s) = s {
             self.text.push_str(s);
         }
@@ -113,6 +113,12 @@ pub(crate) struct Places {
     pub(crate) near: Option<(Vec<f64>, Vec<f64>)>,
     /// The codes of a postal query, one per row.
     pub(crate) postal: Option<Postal>,
+    /// Each row's part in a label answer (`settlement`, `unit` or `nearest` for the label,
+    /// `context` for the units around it).
+    pub(crate) role: Option<Vec<&'static str>>,
+    /// The ancestors' names that tell each row apart from rows of the same name, joined
+    /// by `", "`; null where its own name already does.
+    pub(crate) qualifier: Option<Arena>,
 }
 
 impl Places {
@@ -198,7 +204,8 @@ impl Places {
     /// `elevation` (`i16`, nullable), `parent` (ID, nullable), `tz` and `iso` (dictionaries,
     /// nullable), `population` (`u32`, nullable) and `population_kind` (`stated` or
     /// `modelled`, nullable; D-351), `class` (dictionary, nullable: `temple`, `palace`, …;
-    /// D-381), then `score`, `meters` and `bearing` when the query set them, and for a
+    /// D-381), then `score`, `meters` and `bearing` when the query set them, `role` for a label and
+    /// `qualifier` for told-apart rows (D-406), and for a
     /// postal query `postal` (the code), `scheme`, `code_kind` (`area`, `part`, `post_office`,
     /// `point`), `valid_from` and `valid_to` (days since 1970-01-01, nullable).
     pub(crate) fn blob(&self) -> Result<Blob> {
@@ -239,6 +246,14 @@ impl Places {
         if let Some((meters, bearing)) = &self.near {
             columns.push(("meters", Column::F64(meters)));
             columns.push(("bearing", Column::F64(bearing)));
+        }
+        if let Some(role) = &self.role {
+            columns.push(("role", Column::Dict(role)));
+        }
+        let qualifier = self.qualifier.as_ref().map(|q| (q, q.strs()));
+        let qualifier_c = qualifier.as_ref().map(|(_, strs)| Column::Utf8(strs));
+        if let (Some((q, _)), Some(c)) = (&qualifier, &qualifier_c) {
+            columns.push(("qualifier", Column::Nullable(c, &q.present)));
         }
         let postal = self.postal.as_ref().map(|p| {
             let strs = (p.code.strs(), p.scheme.strs(), p.kind.strs());

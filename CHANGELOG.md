@@ -10,6 +10,19 @@ applied: a minor release could break the public API, and every break is listed u
 
 ## [Unreleased]
 
+### Added
+
+- `label_at` in the engine, the API and every binding: "where am I" as a person says it, the
+  settlement or locality holding the point, else the finest named admin unit, with the named
+  units around it as context; ward numbers and other coded names are never a label (#6,
+  D-406).
+- `distinguish`: the fewest ancestors that tell places of one name apart, for pickers that
+  listed "Jogichaur" twice (#8, D-406).
+- `elevation_or_place` in the engine, the API and every binding: the terrain from a DEM, else
+  the stored height of the nearest place within 750 m, saying which answered (#5, D-407).
+- `tgd export --names` lists each place's names with language and origin, as
+  `tgd get --names` does (#12).
+
 ### Fixed
 
 - Sync: HTTPS runs on rustls with the `ring` provider, not aws-lc (ureq 3.6.0 with

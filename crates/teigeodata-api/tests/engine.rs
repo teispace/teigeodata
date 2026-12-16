@@ -269,6 +269,55 @@ fn search_reverse_and_admin_answer_as_blobs() {
     );
 }
 
+/// A label (D-406): the settlement or unit first with its role, then the named units holding
+/// the point, coarse to fine, as `context`; the country is always among them.
+#[test]
+fn a_label_answers_with_its_role_and_context() {
+    let (engine, model) = open();
+    for p in model.points.iter().step_by(37) {
+        let (lat, lon) = (p.lat_degrees(), p.lon_degrees());
+        let blob = engine.label_at(lat, lon).unwrap();
+        let role = strings(&blob, "role");
+        assert!(
+            matches!(role[0].as_deref(), Some("settlement" | "unit")),
+            "{role:?}"
+        );
+        assert!(role[1..].iter().all(|r| r.as_deref() == Some("context")));
+        let kinds = strings(&blob, "kind");
+        if role[0].as_deref() == Some("settlement") {
+            assert_eq!(kinds[1].as_deref(), Some("country"), "{kinds:?}");
+        }
+        assert!(kinds.contains(&Some("country".to_owned())), "{kinds:?}");
+        assert_eq!(f64s(&blob, "meters").len(), role.len());
+    }
+    assert_eq!(
+        engine.label_at(91.0, 0.0).unwrap_err().code,
+        ErrorCode::InvalidArgument
+    );
+}
+
+/// Places of one name get the ancestor that tells them apart; a unique name gets none.
+#[test]
+fn distinguish_qualifies_only_shared_names() {
+    let (engine, model) = open();
+    let ids: Vec<String> = model.ids.iter().map(ToString::to_string).collect();
+    let blob = engine.distinguish(&ids.join(",")).unwrap();
+    let (names, quals) = (strings(&blob, "name"), strings(&blob, "qualifier"));
+    assert_eq!(names.len(), ids.len());
+    let mut qualified = 0;
+    for (i, (n, q)) in names.iter().zip(&quals).enumerate() {
+        let shared = names.iter().enumerate().any(|(j, m)| j != i && m == n);
+        assert_eq!(q.is_some(), shared, "{n:?} {q:?}");
+        qualified += usize::from(q.is_some());
+    }
+    assert!(qualified > 10, "{qualified}");
+    assert_eq!(rows(&engine.distinguish("").unwrap()), 0);
+    assert_eq!(
+        engine.distinguish("x,y").unwrap_err().code,
+        ErrorCode::InvalidArgument
+    );
+}
+
 #[test]
 fn errors_are_typed() {
     let (engine, _) = open();

@@ -50,6 +50,9 @@ var (
 	pEngineReverse           func(uintptr, float64, float64, uint32, *tgBytes) int32
 	pEngineWithinRadius      func(uintptr, float64, float64, float64, uint32, *tgBytes) int32
 	pEngineAdminAt           func(uintptr, float64, float64, *tgBytes) int32
+	pEngineLabelAt           func(uintptr, float64, float64, *tgBytes) int32
+	pEngineDistinguish       func(uintptr, *byte, uintptr, *tgBytes) int32
+	pEngineElevationOrPlace  func(uintptr, float64, float64, *tgBytes) int32
 	pEngineElevationAt       func(uintptr, float64, float64, *tgBytes) int32
 	pEnginePostalLookup      func(uintptr, *byte, uintptr, *byte, uintptr, *tgBytes) int32
 	pEnginePostalPrefix      func(uintptr, *byte, uintptr, *byte, uintptr, uint32, *tgBytes) int32
@@ -155,6 +158,9 @@ func rawLoad(path string) error {
 	bind(lib, &pEngineReverse, "tg_engine_reverse")
 	bind(lib, &pEngineWithinRadius, "tg_engine_within_radius")
 	bind(lib, &pEngineAdminAt, "tg_engine_admin_at")
+	bind(lib, &pEngineLabelAt, "tg_engine_label_at")
+	bind(lib, &pEngineDistinguish, "tg_engine_distinguish")
+	bind(lib, &pEngineElevationOrPlace, "tg_engine_elevation_or_place")
 	bind(lib, &pEngineElevationAt, "tg_engine_elevation_at")
 	bind(lib, &pEnginePostalLookup, "tg_engine_postal_lookup")
 	bind(lib, &pEnginePostalPrefix, "tg_engine_postal_prefix")
@@ -548,6 +554,45 @@ func rawEngineAdminAt(handle uintptr, lat float64, lon float64, out *tgBytes, ms
 	}
 	runtime.LockOSThread()
 	status := pEngineAdminAt(handle, lat, lon, out)
+	if status != 0 {
+		status = pLastError(msg)
+	}
+	runtime.UnlockOSThread()
+	return status
+}
+
+func rawEngineLabelAt(handle uintptr, lat float64, lon float64, out *tgBytes, msg *tgBytes) int32 {
+	if pEngineLabelAt == nil {
+		return -1
+	}
+	runtime.LockOSThread()
+	status := pEngineLabelAt(handle, lat, lon, out)
+	if status != 0 {
+		status = pLastError(msg)
+	}
+	runtime.UnlockOSThread()
+	return status
+}
+
+func rawEngineDistinguish(handle uintptr, ids *byte, idsLen uintptr, out *tgBytes, msg *tgBytes) int32 {
+	if pEngineDistinguish == nil {
+		return -1
+	}
+	runtime.LockOSThread()
+	status := pEngineDistinguish(handle, ids, idsLen, out)
+	if status != 0 {
+		status = pLastError(msg)
+	}
+	runtime.UnlockOSThread()
+	return status
+}
+
+func rawEngineElevationOrPlace(handle uintptr, lat float64, lon float64, out *tgBytes, msg *tgBytes) int32 {
+	if pEngineElevationOrPlace == nil {
+		return -1
+	}
+	runtime.LockOSThread()
+	status := pEngineElevationOrPlace(handle, lat, lon, out)
 	if status != 0 {
 		status = pLastError(msg)
 	}

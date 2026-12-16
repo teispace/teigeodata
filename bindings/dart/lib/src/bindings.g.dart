@@ -217,6 +217,15 @@ external int _tgEngineWithinRadius(Pointer<Void> self, double lat, double lon, d
 @Native<Int32 Function(Pointer<Void>, Double, Double, Pointer<TgBytes>)>(symbol: 'tg_engine_admin_at', isLeaf: true)
 external int _tgEngineAdminAt(Pointer<Void> self, double lat, double lon, Pointer<TgBytes> out);
 
+@Native<Int32 Function(Pointer<Void>, Double, Double, Pointer<TgBytes>)>(symbol: 'tg_engine_label_at', isLeaf: true)
+external int _tgEngineLabelAt(Pointer<Void> self, double lat, double lon, Pointer<TgBytes> out);
+
+@Native<Int32 Function(Pointer<Void>, Pointer<Uint8>, Size, Pointer<TgBytes>)>(symbol: 'tg_engine_distinguish', isLeaf: true)
+external int _tgEngineDistinguish(Pointer<Void> self, Pointer<Uint8> ids, int idsLen, Pointer<TgBytes> out);
+
+@Native<Int32 Function(Pointer<Void>, Double, Double, Pointer<TgBytes>)>(symbol: 'tg_engine_elevation_or_place', isLeaf: true)
+external int _tgEngineElevationOrPlace(Pointer<Void> self, double lat, double lon, Pointer<TgBytes> out);
+
 @Native<Int32 Function(Pointer<Void>, Double, Double, Pointer<TgBytes>)>(symbol: 'tg_engine_elevation_at', isLeaf: true)
 external int _tgEngineElevationAt(Pointer<Void> self, double lat, double lon, Pointer<TgBytes> out);
 
@@ -683,6 +692,25 @@ final class TeiGeodata {
 
   Uint8List _engineAdminAt(Pointer<Void> handle, double lat, double lon) {
     final status = _tgEngineAdminAt(handle, lat, lon, _bytes);
+    _check(status);
+    return _takeBlob();
+  }
+
+  Uint8List _engineLabelAt(Pointer<Void> handle, double lat, double lon) {
+    final status = _tgEngineLabelAt(handle, lat, lon, _bytes);
+    _check(status);
+    return _takeBlob();
+  }
+
+  Uint8List _engineDistinguish(Pointer<Void> handle, String ids) {
+    final idsLen = _utf8(ids);
+    final status = _tgEngineDistinguish(handle, _input, idsLen, _bytes);
+    _check(status);
+    return _takeBlob();
+  }
+
+  Uint8List _engineElevationOrPlace(Pointer<Void> handle, double lat, double lon) {
+    final status = _tgEngineElevationOrPlace(handle, lat, lon, _bytes);
     _check(status);
     return _takeBlob();
   }
@@ -1168,6 +1196,45 @@ final class Engine implements Finalizable {
   /// `ErrorCode::InvalidArgument` for a point off the globe; `ErrorCode::Corrupt` if a
   /// section read is corrupt.
   Uint8List adminAt(double lat, double lon) => _lib._engineAdminAt(_live, lat, lon);
+
+  /// "Where am I" as a person says it (TG-39, D-406): the label first, then the units that
+  /// hold the point, coarse to fine, each with a human name (never a ward number). The
+  /// label is the settlement or locality within its radius of the point, else the finest
+  /// named unit holding it, else the nearest place; its `role` says which (`settlement`,
+  /// `unit`, `nearest`); the other rows' `role` is `context`. `meters` and `bearing` run
+  /// from each place to the point. No rows where no pack holds a place.
+  ///
+  /// # Errors
+  ///
+  /// `ErrorCode::InvalidArgument` for a point off the globe; `ErrorCode::Corrupt` if a
+  /// section read is corrupt; `MissingComponent` without the admin, admin-index and names
+  /// components.
+  Uint8List labelAt(double lat, double lon) => _lib._engineLabelAt(_live, lat, lon);
+
+  /// The places with these IDs (comma-separated, at most `LIMIT_MAX`), in order, each
+  /// with a `qualifier`: the names of the fewest ancestors, nearest first and joined by
+  /// `", "`, that tell its row apart from every other row of the same name (TG-41, D-406),
+  /// as a picker shows "Jogichaur" with "Dailekh" beside another with "Jumla". Null where
+  /// the place's own name already does. Unknown IDs give no row.
+  ///
+  /// # Errors
+  ///
+  /// `ErrorCode::InvalidArgument` if an ID is not a place ID or there are more than
+  /// `LIMIT_MAX`; `ErrorCode::Corrupt` if a section read is corrupt;
+  /// `MissingComponent` without the admin and names components.
+  Uint8List distinguish(String ids) => _lib._engineDistinguish(_live, ids);
+
+  /// The height at the point (TG-38): the terrain from a DEM where one covers it, else the
+  /// stored height of the nearest place within 750 m that has one (D-407). One row:
+  /// `meters` above EGM2008, `basis` (`terrain` or `place`), `source` (the DEM product's
+  /// key or the place height's source, null where unstated), `place` (the place's ID, null
+  /// for terrain) and `distance_m` (0 for terrain). No row where neither answers.
+  ///
+  /// # Errors
+  ///
+  /// `ErrorCode::InvalidArgument` for a point off the globe; `ErrorCode::Corrupt` if a
+  /// read is corrupt.
+  Uint8List elevationOrPlace(double lat, double lon) => _lib._engineElevationOrPlace(_live, lat, lon);
 
   /// The terrain height at the point, as one row: `meters` above the datum (bilinear between
   /// the DEM samples around it), `source` (the DEM product's key, null where the pack does

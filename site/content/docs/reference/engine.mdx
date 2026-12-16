@@ -1526,6 +1526,246 @@ public unsafe byte[] AdminAt(double lat, double lon);
 </Tabs>
 
 
+## `label_at`
+
+"Where am I" as a person says it (TG-39, D-406): the label first, then the units that hold the point, coarse to fine, each with a human name (never a ward number). The label is the settlement or locality within its radius of the point, else the finest named unit holding it, else the nearest place; its `role` says which (`settlement`, `unit`, `nearest`); the other rows' `role` is `context`. `meters` and `bearing` run from each place to the point. No rows where no pack holds a place.
+
+**Errors.** `ErrorCode::InvalidArgument` for a point off the globe; `ErrorCode::Corrupt` if a section read is corrupt; `MissingComponent` without the admin, admin-index and names components.
+
+<Tabs groupId="lang" persist items={["Rust", "Python", "JavaScript", "Swift", "Java and Kotlin", "Dart", "Go", "C", "C++", ".NET"]}>
+<Tab value="Rust">
+
+```rust
+pub fn label_at(&self, lat: f64, lon: f64) -> Result<Blob>
+```
+
+</Tab>
+<Tab value="Python">
+
+```python
+def label_at(self, lat: float, lon: float) -> Blob: ...
+```
+
+</Tab>
+<Tab value="JavaScript">
+
+```ts
+labelAt(lat: number, lon: number): Buffer;
+```
+
+</Tab>
+<Tab value="Swift">
+
+```swift
+public func labelAt(_ lat: Double, lon: Double) throws(TeiGeodataError) -> Data
+```
+
+</Tab>
+<Tab value="Java and Kotlin">
+
+```java
+public byte[] labelAt(double lat, double lon);
+```
+
+</Tab>
+<Tab value="Dart">
+
+```dart
+Uint8List labelAt(double lat, double lon);
+```
+
+</Tab>
+<Tab value="Go">
+
+```go
+func (h *Engine) LabelAt(lat float64, lon float64) ([]byte, error)
+```
+
+</Tab>
+<Tab value="C">
+
+```c
+int32_t tg_engine_label_at(const tg_engine *handle, double lat, double lon, tg_bytes *out);
+```
+
+</Tab>
+<Tab value="C++">
+
+```cpp
+Blob label_at(double lat, double lon) const;
+```
+
+</Tab>
+<Tab value=".NET">
+
+```csharp
+public unsafe byte[] LabelAt(double lat, double lon);
+```
+
+</Tab>
+</Tabs>
+
+
+## `distinguish`
+
+The places with these IDs (comma-separated, at most `LIMIT_MAX`), in order, each with a `qualifier`: the names of the fewest ancestors, nearest first and joined by `", "`, that tell its row apart from every other row of the same name (TG-41, D-406), as a picker shows "Jogichaur" with "Dailekh" beside another with "Jumla". Null where the place's own name already does. Unknown IDs give no row.
+
+**Errors.** `ErrorCode::InvalidArgument` if an ID is not a place ID or there are more than `LIMIT_MAX`; `ErrorCode::Corrupt` if a section read is corrupt; `MissingComponent` without the admin and names components.
+
+<Tabs groupId="lang" persist items={["Rust", "Python", "JavaScript", "Swift", "Java and Kotlin", "Dart", "Go", "C", "C++", ".NET"]}>
+<Tab value="Rust">
+
+```rust
+pub fn distinguish(&self, ids: &str) -> Result<Blob>
+```
+
+</Tab>
+<Tab value="Python">
+
+```python
+def distinguish(self, ids: str) -> Blob: ...
+```
+
+</Tab>
+<Tab value="JavaScript">
+
+```ts
+distinguish(ids: string): Buffer;
+```
+
+</Tab>
+<Tab value="Swift">
+
+```swift
+public func distinguish(_ ids: String) throws(TeiGeodataError) -> Data
+```
+
+</Tab>
+<Tab value="Java and Kotlin">
+
+```java
+public byte[] distinguish(String ids);
+```
+
+</Tab>
+<Tab value="Dart">
+
+```dart
+Uint8List distinguish(String ids);
+```
+
+</Tab>
+<Tab value="Go">
+
+```go
+func (h *Engine) Distinguish(ids string) ([]byte, error)
+```
+
+</Tab>
+<Tab value="C">
+
+```c
+int32_t tg_engine_distinguish(const tg_engine *handle, const uint8_t *ids, size_t ids_len, tg_bytes *out);
+```
+
+</Tab>
+<Tab value="C++">
+
+```cpp
+Blob distinguish(std::string_view ids) const;
+```
+
+</Tab>
+<Tab value=".NET">
+
+```csharp
+public unsafe byte[] Distinguish(string ids);
+```
+
+</Tab>
+</Tabs>
+
+
+## `elevation_or_place`
+
+The height at the point (TG-38): the terrain from a DEM where one covers it, else the stored height of the nearest place within 750 m that has one. One row: `meters` above EGM2008, `basis` (`terrain` or `place`), `source` (the DEM product's key or the place height's source, null where unstated), `place` (the place's ID, null for terrain) and `distance_m` (0 for terrain). No row where neither answers.
+
+**Errors.** `ErrorCode::InvalidArgument` for a point off the globe; `ErrorCode::Corrupt` if a read is corrupt.
+
+<Tabs groupId="lang" persist items={["Rust", "Python", "JavaScript", "Swift", "Java and Kotlin", "Dart", "Go", "C", "C++", ".NET"]}>
+<Tab value="Rust">
+
+```rust
+pub fn elevation_or_place(&self, lat: f64, lon: f64) -> Result<Blob>
+```
+
+</Tab>
+<Tab value="Python">
+
+```python
+def elevation_or_place(self, lat: float, lon: float) -> Blob: ...
+```
+
+</Tab>
+<Tab value="JavaScript">
+
+```ts
+elevationOrPlace(lat: number, lon: number): Buffer;
+```
+
+</Tab>
+<Tab value="Swift">
+
+```swift
+public func elevationOrPlace(_ lat: Double, lon: Double) throws(TeiGeodataError) -> Data
+```
+
+</Tab>
+<Tab value="Java and Kotlin">
+
+```java
+public byte[] elevationOrPlace(double lat, double lon);
+```
+
+</Tab>
+<Tab value="Dart">
+
+```dart
+Uint8List elevationOrPlace(double lat, double lon);
+```
+
+</Tab>
+<Tab value="Go">
+
+```go
+func (h *Engine) ElevationOrPlace(lat float64, lon float64) ([]byte, error)
+```
+
+</Tab>
+<Tab value="C">
+
+```c
+int32_t tg_engine_elevation_or_place(const tg_engine *handle, double lat, double lon, tg_bytes *out);
+```
+
+</Tab>
+<Tab value="C++">
+
+```cpp
+Blob elevation_or_place(double lat, double lon) const;
+```
+
+</Tab>
+<Tab value=".NET">
+
+```csharp
+public unsafe byte[] ElevationOrPlace(double lat, double lon);
+```
+
+</Tab>
+</Tabs>
+
+
 ## `elevation_at`
 
 The terrain height at the point, as one row: `meters` above the datum (bilinear between the DEM samples around it), `source` (the DEM product's key, null where the pack does not state it), `resolution_m` (the sample spacing north to south) and `datum` (`EGM2008`). No row where no pack has terrain there (the sea, outside every grid).
