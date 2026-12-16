@@ -249,7 +249,8 @@ jobs:
           mkdir -p data/build/pack/np data/build/baseline/world
           cp main/np-places-main.tgd data/build/pack/np/
           cp lite/world-baseline-lite-geonames-cities5000-pop1000000-*.tgd data/build/baseline/world/
-          forge/target/fast/forge fetch tzdb-2026f
+          # `tz-rules` compiles the zones with zic built from the pinned tzcode (D-196).
+          forge/target/fast/forge fetch tzdb-2026f tzcode-2026f
           forge/target/fast/forge embed --profile app-seed --release "$RELEASE"
           cargo xtask check-pack data/build/embed/app-seed-main.tgd
           cat data/build/embed/summary-app-seed-main.md >> "$GITHUB_STEP_SUMMARY"
