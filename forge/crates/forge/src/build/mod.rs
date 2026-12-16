@@ -362,6 +362,7 @@ pub(crate) fn run(root: &Path, args: &[String]) -> Result<String, String> {
     )?;
     let joined = dedupe::join_spots(&mut clustered, &spots);
     let merged = dedupe::merge_near(&mut clustered);
+    let former = dedupe::merge_former(&mut clustered);
     let unit_count = units.places.len();
     let mut places: Vec<Place> = units.places;
     places.extend(clustered);
@@ -459,7 +460,13 @@ pub(crate) fn run(root: &Path, args: &[String]) -> Result<String, String> {
             units.numbered.len()
         );
     }
-    summary.push_str(&dedupe::report(&joined, &merged, &out_dir, a.build_name())?);
+    summary.push_str(&dedupe::report(
+        &joined,
+        &merged,
+        &former,
+        &out_dir,
+        a.build_name(),
+    )?);
     summary.push_str(&officials);
     summary.push_str(&census.report);
     summary.push_str(&corrected);

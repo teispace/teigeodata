@@ -489,7 +489,9 @@ ID registry `<cc>-ids-<main|lite>.tsv` from the `conflate` output of the same so
 - **Same place (D-116).** Same-name settlements and localities within 100 m after the core
   are merged into the one with more records. First, a place held only by unpopulated GeoNames
   localities joins the nearest landmark of its name within 1 km (D-381: GeoNames repeats
-  landmarks so). `merged-<build>.tsv` lists each merge with its rule (`near` or `spot`).
+  landmarks so). Former admin units of one level under one successor that share a name by
+  fold, any of their names, are one unit too, however far apart their points (D-410).
+  `merged-<build>.tsv` lists each merge with its rule (`near`, `spot` or `former`).
 - **Admin records (D-110).** A cluster of admin records only (GeoNames `A.*`) links to the
   current unit it names (name key and containment, the source's level first, else the named
   unit whose outline is nearest, within 30 km: of the source's level, or of any level for a
