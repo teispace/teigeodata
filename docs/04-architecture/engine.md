@@ -97,6 +97,8 @@ asks its layer for each section before reading it (`ensure`). Per query:
 | `tz_at` | `timezone-index` |
 | `elevation_at` | `dem`, else `dem-coarse` (D-225); names `dem` (or `dem-coarse`) only when no installed grid answers and a covering layer has neither installed |
 | `elevation_or_place` | As `elevation_at`, then `elevation`; names the missing grid only when no place's height answers instead, and passes over layers whose heights are not installed (TG-38) |
+| `label_at` | As `admin_at` and `reverse_in_country`, then `names` (D-406) |
+| `distinguish` | As `ancestors`, then `names` (D-406) |
 | `tz_offset_at`, `tz_local_candidates`, `zone_name` | `tz-rules` |
 | `tz_offset_at_point` | `timezone-index` and `tz-rules` |
 | `bbox_of`, `boundary` | `boundaries`; a layer without it is skipped |
@@ -132,6 +134,8 @@ that needs it (a search context needs `admin`) returns `Error::MissingComponent`
 | `tz_at` | `timezone-index` |
 | `elevation_at` | `dem` or `dem-coarse` |
 | `elevation_or_place` | `elevation` and `dem` or `dem-coarse` |
+| `label_at` | `admin`, `admin-index` and `names` |
+| `distinguish` | `admin`, `admin-index` and `names` |
 | `tz_offset_at`, `tz_local_candidates`, `tz_version`, `zone_name` | `tz-rules` |
 | `tz_offset_at_point` | `tz-rules` and `timezone-index` |
 | `bbox_of`, `boundary` | `boundaries` |
@@ -213,6 +217,8 @@ pack's address, component and release). Hot paths write into caller-owned `Scrat
 | `tz_at(at)` | The first layer whose REGION (timezones) holds the point; a layer without REGION but with PLACE_TZ and admin outlines (the baseline) answers with the zone of its deepest unit holding the point (D-151); embedded layers answer this way, checked against the country pack by G-tz-layer (D-245); a delta, which has no REGION, is passed (D-391) | as `admin_at` |
 | `elevation_at(at)` | The first layer covering the point whose DEM has samples around it; a layer whose DEM has an absent tile there (masked away, the sea) is passed (D-192) | none: a `Height`, bilinear between four samples, within half the DEM's step (±1 m), with the DEM product, its spacing in metres, the datum and the layer (D-195) |
 | `elevation_or_place(at)` | `elevation_at`; where it gives no height, `within_radius(at, PLACE_HEIGHT_RADIUS_M, 64)` and the first of those places with a stored height (TG-38) | none: an `Elevation`, either `Terrain(Height)` or `Place(PlaceHeight)` (the place's height in whole metres, its source, the place and its distance); `PLACE_HEIGHT_RADIUS_M` is `SETTLEMENT_RADIUS_M` 750 m, about 50 m of height at a 7 % slope, the P90 vertical bar |
+| `label_at(at)` | `admin_at(at)` for the named units holding it, then `reverse_in_country(at, 16)`: the first settlement within `SETTLEMENT_RADIUS_M` or locality within `LOCALITY_RADIUS_M` whose name is human, else the finest named unit, else the nearest place (TG-39) | none: a `PlaceLabel` (label, context coarse to fine, metres, `LabelBasis`); a name with a digit in any script is a code and never a label |
+| `distinguish(places)` | Each place's `ancestors` with human names; per row, the fewest of them after which no other row reads the same (TG-41) | none: one ancestor list per place, nearest first; O(rows² × depth) name comparisons, for a picker's page of rows |
 | `tz_offset_at(zone, t)`, `tz_local_candidates(zone, civil)` | The first layer by precedence whose `TZ_RULES` holds the zone name or link (D-196) | none: an `Offset` (seconds east of UTC, tzdb's abbreviation, `is_dst`, the layer), from the stored transitions, then the POSIX TZ footer; a civil time is `Local::Unique`, `Gap { before, after }` or `Overlap { earlier, later }` (offset `o` is valid when the offset at `civil − o` is `o`). Years ±9,999; no allocation, no text parsing |
 | `tz_version()` | The first layer by precedence with `TZ_RULES` | its manifest's `tzdb` (`2026f`) |
 | `tz_offset_at_point(at, t)` | `tz_at(at)`, then the area's zone as its own layer's rules link it to its row (`zone_name`), then `tz_offset_at` | the area and its offset |
@@ -305,3 +311,4 @@ Each gate was first shown to fail on a planted bug (D-114).
 | 2026-11-11 | Substring search (feature `substring`): a name from 3 or more code points inside a word, bonus 20 | D-199 |
 | 2026-11-10 | The embedded baseline: feature `baseline`, `BASELINE`, `Engine::with_baseline`, `LayerOptions::baseline()` | D-153 |
 | 2026-12-16 | `elevation_or_place`: a DEM's height, else the nearest place's stored height within 750 m, saying which | TG-38 (issue #5) |
+| 2026-12-16 | `label_at` ("where am I": settlement, else named unit, with context) and `distinguish` (the fewest ancestors that tell rows of one name apart) | D-406 (issues #6, #8) |

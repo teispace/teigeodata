@@ -45,6 +45,8 @@ mod follow;
 pub mod fuzz;
 #[cfg(feature = "admin")]
 mod iso;
+#[cfg(all(feature = "admin", feature = "admin-index", feature = "names"))]
+mod label;
 mod layer;
 mod map;
 #[cfg(feature = "boundaries")]
@@ -62,6 +64,8 @@ mod tz;
 use core::fmt;
 use std::sync::Arc;
 
+#[cfg(all(feature = "admin", feature = "admin-index", feature = "names"))]
+pub use label::{LabelBasis, PlaceLabel};
 pub use layer::{Layer, LayerId, LayerOptions, Load, Verify, built};
 #[cfg(feature = "boundaries")]
 pub use outline::{Outline, Ring, write_point_geojson};

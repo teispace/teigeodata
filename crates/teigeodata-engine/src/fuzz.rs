@@ -66,6 +66,11 @@ fn at_point(e: &Engine, at: Point<E6>, s: &mut Scratch, w: &mut Work) {
     let _ = e.within_radius(at, 5_000.0, 5, s, &mut w.near);
     let _ = e.mark_inside(at, s, &mut w.near);
     let _ = e.reverse_in_country(at, 5, s, &mut w.near);
+    let _ = e.label_at(at, s);
+    if let Ok(()) = e.reverse(at, 5, s, &mut w.near) {
+        let places: Vec<Place> = w.near.iter().map(|n| n.place).collect();
+        let _ = e.distinguish(&places, &mut Vec::new());
+    }
     let rect = Rect {
         min_lat: at.lat().saturating_sub(50_000),
         max_lat: at.lat().saturating_add(50_000),
