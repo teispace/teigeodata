@@ -12,6 +12,8 @@ applied: a minor release could break the public API, and every break is listed u
 
 ### Fixed
 
+- Sync: HTTPS runs on rustls with the `ring` provider, not aws-lc (ureq 3.6.0 with
+  `rustls-no-provider`); `aws-lc-rs` and `aws-lc-sys` are banned in `deny.toml` (#3, D-405).
 - Format: a pack whose polygon vertex lies near the far edge of the coordinate range no longer
   panics on an integer overflow in the point-in-polygon tests (`within`, `near`, and the
   segment test they share); found by the nightly fuzzer.
