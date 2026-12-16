@@ -300,7 +300,7 @@ impl<'a> Polygons<'a> {
             let dx = wrap(i64::from(v.0) - i64::from(ax));
             #[allow(clippy::cast_precision_loss, reason = "below 2^33")]
             let x = dx as f64 * kx;
-            (x, f64::from(v.1 - ay))
+            (x, f64::from(v.1) - f64::from(ay))
         };
         let q = (
             if ax == 1_800_000_000 {
@@ -353,7 +353,7 @@ impl<'a> Polygons<'a> {
             let dx = wrap(i64::from(v.0) - i64::from(ax));
             #[allow(clippy::cast_precision_loss, reason = "below 2^33")]
             let x = dx as f64 * kx;
-            (x, f64::from(v.1 - ay))
+            (x, f64::from(v.1) - f64::from(ay))
         };
         // The box's distance from `at` on the same plane, the nearest of its three copies
         // across the antimeridian: never more than any of its points'.
@@ -575,7 +575,7 @@ const fn wrap(dx: i64) -> i64 {
 /// instead of jumping across the plane (each end wrapped alone would put one at +180° and the
 /// other at −180°, a segment through the origin).
 fn seg_near(a: (i32, i32), la: (f64, f64), b: (i32, i32), by: f64, (kx, r): (f64, f64)) -> bool {
-    let lb = (la.0 + f64::from(b.0 - a.0) * kx, by);
+    let lb = (la.0 + (f64::from(b.0) - f64::from(a.0)) * kx, by);
     // Both ends beyond r on one side: the segment is too.
     let far = (la.1 > r && lb.1 > r)
         || (la.1 < -r && lb.1 < -r)

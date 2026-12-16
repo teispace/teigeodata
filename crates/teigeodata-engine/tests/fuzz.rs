@@ -169,4 +169,10 @@ fn found_by_libfuzzer() {
         232, 232, 232, 232, 232, 232, 232, 226, 232, 232, 232, 232, 232, 232, 232, 232, 232, 232,
         232, 232, 232, 232, 232, 232, 232, 232, 232, 232, 232, 26, 10, 84,
     ]);
+    // 2026-12-16, the nightly run: a polygon vertex near the far edge of the coordinate range
+    // overflowed `b.0 - a.0` in `polygons::seg_near`; coordinate differences there and in
+    // `within` and `near` are now taken in f64.
+    replay(&[
+        0x10, 0x50, 0x40, 0xff, 0xff, 0xff, 0x4c, 0x4d, 0xc1, 0x37, 0x37, 0x37,
+    ]);
 }

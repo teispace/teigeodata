@@ -39,6 +39,8 @@ jobs:
         run: cargo test --workspace --locked
       - name: Query-parsing and MCP fuzz harnesses, seeded (nightly runs them under libFuzzer)
         run: cargo test --locked -p teigeodata-server --features fuzz,mcp --test fuzz
+      - name: The engine's fuzz harness, its found inputs and its seed (nightly runs it under libFuzzer)
+        run: cargo test --locked -p teigeodata-engine --features fuzz --test fuzz
       - name: Docs check
         run: cargo xtask check-docs
       - name: The unsafe inventory is the code's

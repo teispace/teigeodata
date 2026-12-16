@@ -10,6 +10,12 @@ applied: a minor release could break the public API, and every break is listed u
 
 ## [Unreleased]
 
+### Fixed
+
+- Format: a pack whose polygon vertex lies near the far edge of the coordinate range no longer
+  panics on an integer overflow in the point-in-polygon tests (`within`, `near`, and the
+  segment test they share); found by the nightly fuzzer.
+
 ## [1.3.0] - 2026-11-24
 
 ### Added
