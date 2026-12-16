@@ -256,6 +256,10 @@ unnecessary_safety_doc = "warn"
 name = "tz-agree"
 required-features = ["timezone", "timezone-index", "admin-index", "tz-rules"]
 
+[[test]]
+name = "label"
+required-features = ["admin", "admin-index", "names"]
+
 [[example]]
 name = "admin-cut"
 required-features = ["admin-index"]
