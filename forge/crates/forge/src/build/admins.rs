@@ -210,6 +210,13 @@ impl<'a> Units<'a> {
             .filter_map(|k| self.index.get(k.as_str()).copied())
             .filter(|i| matching.contains(i))
             .collect();
+        // A former unit (`ADM<n>H`) is that level's unit or none: Nepal's former Gandaki Zone
+        // (`ADM2H`) is not the current Gandaki Province (level 1) whose name it shares, and
+        // linking it there gave the province the zone's names (गंडकी अंचल). Unlinked, it
+        // stays a former unit of its own under its successor.
+        if let Class::Former(n) = class {
+            holding.retain(|&i| self.places.get(i).is_some_and(|p| p.admin_level == n));
+        }
         holding.sort_by_key(|&i| self.places.get(i).map(|p| p.admin_level) != want);
         if let Some(&i) = holding.first() {
             return Some(i);
@@ -353,7 +360,7 @@ mod tests {
 
     /// TG-21: a record of no class whose name ends in a level word links to the unit of that
     /// level, though a deeper unit of the name holds the same point; with no such word, the
-    /// deepest, as before.
+    /// deepest, as before. D-417: a former record links only at its own level.
     #[test]
     fn a_record_states_its_level_by_its_name() {
         let square = |key: &str, number: u8| {
@@ -411,6 +418,10 @@ mod tests {
         // A stated GeoNames level wins over the words.
         let named = ["Kathmandu District", "Kathmandu"];
         assert_eq!(units.find(Class::Current(3), at, &named, &rules), Some(1));
+        // A former unit links only to the current unit of its own level: a former level-1
+        // record named so is the district's predecessor at no level here, so it stays apart.
+        assert_eq!(units.find(Class::Former(2), at, &named, &rules), Some(0));
+        assert_eq!(units.find(Class::Former(1), at, &named, &rules), None);
         // A name that is only the word, or words of two levels, state nothing.
         assert_eq!(stated_level(&["District"], &words), None);
         assert_eq!(
