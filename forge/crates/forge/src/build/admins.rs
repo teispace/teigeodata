@@ -107,10 +107,7 @@ pub(super) fn stated_level(names: &[&str], words: &[(String, u8)]) -> Option<u8>
     for n in names {
         let f = teigeodata_names::fold(n);
         for (w, level) in words {
-            let ends = f
-                .strip_suffix(w.as_str())
-                .is_some_and(|head| head.ends_with(' ') && head.len() > 1);
-            if ends {
+            if ends_with_word(&f, w) {
                 if found.is_some_and(|l| l != *level) {
                     return None;
                 }
@@ -119,6 +116,21 @@ pub(super) fn stated_level(names: &[&str], words: &[(String, u8)]) -> Option<u8>
         }
     }
     found
+}
+
+/// Whether folded `name` ends in `word` as a word of its own, after a head of its own.
+fn ends_with_word(name: &str, word: &str) -> bool {
+    name.strip_suffix(word)
+        .is_some_and(|head| head.ends_with(' ') && head.len() > 1)
+}
+
+/// Whether `name` ends in one of `words` (folded) as a word of its own ([`stated_level`]'s test).
+fn ends_in_word(name: &str, words: &[String]) -> bool {
+    if words.is_empty() {
+        return false;
+    }
+    let f = teigeodata_names::fold(name);
+    words.iter().any(|w| ends_with_word(&f, w))
 }
 
 /// The current units, ready for matching.
@@ -133,6 +145,8 @@ pub(super) struct Units<'a> {
     levels: &'a [Level],
     /// The profile's level words, folded, each with its level ([`stated_level`]).
     words: &'a [(String, u8)],
+    /// The profile's former unit type words, folded (D-421).
+    former: &'a [String],
 }
 
 impl<'a> Units<'a> {
@@ -166,7 +180,26 @@ impl<'a> Units<'a> {
             places,
             levels,
             words: &[],
+            former: &[],
         }
+    }
+
+    /// The units reading levels and refusing former unit types by `profile`'s words.
+    pub(super) fn of_profile(
+        places: &'a [Place],
+        levels: &'a [Level],
+        rules: &Rules<'_>,
+        profile: &'a super::Profile,
+    ) -> Self {
+        Self::new(places, levels, rules)
+            .stating(&profile.stated_levels)
+            .refusing(&profile.former_words)
+    }
+
+    /// The units refusing a record named as a former unit type (`words`, folded; D-421).
+    pub(super) const fn refusing(mut self, words: &'a [String]) -> Self {
+        self.former = words;
+        self
     }
 
     /// The units reading a record's level from its names with `words` ([`stated_level`]).
@@ -183,6 +216,15 @@ impl<'a> Units<'a> {
         names: &[&str],
         rules: &Rules<'_>,
     ) -> Option<usize> {
+        // A record named as a unit type the country no longer has (Nepal's "Gandaki Zone",
+        // गंडकी अंचल) is that former unit, never the current unit of its name: linked, the
+        // province took the zone's names (D-421). Unlinked, a former record stays a former
+        // unit of its own under its successor. A former record's level number is no guide:
+        // GeoNames numbers Nepal's old ladder (region, zone, district, village committee), so
+        // its `ADM3H` Udayapur is today's district at level 2.
+        if names.iter().any(|n| ends_in_word(n, self.former)) {
+            return None;
+        }
         let matching: HashSet<usize> = rules
             .anchor(names.iter().copied())
             .iter()
@@ -210,13 +252,6 @@ impl<'a> Units<'a> {
             .filter_map(|k| self.index.get(k.as_str()).copied())
             .filter(|i| matching.contains(i))
             .collect();
-        // A former unit (`ADM<n>H`) is that level's unit or none: Nepal's former Gandaki Zone
-        // (`ADM2H`) is not the current Gandaki Province (level 1) whose name it shares, and
-        // linking it there gave the province the zone's names (गंडकी अंचल). Unlinked, it
-        // stays a former unit of its own under its successor.
-        if let Class::Former(n) = class {
-            holding.retain(|&i| self.places.get(i).is_some_and(|p| p.admin_level == n));
-        }
         holding.sort_by_key(|&i| self.places.get(i).map(|p| p.admin_level) != want);
         if let Some(&i) = holding.first() {
             return Some(i);
@@ -360,7 +395,7 @@ mod tests {
 
     /// TG-21: a record of no class whose name ends in a level word links to the unit of that
     /// level, though a deeper unit of the name holds the same point; with no such word, the
-    /// deepest, as before. D-417: a former record links only at its own level.
+    /// deepest, as before. D-421: a record named as a former unit type never links.
     #[test]
     fn a_record_states_its_level_by_its_name() {
         let square = |key: &str, number: u8| {
@@ -418,10 +453,16 @@ mod tests {
         // A stated GeoNames level wins over the words.
         let named = ["Kathmandu District", "Kathmandu"];
         assert_eq!(units.find(Class::Current(3), at, &named, &rules), Some(1));
-        // A former unit links only to the current unit of its own level: a former level-1
-        // record named so is the district's predecessor at no level here, so it stays apart.
-        assert_eq!(units.find(Class::Former(2), at, &named, &rules), Some(0));
-        assert_eq!(units.find(Class::Former(1), at, &named, &rules), None);
+        // A name of a former unit type never links, whatever its class (D-421); a former
+        // record of any other name links as before.
+        let former = ["zone".to_string()];
+        let refusing = Units::new(&places, &levels, &rules)
+            .stating(&words)
+            .refusing(&former);
+        let zone = ["Kathmandu Zone", "Kathmandu"];
+        assert_eq!(refusing.find(Class::Former(2), at, &zone, &rules), None);
+        assert_eq!(refusing.find(Class::Other, at, &zone, &rules), None);
+        assert_eq!(refusing.find(Class::Former(2), at, &named, &rules), Some(0));
         // A name that is only the word, or words of two levels, state nothing.
         assert_eq!(stated_level(&["District"], &words), None);
         assert_eq!(

@@ -52,6 +52,19 @@ admin_levels:
   - { level: 2, english: District, native: [{ lang: ne, script: Deva, text: "जिल्ला" }] }
   - { level: 3, english: Local level, native: [{ lang: ne, script: Deva, text: "स्थानीय तह" }] }
   - { level: 4, english: Ward, native: [{ lang: ne, script: Deva, text: "वडा" }] }
+# Unit types Nepal no longer has (D-421): the 14 zones (अञ्चल) and 5 development regions
+# (विकास क्षेत्र), abolished when the Constitution of Nepal 2072 (2015) made the provinces; a
+# record named as one never links to a current unit and stays a former unit of its own.
+former_unit_types:
+  - english: Zone
+    native: [{ lang: ne, script: Deva, text: "अञ्चल" }, { lang: hi, script: Deva, text: "अंचल" }]
+    evidence:
+      - { kind: official, detail: "Constitution of Nepal 2072 (2015), Article 56 and Schedule 4: seven provinces replace the zones and regions" }
+      - { kind: usage, detail: "Wikidata Q9133 (Gandaki Zone) and Q9046 (Bagmati Zone): dissolved 2015-09-20 (P576); GeoNames 1283410 Gandakī Zone, ADM2H (read 2026-12-17)" }
+  - english: Development Region
+    native: [{ lang: ne, script: Deva, text: "विकास क्षेत्र" }]
+    evidence:
+      - { kind: official, detail: "Constitution of Nepal 2072 (2015), Article 56 and Schedule 4" }
 unit_types:
   - id: metropolitan_city
     level: 3

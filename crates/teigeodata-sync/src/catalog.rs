@@ -772,4 +772,4 @@ fn licence(m: &Map<String, Value>) -> Result<String, Error> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

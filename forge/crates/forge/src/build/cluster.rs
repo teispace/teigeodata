@@ -23,7 +23,6 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use teigeodata_core::PlaceKind;
 use teigeodata_format::places;
-use teigeodata_names::PhoneticKey;
 
 /// One place per cluster holding a settlement or locality record. `run` is the conflated run
 /// (its order names the run's folder); `read` the sources this build may read, in priority
@@ -376,7 +375,7 @@ pub(super) fn cluster_places(
     read: &[String],
     units: &Units,
     core: &BTreeMap<String, (i32, i32)>,
-    (display, phonetic, stated): (&Namer, Option<PhoneticKey>, &[(String, u8)]),
+    (display, profile): (&Namer, &super::Profile),
     (fixes, lite): (&[Correction], bool),
 ) -> Result<Clustered, String> {
     let levels = &units.levels;
@@ -394,7 +393,7 @@ pub(super) fn cluster_places(
     let linked = corrections::link_clusters(fixes, &mut clusters, &records, lite);
     // Every cluster with a point, its records in source priority; the primary names of all of
     // them and of the admin units feed the collision rule (D-060).
-    let mut rules = Rules::new(phonetic, Some(display));
+    let mut rules = Rules::new(profile.phonetic, Some(display));
     for p in &units.places {
         if let Some(n) = p.names.first() {
             rules.add_admin(&n.text);
@@ -402,7 +401,7 @@ pub(super) fn cluster_places(
     }
     let groups = groups(clusters, &records, &mut rules)?;
     rules.finish();
-    let unit_index = admins::Units::new(&units.places, levels, &rules).stating(stated);
+    let unit_index = admins::Units::of_profile(&units.places, levels, &rules, profile);
     let mut admin = AdminCounts::default();
     let (mut out, mut unnamed, mut held, mut abroad, mut spots) =
         (Vec::new(), 0_usize, 0_usize, Vec::new(), BTreeSet::new());

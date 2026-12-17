@@ -492,13 +492,29 @@ fn absent(t: &Trusted, path: &str) -> ClientError {
     ))
 }
 
+/// The parts a first install takes when it names no outline part: every language part, and of
+/// the outlines only the base, which holds every admin level at full resolution and is the
+/// part the engine reads unless asked for another (D-422). The other outline parts are copies
+/// at fewer levels or coarser detail, 14.9 MB of Nepal main's 104 MB; `--outlines` installs one.
+fn first_parts(entry: &Entry) -> Parts {
+    if entry
+        .parts
+        .iter()
+        .any(|p| p.part.outline_levels().is_some())
+    {
+        Parts::ALL.outline(Part::BASE)
+    } else {
+        Parts::ALL
+    }
+}
+
 /// What to install of `entry`: `want` added to what is `installed` (components added, the
 /// parts it names replaced), or what is installed (an update, a dependency), or everything;
 /// closed and resolved on the pack.
 fn selection(entry: &Entry, want: Option<&Want>, installed: Option<&Record>) -> Result<Selection> {
     let set = match (want, installed) {
         (Some(w), r) => {
-            let mut parts = r.map_or(Parts::ALL, |r| r.parts);
+            let mut parts = r.map_or_else(|| first_parts(entry), |r| r.parts);
             if let Some(l) = &w.languages {
                 parts = parts.languages(l).ok_or_else(|| {
                     ClientError::Refused(format!("at most {MAX_LANGUAGES} languages"))
@@ -526,7 +542,10 @@ fn selection(entry: &Entry, want: Option<&Want>, installed: Option<&Record>) -> 
             }
             sel
         }
-        (None, None) => Components::all().into(),
+        (None, None) => Selection {
+            set: Components::all(),
+            parts: first_parts(entry),
+        },
     };
     Ok(Selection {
         parts: entry.resolve(set.parts),
@@ -544,5 +563,26 @@ pub fn path_of(name: &str) -> String {
             Some((a, c)) => catalog::path(a, c),
             None => catalog::path(name, "places"),
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use teigeodata_format::Part;
+    use teigeodata_format::component::Parts;
+
+    use super::selection;
+    use crate::catalog::tests::{entry, entry_with_parts};
+
+    /// D-422: a first install takes the base outline part alone when the pack has outline
+    /// parts, every part when it has none, and an installed pack keeps what it holds.
+    #[test]
+    fn a_first_install_takes_the_base_outline_part() {
+        let with = entry_with_parts();
+        let sel = selection(&with, None, None).unwrap();
+        assert_eq!(sel.parts.outline_part(), Some(Part::BASE));
+        assert_eq!(sel.parts.language_parts(), None);
+        let without = entry();
+        assert_eq!(selection(&without, None, None).unwrap().parts, Parts::ALL);
     }
 }

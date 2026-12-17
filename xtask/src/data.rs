@@ -65,6 +65,10 @@ pub(crate) struct Profile {
     pub(crate) admin_levels: Vec<AdminLevel>,
     #[serde(default)]
     unit_types: Vec<UnitType>,
+    /// Unit types the country no longer has (Nepal's zones): a record named as one never
+    /// links to a current unit, and stays a former unit of its own (D-421).
+    #[serde(default)]
+    former_unit_types: Vec<FormerUnitType>,
     #[serde(default)]
     droppable_suffixes: Vec<Term>,
     /// Spelling conventions of its names in Latin script (D-233).
@@ -125,6 +129,16 @@ pub(crate) struct AdminLevel {
     pub(crate) english: String,
     #[serde(default)]
     pub(crate) native: Vec<Native>,
+}
+
+/// A unit type the country no longer has, with the evidence that it was abolished.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FormerUnitType {
+    english: String,
+    #[serde(default)]
+    native: Vec<Native>,
+    evidence: Vec<Evidence>,
 }
 
 #[derive(Deserialize)]
@@ -486,6 +500,7 @@ fn check_profile(
         }
     }
     check_unit_types(&p, &mut out);
+    check_former_types(&p, &mut out);
     check_sources(&p, &mut out);
     for s in &p.droppable_suffixes {
         term(&format!("droppable suffix `{}`", s.text), s, &mut out);
@@ -493,6 +508,23 @@ fn check_profile(
     check_spellings(&p.latin_spellings, &mut out);
     check_donors(&p, &mut out);
     out
+}
+
+/// Each former unit type (D-421): an English name, native names in the profile's scripts, and
+/// evidence that it was abolished.
+fn check_former_types(p: &Profile, out: &mut Vec<String>) {
+    for f in &p.former_unit_types {
+        let at = format!("former unit type `{}`", f.english);
+        if f.english.trim().is_empty() {
+            out.push("a former unit type has no English name".into());
+        }
+        if f.evidence.is_empty() {
+            out.push(format!("{at}: no evidence that it was abolished"));
+        }
+        for n in &f.native {
+            native(&at, n, &p.scripts, out);
+        }
+    }
 }
 
 /// Each donor rule: a target among the profile's languages and scripts, and distinct donor

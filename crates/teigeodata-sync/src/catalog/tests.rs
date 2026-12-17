@@ -16,7 +16,7 @@ use crate::trust::{Target, canonical_json};
 const ASSET_LEN: u64 = 8_227_234;
 const SHA256: [u8; 32] = [0x1a; 32];
 
-fn entry() -> Entry {
+pub(crate) fn entry() -> Entry {
     let mut sizes = BTreeMap::new();
     sizes.insert(
         Component::Point,
@@ -79,7 +79,7 @@ fn entry() -> Entry {
 
 /// [`entry`] with its NAMES in three parts (base, `*`, `ne`) and a boundaries component with a
 /// coarser outline part.
-fn entry_with_parts() -> Entry {
+pub(crate) fn entry_with_parts() -> Entry {
     let mut e = entry();
     let size = |wire, disk| Size { wire, disk };
     e.sizes

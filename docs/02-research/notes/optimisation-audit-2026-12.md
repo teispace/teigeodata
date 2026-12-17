@@ -18,13 +18,13 @@ and the data cleaner? This note records what was measured, what was fixed and wh
 
 - **Fixed, data:**
   - English names on Nepal's units (D-416).
-  - The old zones' names on the provinces (D-417).
+  - The old zones' names on the provinces (D-421, which replaced D-417's wrong rule).
   - IDs kept with a unit's national code when a place splits (D-419).
 - **Fixed, size:** a country pack's timezone outlines cut to its own ground (D-418).
 - **Decided (D-420):** the DEM height step. ±2 m saves about 26–39% of
   the DEM, about 17 MB of Nepal main's 104 MB, for 0.5% more vertical error (§3.3).
-- **Candidate, to design:** a default install takes every outline part although the engine reads
-  one: 14.9 MB of Nepal main (§3.4).
+- **Fixed, size:** a first install takes the base outline part alone, 14.9 MB of Nepal main
+  less (D-422, §3.4).
 - **Checked, no change:**
   - the DEM codec and mask (§3.3);
   - same-name settlements near each other (§3.6);
@@ -132,14 +132,18 @@ registry's matching).
 
 ## 6. Impact on the plan
 
-None on W1's order: these fixes land before India's research. The DEM step, if accepted, is
+None on W1's order: these fixes land before India's research. The DEM step (D-420) is
 a build parameter (`--step-mm`, per grid in the format) and needs no format change.
 
 ## 7. Risks and open items
 
-- **D-417 changes ranking:** a former village committee is no longer one place with the local
-  level of its name. A query for its name finds the current unit first (golden `LaxmipurPatari`:
-  rank 1 to rank 3), so the golden baseline drops by one, recorded with the reason.
+- **D-417 withdrawn.** Its level-number rule moved Udayapur District's population to a local
+  level in CI (run 50100859051); D-421 tells former units by their type words instead, so
+  GeoNames' old district records link to today's districts again.
+- **Open: a former village committee still merges into the local level of its name** (as
+  before D-417). That keeps old-name search working (golden `LaxmipurPatari` at rank 1), but
+  the two are different units. Splitting them needs a type word or a source that says so,
+  and D-419 now keeps the local level's ID if they are split.
 - **±2 m has not been run on Nepal's 45 tiles.** The figure is from the three research tiles,
   which bracket Nepal's measured 1.11–2.94 bits.
 

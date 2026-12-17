@@ -357,7 +357,7 @@ pub(crate) fn run(root: &Path, args: &[String]) -> Result<String, String> {
         &g.sources,
         &units,
         &core,
-        (&namer, profile.phonetic, &profile.stated_levels),
+        (&namer, &profile),
         (&fixes, a.lite),
     )?;
     let joined = dedupe::join_spots(&mut clustered, &spots);
@@ -765,6 +765,9 @@ pub(crate) struct Profile {
     /// The admin levels' and unit types' English and native names, folded, each with its
     /// level: a record of no class states its level by one (`admins::stated_level`, TG-21).
     pub(crate) stated_levels: Vec<(String, u8)>,
+    /// The English and native names of the unit types the country no longer has, folded (its
+    /// zones): a record named as one never links to a current unit (D-421).
+    pub(crate) former_words: Vec<String>,
     /// Per source family (`codab`): where a unit's code holds its unit type.
     pub(crate) unit_codes: BTreeMap<String, CodeSlice>,
     /// Native-script generics, folded, each with its Latin spellings, folded.
@@ -797,6 +800,24 @@ pub(crate) struct CodeSlice {
     pub(crate) length: usize,
 }
 
+/// `words` folded, the empty left out, sorted and distinct.
+fn folded<'w>(words: impl Iterator<Item = &'w str>) -> Vec<String> {
+    let mut w: Vec<String> = words.filter(|t| !t.trim().is_empty()).map(fold).collect();
+    w.sort();
+    w.dedup();
+    w
+}
+
+/// The English and native names of the former unit types, folded (D-421).
+fn former_words(types: &[Labelled]) -> Vec<String> {
+    folded(types.iter().flat_map(|t| {
+        t.native
+            .iter()
+            .map(|n| n.text.as_str())
+            .chain([t.english.as_str()])
+    }))
+}
+
 #[derive(serde::Deserialize)]
 struct ProfileFile {
     #[serde(default)]
@@ -817,6 +838,8 @@ struct ProfileFile {
     admin_levels: Vec<Labelled>,
     #[serde(default)]
     unit_types: Vec<UnitType>,
+    #[serde(default)]
+    former_unit_types: Vec<Labelled>,
     #[serde(default)]
     sources: BTreeMap<String, SourceRules>,
     #[serde(default)]
@@ -911,23 +934,14 @@ impl Profile {
                 w.dedup();
                 w
             },
-            level_words: {
-                let mut w: Vec<String> = p
-                    .admin_levels
+            level_words: folded(p.admin_levels.iter().flat_map(|l| {
+                l.native
                     .iter()
-                    .flat_map(|l| {
-                        l.native
-                            .iter()
-                            .map(|n| n.text.as_str())
-                            .chain([l.english.as_str()])
-                    })
-                    .filter(|t| !t.is_empty() && !t.contains(char::is_whitespace))
-                    .map(fold)
-                    .collect();
-                w.sort();
-                w.dedup();
-                w
-            },
+                    .map(|n| n.text.as_str())
+                    .chain([l.english.as_str()])
+                    .filter(|t| !t.contains(char::is_whitespace))
+            })),
+            former_words: former_words(&p.former_unit_types),
             stated_levels: {
                 let levels = p
                     .admin_levels

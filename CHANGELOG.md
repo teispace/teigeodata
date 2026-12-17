@@ -15,8 +15,9 @@ applied: a minor release could break the public API, and every break is listed u
 - Data: an admin unit read from OCHA COD-AB carries its name in the language the source
   states (English for Nepal), so `name_in(…, "en")` answers every Nepal unit, not 6.6 % of
   them (D-416).
-- Data: a former admin unit no longer merges into a current unit of another level by a shared
-  name: Nepal's provinces no longer carry the old zones' names (D-417).
+- Data: a record named as a unit type the country no longer has (Nepal's zones) never merges
+  into a current unit, so the provinces no longer carry the old zones' names; each country's
+  profile lists its former unit types with evidence (D-421).
 - Data: when a place splits, the half holding an admin unit's national code keeps its ID, so
   a current unit never hands its ID to a former one split off it (D-419).
 
@@ -26,6 +27,9 @@ applied: a minor release could break the public API, and every break is listed u
   of every neighbouring zone (D-418).
 - Data: terrain heights are stored to ±2 m instead of ±1 m: the terrain is about a quarter
   smaller, and its error grows from LE90 18.7 m to about 18.8 m (D-420).
+- Store: a first install takes the base outline part only, which holds every admin level at
+  full resolution and is the one the engine reads; `--outlines` installs another. Nepal main
+  installs 14.9 MB smaller (D-422).
 
 ## [1.4.0] - 2026-12-17
 
