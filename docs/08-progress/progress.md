@@ -43,10 +43,12 @@ A short status. The numbers and evidence live in each phase file and the
   in CI's data build (#2, D-413); RustSec advisories of 2026-12 patched in every lockfile;
   `lang` → `name_lang` on HTTP and MCP (D-414); a country's English name tagged `en`
   (D-415); version 1.4.0 committed, its semver gate clean after `Operation`'s new variants
-  moved last. Next: the 1.4.0 dry run green (musl jobs once failed on Docker Hub's pull
-  limit), the real run (maintainer approval), data release 2026.12.17 from CI (both packs
-  passed every gate; `app-seed` 2,100 rows, 214 kB on the wire, needed its licence fix),
-  close the issues with their versions.
+  moved last. **v1.4.0 on every registry** (2026-12-17, release run 50055458456; macOS runner
+  shortages cancelled jobs three times, rerun; Maven Central syncs about 40 minutes after) and
+  **data-2026.12.17** published (both packs and `app-seed`, 2,100 rows, 214 kB on the wire);
+  issues #2, #4–#8, #10 and #11 closed with their versions. Next: the maintainer signs
+  data-2026.12.17 into the catalog (script prepared), then `catalog-2026.12.17` is published
+  and checked from a fresh store; #9, #14 and #16 wait on the maintainer's choice of source.
 - **Then:** plan W1 (India) with the maintainer, research first (AGENTS.md
   §4): India's sources and licences (Q-002, Q-024), its admin ladder, scripts and the
   perspective cut (Q-023); then TG-15 step 6 and TG-14's India tier.
@@ -162,3 +164,4 @@ A short status. The numbers and evidence live in each phase file and the
 | 2026-12-16 | Resumed on the consumers' issues: fuzz overflow fix, D-404 mirror, #3 ring (D-405), `label_at` and `distinguish` everywhere (D-406, #6, #8), `elevation_or_place` (D-407, #5), `export --names` (#12), lockfile gate | 1.4.0, then #4, #2, #7, #11, #10 and a data release |
 | 2026-12-17 | `names`/`name_in` (#4, D-408), wasm budgets (D-409), former units (#11, D-410), valid name text and G-text (#7, D-411), a record's level by its name (#10, D-412) | 1.4.0, a data release |
 | 2026-12-17 | The `app-seed` layer (#2, D-413): per-part build and `keep`, `forge world --min-population`, a CI `seed` job; advisories patched (serde_json, curve25519-dalek, calamine) | CI's first `app-seed` build, 1.4.0 |
+| 2026-12-17 | `lang` on HTTP and MCP (D-414), English country names (D-415), a layer's licence from its parts; data-2026.12.17 published; **v1.4.0 on every registry** (run 50055458456); eight consumer issues closed | sign data-2026.12.17 into the catalog; #9, #14, #16 |
