@@ -19,7 +19,8 @@
 //! the rest, in row (Hilbert) order, so a first build is the D-075 layout. A serial is retired
 //! only when no build holds it any more: into the live serial that now holds most of its keys
 //! (a merge), else as a tombstone. Serials are never reused, and a retired serial never comes
-//! back. Splits keep the serial with the place holding most of its keys.
+//! back. Splits keep the serial with the place holding its anchor (a boundary unit's own
+//! `admin:` code), else with the place holding most of its keys.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
@@ -170,6 +171,9 @@ impl Registry {
     }
 }
 
+/// The namespace of a boundary unit's own key (`admin:NP0101`): its national code.
+const ANCHOR: &str = "admin";
+
 /// The namespace part of a key (`osm` in `osm:node/1`).
 fn space(key: &str) -> &str {
     key.split_once(':').map_or(key, |(n, _)| n)
@@ -222,26 +226,35 @@ fn match_rows(
             }
         }
     }
-    // (shared keys, held by this build before, serial, row): best first.
-    let mut pairs: Vec<(usize, bool, u64, usize)> = Vec::new();
+    // (holds the serial's anchor, shared keys, held by this build before, serial, row): best
+    // first. An anchor is a boundary unit's own code (`admin:…`, the national code a new
+    // boundary release keeps): the place holding it keeps the serial whatever the counts, so
+    // a former unit split off a current one (D-417) never takes the current unit's ID (D-419).
+    let mut pairs: Vec<(bool, usize, bool, u64, usize)> = Vec::new();
     for (&s, e) in &old.entries {
         let State::Live(builds) = &e.state else {
             continue;
         };
-        let mut hits: BTreeMap<usize, usize> = BTreeMap::new();
+        let mut hits: BTreeMap<usize, (bool, usize)> = BTreeMap::new();
         for k in &e.keys {
             if let Some(&r) = row_of.get(k.as_str()) {
-                *hits.entry(r).or_default() += 1;
+                let hit = hits.entry(r).or_default();
+                hit.0 |= space(k) == ANCHOR;
+                hit.1 += 1;
             }
         }
-        for (r, n) in hits {
-            pairs.push((n, !builds.contains(build), s, r));
+        for (r, (anchor, n)) in hits {
+            pairs.push((anchor, n, !builds.contains(build), s, r));
         }
     }
-    pairs.sort_unstable_by(|a, b| b.0.cmp(&a.0).then((a.1, a.2, a.3).cmp(&(b.1, b.2, b.3))));
+    pairs.sort_unstable_by(|a, b| {
+        (b.0, b.1)
+            .cmp(&(a.0, a.1))
+            .then((a.2, a.3, a.4).cmp(&(b.2, b.3, b.4)))
+    });
     let mut serials: Vec<u64> = vec![0; rows.len()];
     let mut taken: BTreeSet<u64> = BTreeSet::new();
-    for (_, _, s, r) in pairs {
+    for (_, _, _, s, r) in pairs {
         if let Some(slot) = serials.get_mut(r)
             && *slot == 0
             && taken.insert(s)
@@ -474,6 +487,27 @@ mod tests {
         assert_eq!(state(&third.registry, 1), State::To(3));
         assert_eq!(state(&third.registry, 2), State::To(3));
         assert_eq!(third.redirects, [(1, Some(3)), (2, Some(3))]);
+    }
+
+    /// D-419: a split keeps the serial with the place holding its boundary code, though the
+    /// other half holds more of its keys: a former unit split off a current one (D-417, a
+    /// former village committee and the local level of its name) takes a new serial.
+    #[test]
+    fn a_split_keeps_the_serial_with_its_boundary_code() {
+        let first = assign(
+            &Registry::default(),
+            &rows(&[&["admin:NP1", "g:1", "o:1", "w:1"]]),
+            "main",
+        )
+        .expect("first");
+        let second = assign(
+            &first.registry,
+            &rows(&[&["g:1", "o:1", "w:1"], &["admin:NP1"]]),
+            "main",
+        )
+        .expect("second");
+        assert_eq!(second.serials, [2, 1]);
+        assert_eq!((second.merged, second.gone), (0, 0));
     }
 
     #[test]

@@ -17,6 +17,8 @@ applied: a minor release could break the public API, and every break is listed u
   them (D-416).
 - Data: a former admin unit no longer merges into a current unit of another level by a shared
   name: Nepal's provinces no longer carry the old zones' names (D-417).
+- Data: when a place splits, the half holding an admin unit's national code keeps its ID, so
+  a current unit never hands its ID to a former one split off it (D-419).
 
 ### Changed
 
