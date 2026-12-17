@@ -1,6 +1,6 @@
 ---
 title: "Optimisation and data audit, December 2026"
-status: research
+status: accepted
 updated: 2026-12-17
 owner: maintainer's agents
 revisit: 2027-03-17
@@ -21,7 +21,7 @@ and the data cleaner? This note records what was measured, what was fixed and wh
   - The old zones' names on the provinces (D-417).
   - IDs kept with a unit's national code when a place splits (D-419).
 - **Fixed, size:** a country pack's timezone outlines cut to its own ground (D-418).
-- **Measured, waiting on the maintainer:** the DEM height step. ±2 m saves about 26–39% of
+- **Decided (D-420):** the DEM height step. ±2 m saves about 26–39% of
   the DEM, about 17 MB of Nepal main's 104 MB, for 0.5% more vertical error (§3.3).
 - **Candidate, to design:** a default install takes every outline part although the engine reads
   one: 14.9 MB of Nepal main (§3.4).
@@ -85,8 +85,8 @@ and the data cleaner? This note records what was measured, what was fixed and wh
   - The maintainer's bar is P90 ≤ 50 m.
 - **Size.** Nepal's DEM is mostly mountains, so the Alps and Fuji rows apply: about −27% at
   ±2 m (about 17 MB) and −45% at ±4 m (about 29 MB).
-- **Decision.** Elevation is the first accuracy priority, so the step is the maintainer's
-  decision. Recommended: ±2 m, which keeps the stored error far below the source's.
+- **Decision (D-420).** ±2 m, which keeps the stored error far below the source's; the
+  maintainer left the choice to this research on 2026-12-17.
 
 ### 3.4 Outline parts a default install takes
 
@@ -121,8 +121,8 @@ and the data cleaner? This note records what was measured, what was fixed and wh
 
 | Option | Strengths | Weaknesses | Verdict |
 |---|---|---|---|
-| DEM at ±1 m (today) | the stored error stays smallest | the largest component, 62% of the pack | the maintainer decides |
-| DEM at ±2 m | −26 to −39% of the DEM; LE90 +0.5% | a change of a stored precision | recommended |
+| DEM at ±1 m (until D-420) | the stored error stays smallest | the largest component, 62% of the pack | replaced |
+| DEM at ±2 m | −26 to −39% of the DEM; LE90 +0.5% | a change of a stored precision | taken (D-420) |
 | DEM at ±4 m | −44 to −65% | LE90 +2%; slopes coarser on flat ground | not recommended now |
 
 ## 5. What we build ourselves, and why

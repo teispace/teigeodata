@@ -627,7 +627,8 @@ fn dem_stage(
     let bx = tile_box(extent)?;
     let mut ids = vec![id];
     ids.extend(dem::section::geoids(lock, id)?);
-    let k = key(&[b"dem", CODE_DEM, &pinned(lock, &ids)?, bx.as_bytes()]);
+    let step = dem::section::STEP_MM.to_le_bytes();
+    let k = key(&[b"dem", CODE_DEM, &pinned(lock, &ids)?, bx.as_bytes(), &step]);
     let dir = root.join("data/build/dem-section").join(id);
     r.step(&format!("dem {id}"), (&dir, ".key", None), &k, || {
         dem::section::run(root, &[id.to_string(), bx.clone()])

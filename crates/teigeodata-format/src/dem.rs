@@ -31,7 +31,7 @@
 //! | 4 | [`TILE_COLS`] | per grid: columns of tiles |
 //! | 5 | [`LAT_STEP`] | per grid: sample spacing in latitude, in 0.1″ (10 for 1″) |
 //! | 6 | [`LON_STEP`] | per grid: sample spacing in longitude, in 0.1″ |
-//! | 7 | [`STEP_MM`] | per grid: the height step in millimetres (2,000 for ±1 m) |
+//! | 7 | [`STEP_MM`] | per grid: the height step in millimetres (4,000 for ±2 m, the forge's step since D-420) |
 //! | 8 | [`DATUM`] | per grid: [`DATUM_EGM2008`] (others reserved) |
 //! | 9 | [`TILE_LOG2`] | per grid: log2 of the tile side, 4 to 6 |
 //! | 10 | [`TILE_START`] | per grid and one more: its first tile; the last is `item_count` |

@@ -24,6 +24,8 @@ applied: a minor release could break the public API, and every break is listed u
 
 - Data: a country pack's timezone outlines reach only its own ground plus 5 km, not the whole
   of every neighbouring zone (D-418).
+- Data: terrain heights are stored to ±2 m instead of ±1 m: the terrain is about a quarter
+  smaller, and its error grows from LE90 18.7 m to about 18.8 m (D-420).
 
 ## [1.4.0] - 2026-12-17
 

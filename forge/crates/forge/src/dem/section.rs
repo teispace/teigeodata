@@ -2,7 +2,7 @@
 //! quantised and coded as the pack's DEM section by `teigeodata_format::dem`.
 //!
 //! ```text
-//! forge dem-section <tileset> <west,south,east,north> [--step-mm 2000]
+//! forge dem-section <tileset> <west,south,east,north> [--step-mm 4000]
 //! ```
 //!
 //! - **Grid:** 1″ samples (`PixelIsPoint`; source tiles of 3600 × 3600 whose first row and
@@ -273,16 +273,21 @@ struct Made {
     covered: usize,
 }
 
+/// The height step of a built DEM section, millimetres: ±2 m (D-420). Against ±1 m it codes
+/// Copernicus 26–39% smaller (the audit of 2026-12, three research tiles) and adds 0.58 m RMS
+/// to a source whose LE90 in Nepal is 18.7 m (D-063): about 18.8 m with it.
+pub(crate) const STEP_MM: u32 = 4_000;
+
 /// `forge dem-section <tileset> <box> [--step-mm N] [--no-refine] [--thresholds a,b,c,d,e,f,g]`.
 #[allow(clippy::too_many_lines, reason = "one stage, read top to bottom")]
 pub(crate) fn run(root: &Path, args: &[String]) -> Result<String, String> {
     let usage = "usage: forge dem-section <tileset> <west,south,east,north> \
-                 [--step-mm 2000] [--no-refine] [--thresholds a,b,c,d,e,f,g]";
+                 [--step-mm 4000] [--no-refine] [--thresholds a,b,c,d,e,f,g]";
     let (id, bx) = match args {
         [id, bx, ..] => (id.as_str(), bx.as_str()),
         _ => return Err(usage.into()),
     };
-    let mut step_mm = 2_000u32;
+    let mut step_mm = STEP_MM;
     let mut opts = TileOptions::default();
     let mut thresholds = THRESHOLDS;
     let mut rest = args.get(2..).unwrap_or_default().iter();

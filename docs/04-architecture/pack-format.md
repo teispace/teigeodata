@@ -137,7 +137,7 @@ not in the manifest.
 | 10 | REGION | exact point → regions (timezones, later admin units): shared-arc borders, a dense top grid, quadtree leaves in Morton order with edge-ID runs, region sets | `timezone-index` | column table (D-083): [below](#region) |
 | 11 | POSTAL | scheme + code → postal records (place, kind, validity, redirect) | `postal` | column table on `search::fst` (D-090, D-105): records in place runs, schemes and their rules as data, [below](#postal) |
 | 12 | COMPONENTS | per component: presence (none, a bitmap or sorted rows) + dense field columns | `extra` | column table (D-076): a bitmap costs 0.129 B per row, sparse sorted rows far less |
-| 13 | DEM | elevation grids: tile offsets + coded tiles at ±1 m | `dem` | column table (D-089, D-104): 64 × 64 tiles, per-tile least-squares predictor, static rANS over a shared model family; 2.7–2.9 bits per sample in the hills, [below](#dem) |
+| 13 | DEM | elevation grids: tile offsets + coded tiles at ±2 m (D-420; the step is per grid) | `dem` | column table (D-089, D-104): 64 × 64 tiles, per-tile least-squares predictor, static rANS over a shared model family; 2.7–2.9 bits per sample in the hills, [below](#dem) |
 | 14 | BLOBS | cold data (attribution text, long strings) | `extra` | column table (D-079): zstd frames of whole blobs, an optional dictionary, `ruzstd` decode; 22 B per 116 B row on Nepal, a random blob in 43 µs |
 | 15 | BLOCK_HASHES | per-block BLAKE3 for large sections (lazy verification) | – | raw (D-078): the BLAKE3 chaining value of each 16 KiB block of every section of 1 MiB or more |
 | 16 | REDIRECTS | retired IDs: each to its survivor, or to none for a tombstone ([ADR-0008](../03-decisions/adr/ADR-0008-stable-ids.md)) | `point` | column table (D-075): sorted ID pairs |
