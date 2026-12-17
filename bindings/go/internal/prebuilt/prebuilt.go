@@ -24,20 +24,20 @@ const Base = "https://github.com/teispace/teigeodata/releases/download"
 // uploads the libraries (phase 5.10); until the first such release it is empty, and a library
 // comes from TEIGEODATA_LIB, LoadLibrary or the system's library path.
 var SHA256 = map[string]string{
-	"aarch64-apple-darwin":       "8676869a5bcbf1031ebe00dcf6bc37e276d9c8dae9757ac49db14262e02967d6",
-	"aarch64-apple-ios":          "f8c71b8d0825b6dac883adeede02878b8201657f49699c378b23aefba7d5e1a2",
-	"aarch64-apple-ios-sim":      "97de8c575ea0f279791755e16f1dd8c03318dd84db42e017db22363a05d085ef",
-	"aarch64-linux-android":      "28d15346fed29f0cb136d3691dd20473f4ef78ce60e0064b62fc5dd6510cb385",
-	"aarch64-pc-windows-msvc":    "4148c56a03f8df6bff55909c8e47ed3bb2c18eee8091e7da9ec96be36f488736",
-	"aarch64-unknown-linux-gnu":  "12670693d2be69bebe351c83f86f1eb670c7f962f748531cfc34cc7c2ab02126",
-	"aarch64-unknown-linux-musl": "61369bcbec467fda0ebfea8d11df3b5fe14e4d8d92c7f6d7434358c05c6456a0",
-	"armv7-linux-androideabi":    "fd5e3646d39546ac2222a060a13429db95466da283344ec7906b064c90a43021",
-	"x86_64-apple-darwin":        "4cf7ea84d1d1c38f402a782c07cc08786d9a7395400ed25b4ec6658efa82abb2",
-	"x86_64-apple-ios":           "ef001f4d58052e1dd419995c5152ee3fa55cbde9dab3682cd7289fff417f0aab",
-	"x86_64-linux-android":       "7cd597353c47c0ad9e8d9048276d1797569b1aff45896955f8c292ff24ddacda",
-	"x86_64-pc-windows-msvc":     "99ac8a4704b24a580e595bd489627ca4f12c7af33b71a839cc54d08d15912034",
-	"x86_64-unknown-linux-gnu":   "a8b140074797c28a12b99e5071fcf0b6cb5f98a90dc2977a56ff4f7e0dbc7427",
-	"x86_64-unknown-linux-musl":  "2e4fe04dae382ff21e722730f2a558990cf537b9761f492e85da850db0648948",
+	"aarch64-apple-darwin":       "5a241c9f1321ca94d9027c62112ca646a627da52aeeb3d183ee4e9fc0059075f",
+	"aarch64-apple-ios":          "7d97bb4647480db47679d20198859bbc91413f4376978d0e8d80107accbfd2c0",
+	"aarch64-apple-ios-sim":      "10b1ab441ca88fdd79083c1180a5c515061a8aa76e7d76996ccee1ef2b413e31",
+	"aarch64-linux-android":      "f28e5751bc4cea9792a0bfc03a5dd4aa0f48a2a6ac30e243382decc35ee6d551",
+	"aarch64-pc-windows-msvc":    "05405c6223f1a26a7d6affdc9b0988b5e11f8da88949b94c7db1cf3a7d9c4cae",
+	"aarch64-unknown-linux-gnu":  "4643c2a226bb145979fd60929c560dff7a0e5e624f428bde07c35dc442d59f5a",
+	"aarch64-unknown-linux-musl": "faeb78fdec4834496ebadc10f004a693e6341187983bf881daa3db813307db6a",
+	"armv7-linux-androideabi":    "b765a436cd32600b244cf44a2e9c4c60f0b749b8d275fea465ef18b2f41bc614",
+	"x86_64-apple-darwin":        "aad24a9ab443abd0029f5d2a49ce200974490dcc98fd103c3957086615527e91",
+	"x86_64-apple-ios":           "bc34bd7c741857823ec70d62e8a12f99f0f085399c7b2127b43bb4224189f2ca",
+	"x86_64-linux-android":       "fee622f5451da4dc18745371753d89f2dbb8ad012fb5c2e41214c33d27722ff6",
+	"x86_64-pc-windows-msvc":     "6ef1900585925766d47c094021624011d340396d23ce4efc13a58d805cb1762c",
+	"x86_64-unknown-linux-gnu":   "a34dcff24a0da6ad71be8682d1ff57f34a612db92b19decd967e80bcd5e7b257",
+	"x86_64-unknown-linux-musl":  "f848cff526b4616421341e82ec78b55100830c48d9503ac27b540fcff5d5da82",
 }
 
 // Triple is this platform's Rust target triple.

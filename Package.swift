@@ -11,8 +11,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "CTeiGeodata",
-            url: "https://github.com/teispace/teigeodata/releases/download/v1.3.0/CTeiGeodata.xcframework.zip",
-            checksum: "46c7b28f4f3e540d31335a722687ab5c087160612cd23010879fd6a7475fc600"
+            url: "https://github.com/teispace/teigeodata/releases/download/v1.4.0/CTeiGeodata.xcframework.zip",
+            checksum: "a0c93a322fb3d210c4626d24d1f414647482a49db6f07937ac5f52aa619c8159"
         ),
         .target(
             name: "TeiGeodata",
