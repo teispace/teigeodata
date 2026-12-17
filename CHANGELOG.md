@@ -18,6 +18,11 @@ applied: a minor release could break the public API, and every break is listed u
 - Data: a former admin unit no longer merges into a current unit of another level by a shared
   name: Nepal's provinces no longer carry the old zones' names (D-417).
 
+### Changed
+
+- Data: a country pack's timezone outlines reach only its own ground plus 5 km, not the whole
+  of every neighbouring zone (D-418).
+
 ## [1.4.0] - 2026-12-17
 
 ### Added

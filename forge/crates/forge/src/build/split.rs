@@ -306,10 +306,10 @@ fn nearest(boxes: &[(usize, Bbox)], (x, y): (i32, i32)) -> Option<usize> {
 }
 
 /// (west, south, east, north) on the 1e-7° grid.
-type Bbox = (i32, i32, i32, i32);
+pub(super) type Bbox = (i32, i32, i32, i32);
 
 /// The box of `points`.
-fn bbox(points: impl Iterator<Item = (i32, i32)>) -> Option<Bbox> {
+pub(super) fn bbox(points: impl Iterator<Item = (i32, i32)>) -> Option<Bbox> {
     points.fold(None, |b, (x, y)| {
         Some(b.map_or((x, y, x, y), |(w, s, e, n): Bbox| {
             (w.min(x), s.min(y), e.max(x), n.max(y))
@@ -317,8 +317,8 @@ fn bbox(points: impl Iterator<Item = (i32, i32)>) -> Option<Bbox> {
     })
 }
 
-/// How far a part's zones reach past its box of own places: 0.05° (about 5 km), so no own
-/// place lies on a cut.
+/// How far a pack's or a part's zones reach past its box of own places: 0.05° (about 5 km), so
+/// no own place lies on a cut.
 const HALO: i32 = 500_000;
 
 /// The zones cut to `area` grown by [`HALO`] ([`clip_ring`]), with their zone places; a zone
@@ -326,7 +326,7 @@ const HALO: i32 = 500_000;
 /// a point inside the cut zone. Inside the grown box every point has the area it has in the
 /// country pack, so the part's own places keep theirs (proved by [`check`]); points beyond it
 /// have none in the part.
-fn zones_in(zones: &Zones, area: Bbox) -> Result<Zones, String> {
+pub(super) fn zones_in(zones: &Zones, area: Bbox) -> Result<Zones, String> {
     let (west, south, east, north) = area;
     let grown = (
         west.saturating_sub(HALO),

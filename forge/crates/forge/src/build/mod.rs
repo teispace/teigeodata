@@ -411,7 +411,21 @@ pub(crate) fn run(root: &Path, args: &[String]) -> Result<String, String> {
     let (reviewed, credits) = reviewed::run(root, &a.cc, a.build_name(), &mut places)?;
     let numbered_names = naming::numbered_names(&mut places, &units.numbered);
     let attribution = with_credits(&g.attribution, &credits)?;
-    let zones = zone_places(root, &lock, g.tz.as_deref(), coverage, &a)?;
+    // A pack's zones reach only its own ground (D-418): timezone-boundary-builder's whole
+    // neighbours (India, China, Bangladesh and two sea zones for Nepal) are cut to the box of
+    // the units and places grown by the split's halo, the one cut the parts already use. The
+    // read-back still proves every place's zone (`PLACE_TZ` = `tz_at`) and G-tz still runs.
+    let area = split::bbox(
+        places
+            .iter()
+            .map(|p| p.point)
+            .chain([(coverage.0, coverage.1), (coverage.2, coverage.3)]),
+    )
+    .unwrap_or(coverage);
+    let zones = split::zones_in(
+        &zone_places(root, &lock, g.tz.as_deref(), coverage, &a)?,
+        area,
+    )?;
     let rules = tz_rules::compile(root, &lock, g.tz.as_deref(), &zones)?;
     places.extend(zones.places.iter().cloned());
     let tidied = naming::tidy_text(&mut places);
