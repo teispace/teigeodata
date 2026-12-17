@@ -92,9 +92,11 @@ pub(super) fn admin_places(root: &Path, lock: &Lock, set: &str) -> Result<Units,
                 flags: 0,
                 class: 0,
                 point,
+                // The source's own language for the name (COD-AB's `lang`): Nepal's units
+                // are named in English there, so `name_in(…, "en")` finds them.
                 names: vec![PlaceName {
                     text: u.name.clone(),
-                    lang: None,
+                    lang: u.lang.clone(),
                     kind: Some(NameType::Official),
                     origin: crate::build::Origin::Official,
                 }],

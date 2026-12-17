@@ -191,7 +191,7 @@ fn push(
 }
 
 /// A BCP 47-like language subtag sequence: `ne`, `new`, `zh-Hans`, `sr-Latn`.
-fn is_lang(s: &str) -> bool {
+pub(crate) fn is_lang(s: &str) -> bool {
     let mut parts = s.split('-');
     let first = parts.next().unwrap_or("");
     (2..=3).contains(&first.len())

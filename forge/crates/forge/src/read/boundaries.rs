@@ -1,6 +1,7 @@
 //! Admin boundaries from a zipped `GeoJSON` set with one file per level, named
 //! `…admin<level>.geojson` (OCHA COD-AB). Properties `adm<level>_pcode` and `adm<level>_name`
-//! name each unit; `_em` variants (generalised for maps) are skipped. A geoBoundaries level
+//! name each unit, and `lang` gives the language of `adm<level>_name` (COD-AB's v02 schema);
+//! `_em` variants (generalised for maps) are skipped. A geoBoundaries level
 //! (one plain `GeoJSON` file) is read by [`read_geoboundaries`].
 
 use std::fs::File;
@@ -17,6 +18,9 @@ use crate::record::e7;
 pub(crate) struct Unit {
     pub(crate) pcode: String,
     pub(crate) name: String,
+    /// The language of `name` as the source states it (COD-AB's `lang`), if it is a language
+    /// tag; `None` leaves the name untagged.
+    pub(crate) lang: Option<String>,
     pub(crate) polygon: Polygon,
     /// The P-codes of its ancestors, level 0 first (`adm0_pcode` … `adm<level − 1>_pcode`).
     pub(crate) parents: Vec<String>,
@@ -146,6 +150,12 @@ fn units(c: &Collection, level: u8) -> Vec<Unit> {
             Unit {
                 pcode: prop(f, "pcode"),
                 name: prop(f, "name"),
+                lang: f
+                    .properties
+                    .get("lang")
+                    .and_then(serde_json::Value::as_str)
+                    .filter(|l| crate::read::osm::is_lang(l))
+                    .map(str::to_string),
                 polygon: Polygon { rings },
                 parents,
                 area_km2: f
@@ -218,6 +228,7 @@ pub(crate) fn read_geoboundaries(path: &Path) -> Result<(u8, Vec<Unit>), String>
         units.push(Unit {
             pcode,
             name: prop(f, "shapeName"),
+            lang: None,
             polygon: Polygon { rings: rings(f) },
             parents,
             area_km2: None,
@@ -249,6 +260,34 @@ mod tests {
 
     const SQUARE: &str =
         r#"{"type":"Polygon","coordinates":[[[85,27],[86,27],[86,28],[85,28],[85,27]]]}"#;
+
+    #[test]
+    fn a_cod_ab_name_takes_the_language_its_feature_states() {
+        use std::io::Write as _;
+        let dir = std::env::temp_dir().join(format!("forge-codab-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("set.zip");
+        let mut z = zip::ZipWriter::new(File::create(&path).unwrap());
+        z.start_file("x_admin1.geojson", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        let f = |code: &str, lang: &str| {
+            format!(
+                r#"{{"properties":{{"adm1_pcode":"{code}","adm1_name":"N{code}","adm0_pcode":"NP"{lang}}},"geometry":{SQUARE}}}"#
+            )
+        };
+        let body = format!(
+            r#"{{"type":"FeatureCollection","features":[{},{},{}]}}"#,
+            f("A", r#","lang":"en""#),
+            f("B", r#","lang":"Not a tag""#),
+            f("C", ""),
+        );
+        z.write_all(body.as_bytes()).unwrap();
+        z.finish().unwrap();
+        let units = read(&path, 1).unwrap();
+        let langs: Vec<_> = units.iter().map(|u| u.lang.as_deref()).collect();
+        assert_eq!(langs, [Some("en"), None, None]);
+        fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn a_geoboundaries_level_is_read() {

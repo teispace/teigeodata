@@ -10,6 +10,12 @@ applied: a minor release could break the public API, and every break is listed u
 
 ## [Unreleased]
 
+### Fixed
+
+- Data: an admin unit read from OCHA COD-AB carries its name in the language the source
+  states (English for Nepal), so `name_in(…, "en")` answers every Nepal unit, not 6.6 % of
+  them (D-416).
+
 ## [1.4.0] - 2026-12-17
 
 ### Added
