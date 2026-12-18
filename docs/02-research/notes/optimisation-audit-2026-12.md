@@ -108,6 +108,21 @@ and the data cleaner? This note records what was measured, what was fixed and wh
   - Lite's REGION is 368,538 B on the wire, over the admin-0 outline.
 - **Now:** cut with the split parts' `zones_in` to the units' and places' box grown by 5 km.
 
+### 3.5a Measured on the built pack (data build 50106913641, 2026-12-18)
+
+Nepal main, `tgd inspect`, data-2026.12.17 against the build with D-416 and D-418..421:
+
+| Section | Before | After | Change |
+|---|--:|--:|--:|
+| DEM | 64,181,356 | 47,013,796 | −17.2 MB (−26.7%) |
+| REGION (timezone-index) | 2,007,656 (6 zones) | 339,208 (3 zones) | −1.67 MB (−83%) |
+| NAMES | 1,391,092 | 1,539,296 | +148 kB (D-416's `en` tags) |
+| **Whole pack** | **104,058,564** | **85,361,516** | **−18.7 MB (−18.0%)** |
+
+Every golden, accuracy and coverage gate passed on both builds and the seed. D-422 takes a
+further 14.9 MB off a first install (the outline parts not read), so a default Nepal main
+install falls from 104 MB to about 70 MB.
+
 ### 3.6 Data checks with no fault
 
 - **Population order:** no current admin unit has more people than its current parent.

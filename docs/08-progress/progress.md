@@ -49,6 +49,12 @@ A short status. The numbers and evidence live in each phase file and the
   issues #2, #4–#8, #10 and #11 closed with their versions; data-2026.12.17 signed into both
   catalogs (main targets 3, lite targets 2; assets in `catalog-2026.12.17`), checked from a
   fresh store. Next: #9, #14 and #16 wait on the maintainer's choice of source.
+- **Audit of 2026-12** ([note](../02-research/notes/optimisation-audit-2026-12.md)): English
+  names tagged (D-416), zones kept off the provinces by their type words (D-421, replacing
+  D-417), split IDs kept with the boundary code (D-419), timezone outlines cut to the pack's
+  ground (D-418), DEM to ±2 m (D-420), a first install takes the base outline part (D-422).
+  Data build 50106913641 green on every gate; Nepal main 104.1 → 85.4 MB (−18%), about 70 MB
+  installed. Next: a data release with these, and its catalog signing by the maintainer.
 - **Then:** plan W1 (India) with the maintainer, research first (AGENTS.md
   §4): India's sources and licences (Q-002, Q-024), its admin ladder, scripts and the
   perspective cut (Q-023); then TG-15 step 6 and TG-14's India tier.
@@ -165,3 +171,4 @@ A short status. The numbers and evidence live in each phase file and the
 | 2026-12-17 | `names`/`name_in` (#4, D-408), wasm budgets (D-409), former units (#11, D-410), valid name text and G-text (#7, D-411), a record's level by its name (#10, D-412) | 1.4.0, a data release |
 | 2026-12-17 | The `app-seed` layer (#2, D-413): per-part build and `keep`, `forge world --min-population`, a CI `seed` job; advisories patched (serde_json, curve25519-dalek, calamine) | CI's first `app-seed` build, 1.4.0 |
 | 2026-12-17 | `lang` on HTTP and MCP (D-414), English country names (D-415), a layer's licence from its parts; data-2026.12.17 published and signed into the catalog; **v1.4.0 on every registry** (run 50055458456); eight consumer issues closed | #9, #14, #16; W1 (India) |
+| 2026-12-18 | Audit fixes D-416, D-418..422 (D-417 withdrawn after CI showed it moved Udayapur District's population); data build 50106913641 green; Nepal main 104.1 → 85.4 MB | A data release and its catalog signing |
