@@ -50,7 +50,7 @@ const VARIANTS: &[Variant] = &[
                       without search.",
         features: Some(
             "names,admin,elevation,timezone,timezone-index,boundaries,admin-index,dem,\
-             dem-coarse,tz-rules,postal,extra",
+             dem-coarse,dem-tiers,tz-rules,postal,extra",
         ),
         holds: "every query at a point or by ID",
         // 164 KiB: measured 162,781 B on 2026-12-17 (D-409).

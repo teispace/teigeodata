@@ -77,9 +77,12 @@ pub use query::MAX_COUNTRY_FETCH;
 pub use query::NameInfo;
 #[cfg(feature = "extra")]
 pub use query::Population;
-#[cfg(any(feature = "dem", feature = "dem-coarse"))]
+#[cfg(any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers"))]
 pub use query::{Datum, DemSource, Height};
-#[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+#[cfg(all(
+    feature = "elevation",
+    any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers")
+))]
 pub use query::{Elevation, PLACE_HEIGHT_RADIUS_M, PlaceHeight};
 pub use query::{Hit, LOCALITY_RADIUS_M, Near, Place, SETTLEMENT_RADIUS_M, Scratch};
 #[cfg(feature = "search")]

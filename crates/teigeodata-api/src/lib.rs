@@ -910,7 +910,10 @@ impl Engine {
     /// read is corrupt.
     pub fn elevation_or_place(&self, lat: f64, lon: f64) -> Result<Blob> {
         let at = point::<E7>(lat, lon)?;
-        #[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+        #[cfg(all(
+            feature = "elevation",
+            any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers")
+        ))]
         {
             use teigeodata_engine::Elevation;
             let engine = self.shared.load();
@@ -953,7 +956,10 @@ impl Engine {
             ])
             .map_err(|e| Error::new(ErrorCode::Internal, e.to_string()))
         }
-        #[cfg(not(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse"))))]
+        #[cfg(not(all(
+            feature = "elevation",
+            any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers")
+        )))]
         {
             let _ = at;
             Err(not_built(Component::Dem).into())
@@ -971,7 +977,7 @@ impl Engine {
     /// grid read is corrupt.
     pub fn elevation_at(&self, lat: f64, lon: f64) -> Result<Blob> {
         let at = point::<E7>(lat, lon)?;
-        #[cfg(any(feature = "dem", feature = "dem-coarse"))]
+        #[cfg(any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers"))]
         {
             let engine = self.shared.load();
             let height = BUFFERS.with_borrow_mut(|b| engine.elevation_at(at, &mut b.scratch))?;
@@ -993,7 +999,7 @@ impl Engine {
             ])
             .map_err(|e| Error::new(ErrorCode::Internal, e.to_string()))
         }
-        #[cfg(not(any(feature = "dem", feature = "dem-coarse")))]
+        #[cfg(not(any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers")))]
         {
             Err(not_built(Component::Dem).into())
         }

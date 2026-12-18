@@ -25,6 +25,7 @@ default = [
     "admin-index",
     "dem",
     "dem-coarse",
+    "dem-tiers",
     "tz-rules",
     "postal",
     "substring",
@@ -47,6 +48,9 @@ dem = []
 # reader and `Engine::elevation_at` as `dem`, a few hundred kilobytes of data instead of tens of
 # megabytes.
 dem-coarse = []
+# Terrain heights from one of a pack's terrain tiers (D-423), between the DEM and the coarse
+# grid: the same reader and `Engine::elevation_at`; a client installs one tier.
+dem-tiers = []
 # Zone rules (D-196): offsets at an instant, the offsets of a civil time, the tzdb release.
 tz-rules = []
 # Postal codes (D-090, D-200): a code to its places, autocomplete, a place's codes and a point's.
@@ -90,6 +94,7 @@ fuzz = [
     "admin-index",
     "dem",
     "dem-coarse",
+    "dem-tiers",
     "tz-rules",
     "postal",
     "substring",
@@ -162,7 +167,7 @@ required-features = ["boundaries"]
 
 [[test]]
 name = "dem"
-required-features = ["dem", "dem-coarse", "elevation"]
+required-features = ["dem", "dem-coarse", "dem-tiers", "elevation"]
 
 [[test]]
 name = "iso"

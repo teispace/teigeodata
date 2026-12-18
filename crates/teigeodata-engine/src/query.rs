@@ -23,7 +23,7 @@ use teigeodata_format::region::Region;
 #[cfg(feature = "search")]
 use teigeodata_names::KeyBuf;
 
-#[cfg(any(feature = "dem", feature = "dem-coarse"))]
+#[cfg(any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers"))]
 pub use teigeodata_format::dem::Source as DemSource;
 
 use crate::{Engine, Error, LayerId};
@@ -68,8 +68,12 @@ pub struct Population {
     pub source: Option<PopulationSource>,
 }
 
+/// The terrain kinds, finest first: [`Engine::elevation_at`] reads them in this order.
+#[cfg(any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers"))]
+const TERRAIN: [Kind; 3] = [Kind::DEM, Kind::DEM_TIERS, Kind::DEM_COARSE];
+
 /// A terrain height and where it came from, from [`Engine::elevation_at`] (D-195).
-#[cfg(any(feature = "dem", feature = "dem-coarse"))]
+#[cfg(any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers"))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Height {
     /// Metres above the datum.
@@ -86,7 +90,7 @@ pub struct Height {
 }
 
 /// A vertical datum.
-#[cfg(any(feature = "dem", feature = "dem-coarse"))]
+#[cfg(any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers"))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum Datum {
@@ -94,7 +98,7 @@ pub enum Datum {
     Egm2008,
 }
 
-#[cfg(any(feature = "dem", feature = "dem-coarse"))]
+#[cfg(any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers"))]
 impl Datum {
     /// Its name (`EGM2008`).
     #[must_use]
@@ -105,7 +109,7 @@ impl Datum {
     }
 }
 
-#[cfg(any(feature = "dem", feature = "dem-coarse"))]
+#[cfg(any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers"))]
 impl Height {
     fn of(meters: f64, grid: &teigeodata_format::dem::Grid, layer: LayerId) -> Self {
         Self {
@@ -124,16 +128,25 @@ impl Height {
 /// inside a settlement (D-238). Farther away a place's height says little of the point's: at a
 /// 7 % mean slope, 750 m is about 50 m of height, the P90 vertical bar; on flat ground the
 /// error is far smaller. Beyond it the answer is `None`, not a guess.
-#[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+#[cfg(all(
+    feature = "elevation",
+    any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers")
+))]
 pub const PLACE_HEIGHT_RADIUS_M: f64 = SETTLEMENT_RADIUS_M;
 
 /// The places, nearest first, [`Engine::elevation_or_place`] looks through for one with a
 /// stored height: a bound on the work of one query where many places nearby have none.
-#[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+#[cfg(all(
+    feature = "elevation",
+    any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers")
+))]
 const PLACE_HEIGHT_CANDIDATES: usize = 64;
 
 /// A height at a point and what gave it, from [`Engine::elevation_or_place`] (TG-38).
-#[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+#[cfg(all(
+    feature = "elevation",
+    any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers")
+))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum Elevation {
@@ -144,7 +157,10 @@ pub enum Elevation {
     Place(PlaceHeight),
 }
 
-#[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+#[cfg(all(
+    feature = "elevation",
+    any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers")
+))]
 impl Elevation {
     /// Metres above EGM2008, whichever gave it.
     #[must_use]
@@ -157,7 +173,10 @@ impl Elevation {
 }
 
 /// A place's stored height standing in for the terrain at a point no DEM covers (TG-38).
-#[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+#[cfg(all(
+    feature = "elevation",
+    any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers")
+))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct PlaceHeight {
@@ -266,12 +285,15 @@ pub(crate) struct PrefixCand {
 #[derive(Debug, Default)]
 pub struct Scratch {
     /// A decoded DEM tile, allocated on the first terrain query (19 KiB).
-    #[cfg(any(feature = "dem", feature = "dem-coarse"))]
+    #[cfg(any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers"))]
     dem: Option<Box<teigeodata_format::dem::DemScratch>>,
     neighbours: Vec<Neighbour>,
     near: Vec<NearCand>,
     /// The places near a point [`Engine::elevation_or_place`] looks through.
-    #[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+    #[cfg(all(
+        feature = "elevation",
+        any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers")
+    ))]
     heights: Vec<Near>,
     pub(crate) segs: Vec<Range<usize>>,
     pub(crate) heads: Vec<usize>,
@@ -555,7 +577,8 @@ impl Engine {
     /// The terrain height at `at` in metres above EGM2008, with where it came from (its DEM
     /// product, sample spacing and datum, D-195). The fine DEM answers first: the first layer
     /// covering the point whose DEM (`dem`) has samples around it (D-089, D-192); where none
-    /// has, the first covering layer whose coarse grid (`dem-coarse`, D-225) has, and
+    /// has, the first whose installed terrain tier (`dem-tiers`, D-423: the tier chosen, else
+    /// the finest) has; then the first whose coarse grid (`dem-coarse`, D-225) has, and
     /// [`Height::resolution_m`] says which spacing answered. Bilinear between the four samples
     /// around the point, each within half its grid's height step of its source (±1 m in
     /// shipped packs; a coarse sample is its cell's mean). `None` where no layer has terrain
@@ -566,11 +589,15 @@ impl Engine {
     /// [`Error::MissingComponent`] if no installed grid answers and a layer covering the point
     /// has a DEM or coarse grid that is not installed and no other grid installed (the first
     /// such); [`Error::Integrity`] if a grid read is corrupt.
-    #[cfg(any(feature = "dem", feature = "dem-coarse"))]
+    #[cfg(any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers"))]
     pub fn elevation_at(&self, at: Point<E7>, s: &mut Scratch) -> Result<Option<Height>, Error> {
         let mut missing = None;
         #[cfg(feature = "dem")]
         if let Some(h) = self.terrain(at, Kind::DEM, s, &mut missing)? {
+            return Ok(Some(h));
+        }
+        #[cfg(feature = "dem-tiers")]
+        if let Some(h) = self.terrain(at, Kind::DEM_TIERS, s, &mut missing)? {
             return Ok(Some(h));
         }
         #[cfg(feature = "dem-coarse")]
@@ -590,7 +617,10 @@ impl Engine {
     /// # Errors
     /// As [`Engine::elevation_at`], except that [`Error::MissingComponent`] stands only where no
     /// place's height answers instead; a layer whose heights are not installed is passed over.
-    #[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+    #[cfg(all(
+        feature = "elevation",
+        any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers")
+    ))]
     pub fn elevation_or_place(
         &self,
         at: Point<E7>,
@@ -613,7 +643,10 @@ impl Engine {
 
     /// The nearest place to `at` within [`PLACE_HEIGHT_RADIUS_M`] with a stored height, of the
     /// nearest [`PLACE_HEIGHT_CANDIDATES`], read into `near`.
-    #[cfg(all(feature = "elevation", any(feature = "dem", feature = "dem-coarse")))]
+    #[cfg(all(
+        feature = "elevation",
+        any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers")
+    ))]
     fn place_height(
         &self,
         at: Point<E7>,
@@ -646,7 +679,7 @@ impl Engine {
     /// The height from the first layer covering `at` whose grid of `kind` (DEM or
     /// `DEM_COARSE`) has samples around it; a layer whose grid is not installed is skipped,
     /// the first such noted in `missing`.
-    #[cfg(any(feature = "dem", feature = "dem-coarse"))]
+    #[cfg(any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers"))]
     fn terrain(
         &self,
         at: Point<E7>,
@@ -659,15 +692,18 @@ impl Engine {
                 continue;
             }
             let v = l.views();
-            let (dem, other) = match kind {
+            let dem = match kind {
                 #[cfg(feature = "dem")]
-                Kind::DEM => (v.dem.as_ref(), Kind::DEM_COARSE),
+                Kind::DEM => v.dem.as_ref(),
+                #[cfg(feature = "dem-tiers")]
+                Kind::DEM_TIERS => v.dem_tiers.as_ref(),
                 #[cfg(feature = "dem-coarse")]
-                Kind::DEM_COARSE => (v.dem_coarse.as_ref(), Kind::DEM),
-                _ => (None, kind),
+                Kind::DEM_COARSE => v.dem_coarse.as_ref(),
+                _ => None,
             };
             // The tile payload is checked tile by tile as it is read; the rest now (D-235).
-            let payload = dem.and_then(|d| d.payload_range(v.pack.section(kind)?.bytes()));
+            let read = v.part_read(kind);
+            let payload = dem.and_then(|d| d.payload_range(v.pack.part(kind, read)?.bytes()));
             let head = match &payload {
                 Some(p) => l.ensure_except(kind, p.clone()),
                 None => l.ensure(kind),
@@ -675,7 +711,10 @@ impl Engine {
             match head {
                 // Named only where the layer has no other grid installed to answer instead.
                 Err(e @ Error::MissingComponent { .. }) => {
-                    if !(v.installed(other) && v.pack.section(other).is_some()) {
+                    let other = TERRAIN.iter().any(|&o| {
+                        o != kind && v.installed(o) && v.pack.part(o, v.part_read(o)).is_some()
+                    });
+                    if !other {
                         missing.get_or_insert(e);
                     }
                     continue;

@@ -21,10 +21,11 @@ use teigeodata_engine::{
     Component, Components, Datum, DemSource, Elevation, Engine, Error, Layer, LayerOptions,
     PLACE_HEIGHT_RADIUS_M, Scratch, Verify,
 };
+use teigeodata_format::component::Parts;
 use teigeodata_format::dem::{
     self, DATUM_EGM2008, Dem, DemScratch, Family, Grid, GridInput, THRESHOLDS, TileOptions,
 };
-use teigeodata_format::{Encoding, Kind, Pack, Writer};
+use teigeodata_format::{Encoding, Kind, Pack, Part, Writer};
 
 /// Tile row and column of the global 64-sample tile grid near 28° N, 84° E.
 const ROW0: u32 = 3_496;
@@ -271,6 +272,94 @@ fn the_coarse_grid_answers_where_no_fine_dem_does() {
     }
     // Outside both grids: nothing, and no error.
     assert_eq!(ask(only, &both, 9, &mut s).unwrap(), None);
+}
+
+/// D-423: a pack's terrain tiers answer where its DEM is not installed, from the one tier
+/// chosen (the finest without a choice), each answer stating its spacing; the tier's height is
+/// the DEM's own post where the point is on one, bilinear between posts elsewhere.
+#[test]
+fn a_terrain_tier_answers_where_the_dem_is_not_installed() {
+    let whole = dem_body(&dem_pack("np", 4, 1_500, &[]));
+    let src = Dem::open(&teigeodata_format::Section::unpacked(
+        Kind::DEM,
+        whole.1,
+        &whole.0,
+    ))
+    .unwrap();
+    let tier = |factor: u32| {
+        let c = dem::Coarse {
+            factor,
+            step_mm: 2_000,
+            tile_log2: 6,
+            pick: true,
+        };
+        dem::coarsen(
+            &src,
+            c,
+            &Family::standard(),
+            &THRESHOLDS,
+            &TileOptions::default(),
+        )
+        .unwrap()
+        .unwrap()
+    };
+    let (two, three) = (tier(2), tier(3));
+    let bytes = Writer::new("np", "places", "2026.12.0")
+        .unwrap()
+        .pack_parts(
+            &[
+                (Kind::DEM, Part::BASE, Encoding::TABLE, whole.1, &whole.0),
+                (Kind::DEM_TIERS, Part::BASE, Encoding::TABLE, two.1, &two.0),
+                (
+                    Kind::DEM_TIERS,
+                    Part(30),
+                    Encoding::TABLE,
+                    three.1,
+                    &three.0,
+                ),
+            ],
+            None,
+        )
+        .unwrap();
+    let near = |r: f64, want: f64| (r - want).abs() < 0.05;
+    let ask = |installed: Option<Components>, parts: Parts, c: u32, s: &mut Scratch| {
+        let options = LayerOptions {
+            installed,
+            installed_parts: parts,
+            verify: Verify::Lazy,
+            ..LayerOptions::default()
+        };
+        let mut e = Engine::new();
+        e.add(Layer::from_bytes(bytes.clone(), options).unwrap());
+        e.elevation_at(at(c), s)
+    };
+    let mut s = Scratch::default();
+    let tiers = Some(Components::of(&[Component::DemTiers]));
+    let fine = direct(&bytes, at(2)).unwrap();
+    // The DEM installed: it answers first.
+    let h = ask(None, Parts::ALL, 2, &mut s).unwrap().unwrap();
+    assert!(near(h.resolution_m, 30.92), "{}", h.resolution_m);
+    // Only the tiers: the finest without a choice, 2″, within a few metres of the DEM.
+    let h = ask(tiers, Parts::ALL, 2, &mut s).unwrap().unwrap();
+    assert!(near(h.resolution_m, 2.0 * 30.92), "{}", h.resolution_m);
+    assert!((h.meters - fine).abs() < 20.0, "{} vs {fine}", h.meters);
+    // 3″ chosen: that tier.
+    let h = ask(tiers, Parts::ALL.terrain(Part(30)), 2, &mut s)
+        .unwrap()
+        .unwrap();
+    assert!(near(h.resolution_m, 3.0 * 30.92), "{}", h.resolution_m);
+    // Neither the DEM nor the tiers installed: the DEM is named.
+    let none = Some(Components::of(&[Component::Point]));
+    match ask(none, Parts::ALL, 2, &mut s) {
+        Err(Error::MissingComponent { component, .. }) => assert_eq!(component, Component::Dem),
+        other => panic!("{other:?}"),
+    }
+    // A tier chosen that the pack lacks, and no DEM installed: the DEM is named, so the app
+    // knows what to install.
+    match ask(tiers, Parts::ALL.terrain(Part(50)), 2, &mut s) {
+        Err(Error::MissingComponent { component, .. }) => assert_eq!(component, Component::Dem),
+        other => panic!("{other:?}"),
+    }
 }
 
 /// A DEM pack of `cols` tiles of noise, large enough (over 1 MiB) for `BLOCK_HASHES`.

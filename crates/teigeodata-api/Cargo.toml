@@ -36,6 +36,7 @@ components = [
     "admin-index",
     "dem",
     "dem-coarse",
+    "dem-tiers",
     "tz-rules",
     "postal",
     "substring",
@@ -51,6 +52,7 @@ boundaries = ["teigeodata-engine/boundaries"]
 admin-index = ["teigeodata-engine/admin-index"]
 dem = ["teigeodata-engine/dem"]
 dem-coarse = ["teigeodata-engine/dem-coarse"]
+dem-tiers = ["teigeodata-engine/dem-tiers"]
 tz-rules = ["teigeodata-engine/tz-rules"]
 postal = ["teigeodata-engine/postal"]
 substring = ["teigeodata-engine/substring"]

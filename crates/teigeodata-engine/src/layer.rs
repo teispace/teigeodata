@@ -12,7 +12,8 @@ use teigeodata_core::PlaceId;
     feature = "timezone-index",
     feature = "admin-index",
     feature = "dem",
-    feature = "dem-coarse"
+    feature = "dem-coarse",
+    feature = "dem-tiers"
 ))]
 use teigeodata_core::{E7, Point};
 #[cfg(feature = "admin-index")]
@@ -23,7 +24,7 @@ use teigeodata_format::blocks::{BLOCK, Blocks};
 use teigeodata_format::component::{Component, Components, Parts};
 #[cfg(feature = "extra")]
 use teigeodata_format::components::{Components as Optional, Populations};
-#[cfg(any(feature = "dem", feature = "dem-coarse"))]
+#[cfg(any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers"))]
 use teigeodata_format::dem::Dem;
 #[cfg(feature = "elevation")]
 use teigeodata_format::elevation::Elevations;
@@ -176,6 +177,8 @@ const NOT_BUILT: &[Component] = &[
     Component::Dem,
     #[cfg(not(feature = "dem-coarse"))]
     Component::DemCoarse,
+    #[cfg(not(feature = "dem-tiers"))]
+    Component::DemTiers,
     #[cfg(not(feature = "tz-rules"))]
     Component::TzRules,
     #[cfg(not(feature = "postal"))]
@@ -358,6 +361,10 @@ pub(crate) struct Views<'a> {
     /// The coarse terrain grid (D-225); absent in a pack without it, or not installed.
     #[cfg(feature = "dem-coarse")]
     pub(crate) dem_coarse: Option<Dem<'a>>,
+    /// The one terrain tier read (D-423, part [`Views::terrain`]); absent in a pack without
+    /// tiers, or not installed.
+    #[cfg(feature = "dem-tiers")]
+    pub(crate) dem_tiers: Option<Dem<'a>>,
     /// The rules of the pack's timezones (D-196); absent in a pack without them.
     #[cfg(feature = "tz-rules")]
     pub(crate) tz_rules: Option<TzRules<'a>>,
@@ -371,6 +378,8 @@ pub(crate) struct Views<'a> {
     pub(crate) missing: Components,
     /// The part the outline kinds are read from ([`outline_part`]).
     pub(crate) outline: Part,
+    /// The terrain tier read (D-423): the one chosen, else the base (the finest).
+    pub(crate) terrain: Part,
     /// The parts of the split kinds read, resolved on the pack.
     pub(crate) parts: Parts,
 }
@@ -504,6 +513,13 @@ impl<'a> Views<'a> {
         let dem = get(Kind::DEM).map(|s| Dem::open(&s)).transpose()?;
         #[cfg(feature = "dem-coarse")]
         let dem_coarse = get(Kind::DEM_COARSE).map(|s| Dem::open(&s)).transpose()?;
+        let terrain = reads.parts.terrain_part().unwrap_or(Part::BASE);
+        #[cfg(feature = "dem-tiers")]
+        let dem_tiers = pack
+            .part(Kind::DEM_TIERS, terrain)
+            .filter(|_| !missing.contains(Component::DemTiers))
+            .map(|s| Dem::open(&s))
+            .transpose()?;
         #[cfg(feature = "tz-rules")]
         let tz_rules = get(Kind::TZ_RULES).map(|s| TzRules::open(&s)).transpose()?;
         #[cfg(feature = "postal")]
@@ -551,6 +567,8 @@ impl<'a> Views<'a> {
             dem,
             #[cfg(feature = "dem-coarse")]
             dem_coarse,
+            #[cfg(feature = "dem-tiers")]
+            dem_tiers,
             #[cfg(feature = "tz-rules")]
             tz_rules,
             #[cfg(feature = "postal")]
@@ -558,6 +576,7 @@ impl<'a> Views<'a> {
             blocks,
             missing,
             outline,
+            terrain,
             parts,
         })
     }
@@ -568,6 +587,19 @@ impl<'a> Views<'a> {
         self.installed(s.kind())
             && self.parts.holds(s.kind(), s.part())
             && (!s.kind().is_outline() || s.part() == self.outline)
+            && (s.kind() != Kind::DEM_TIERS || s.part() == self.terrain)
+    }
+
+    /// The part of `kind` read: the outline part for an outline kind, the terrain tier for
+    /// `DEM_TIERS`, else the base. Of a kind read in one part, the section a query reads.
+    pub(crate) fn part_read(&self, kind: Kind) -> Part {
+        if kind.is_outline() {
+            self.outline
+        } else if kind == Kind::DEM_TIERS {
+            self.terrain
+        } else {
+            Part::BASE
+        }
     }
 
     /// Whether section `kind` is installed: its component is, or it is `BLOCK_HASHES` and an
@@ -1001,7 +1033,8 @@ impl Layer {
         feature = "timezone-index",
         feature = "admin-index",
         feature = "dem",
-        feature = "dem-coarse"
+        feature = "dem-coarse",
+        feature = "dem-tiers"
     ))]
     pub(crate) fn covers(&self, at: Point<E7>) -> bool {
         self.bbox.is_none_or(|b| {
@@ -1061,17 +1094,18 @@ impl Layer {
     ///
     /// # Errors
     /// As [`Layer::ensure`].
-    #[cfg(any(feature = "dem", feature = "dem-coarse"))]
+    #[cfg(any(feature = "dem", feature = "dem-coarse", feature = "dem-tiers"))]
     pub(crate) fn ensure_except(
         &self,
         kind: Kind,
         skip: core::ops::Range<usize>,
     ) -> Result<(), Error> {
         let v = self.views();
+        let part = v.part_read(kind);
         let Some(i) = v
             .blocks
             .iter()
-            .position(|(k, p, _)| *k == kind && p.is_base())
+            .position(|(k, p, _)| (*k, *p) == (kind, part))
         else {
             return self.ensure(kind);
         };
@@ -1097,7 +1131,8 @@ impl Layer {
         r
     }
 
-    /// The bytes `range` of section `kind`, each 16 KiB block they touch checked once (D-078):
+    /// The bytes `range` of section `kind` (the part of it the layer reads, [`Views::part_read`]),
+    /// each 16 KiB block they touch checked once (D-078):
     /// for readers that know which bytes they need. A section under 1 MiB is checked whole.
     ///
     /// # Errors
@@ -1112,12 +1147,13 @@ impl Layer {
         if !v.installed(kind) {
             return Err(self.missing(kind));
         }
-        let section = v.pack.section(kind).ok_or(Error::Range)?;
+        let part = v.part_read(kind);
+        let section = v.pack.part(kind, part).ok_or(Error::Range)?;
         let out = section.bytes().get(range.clone()).ok_or(Error::Range)?;
         match v
             .blocks
             .iter()
-            .position(|(k, p, _)| *k == kind && p.is_base())
+            .position(|(k, p, _)| (*k, *p) == (kind, part))
         {
             Some(i) if !range.is_empty() => {
                 self.verify_blocks(i, range.start / BLOCK..(range.end - 1) / BLOCK + 1)?;

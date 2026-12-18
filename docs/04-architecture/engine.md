@@ -95,7 +95,7 @@ asks its layer for each section before reading it (`ensure`). Per query:
 | `search` | `search` (with `names`); a context that matches rows also `admin`; matches from the middle of a word only from layers with `substring` installed (others add none) |
 | `tz_of(place)` | `timezone`, else `timezone-index`; names `timezone` when neither is installed |
 | `tz_at` | `timezone-index` |
-| `elevation_at` | `dem`, else `dem-coarse` (D-225); names `dem` (or `dem-coarse`) only when no installed grid answers and a covering layer has neither installed |
+| `elevation_at` | `dem`, else the installed `dem-tiers` tier (D-423: the one chosen, else the finest), else `dem-coarse` (D-225); names the missing grid only when no installed grid answers and a covering layer has none of them installed |
 | `elevation_or_place` | As `elevation_at`, then `elevation`; names the missing grid only when no place's height answers instead, and passes over layers whose heights are not installed (TG-38) |
 | `label_at` | As `admin_at` and `reverse_in_country`, then `names` (D-406) |
 | `distinguish` | As `ancestors`, then `names` (D-406) |
@@ -132,7 +132,7 @@ that needs it (a search context needs `admin`) returns `Error::MissingComponent`
 | `search` | `search`; its matches from the middle of a word `substring` |
 | `tz_of` | `timezone` or `timezone-index` |
 | `tz_at` | `timezone-index` |
-| `elevation_at` | `dem` or `dem-coarse` |
+| `elevation_at` | `dem`, `dem-tiers` or `dem-coarse` |
 | `elevation_or_place` | `elevation` and `dem` or `dem-coarse` |
 | `label_at` | `admin`, `admin-index` and `names` |
 | `distinguish` | `admin`, `admin-index` and `names` |
