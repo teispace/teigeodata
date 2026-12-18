@@ -149,6 +149,7 @@ not in the manifest.
 | 22 | TZ_RULES | the rules of the pack's timezones: transitions, local time types, abbreviations, parsed POSIX TZ footers, zone names linked to their areas | `tz-rules` | column table (D-196, [ADR-0039](../03-decisions/adr/ADR-0039-tz-rules.md)): 93 kB for the world's 444 outline zones, 2.5 kB for three; [below](#tz_rules) |
 | 23 | SUBSTRING | word-suffix keys of 3 or more code points → lists of rows by importance; a name from the middle of a word | `substring` | column table (D-199): SEARCH's layout with one map; 19.9 B per place on a GeoNames proxy of Nepal (2.59 MB, 2.5× its SEARCH), [below](#substring) |
 | 24 | DEM_COARSE | a coarse elevation grid for small installs: terrain anywhere at about 15″ | `dem-coarse` | DEM's column table and coder (D-225): block means of the pack's own DEM, [below](#dem) |
+| 25 | DEM_TIERS | terrain tiers between the DEM and the coarse grid, one read at a time | `dem-tiers` | DEM's column table and coder in parts (D-423): posts subsampled from the pack's own DEM, [below](#dem) |
 
 ### Section parts (ADR-0040)
 
@@ -182,6 +183,12 @@ arcs those levels use. A reader takes one part (the engine's `LayerOptions::outl
 the base part holds every level. `check` reads each outline part against its own ARCS and
 POLYGONS.
 
+**Terrain tiers** (D-423): `DEM_TIERS` is split by post spacing. Its base part is the
+pack's finest tier; each other tier is a part keyed `Part::terrain(spacing)`, the spacing in
+0.1″ (30 = 3″). Each is a whole grid in DEM's layout, and a reader takes one (`Parts::terrain`).
+DEM itself takes no parts: a reader refuses parts of a kind it knows that takes none, so the
+tiers have a kind of their own, which released readers skip.
+
 **Levels of detail** (D-250): at each published tolerance (20 m and 100 m) the outline kinds
 also have a part `Part::outline(k, lod)` = `(k + 1) | lod << 8` for every level *k*, the deepest
 included: levels 0 to *k* on the arcs kept at `lod`, snapped to that level's decimal grid, with
@@ -195,8 +202,8 @@ Each section belongs to one component (D-133, D-135), and a client chooses compo
 sections. `teigeodata_format::component` holds the table: each component's sections, and the
 components it needs (`search` needs `names`, `substring` needs `search`, `admin-index` needs
 `boundaries`, `timezone` and
-`timezone-index` need `tz-rules` as well as `point`, every other one but `dem`, `dem-coarse` and
-`tz-rules` needs `point`). BLOCK_HASHES belongs to none; a client fetches it with any section of
+`timezone-index` need `tz-rules` as well as `point`, every other one but `dem`, `dem-coarse`,
+`dem-tiers` and `tz-rules` needs `point`). BLOCK_HASHES belongs to none; a client fetches it with any section of
 1 MiB or more. A test checks this table's Component column against that module.
 
 ### Column tables (encoding 1)
@@ -783,6 +790,9 @@ item count is the number of tiles over all grids, absent ones included.
   to 4,096; thresholds non-decreasing; every present tile decodes whole, its rANS state back
   at the start value and every byte used. A tile whose models do not sum to 4,096 is refused
   when it starts, so decoding needs no other checks.
+- **DEM_TIERS** (kind 25, component `dem-tiers`, D-423) has this layout in parts, read by
+  the same `Dem::open`: each tier keeps every k-th post of the pack's DEM (k = 2 for 2″,
+  3 for 3″), exactly, in its own grid record; the engine reads it bilinearly as it reads DEM.
 - **DEM_COARSE** (kind 24, component `dem-coarse`, D-225) has this layout and is read by the
   same `Dem::open`: a coarse grid for small installs. `dem::coarsen` makes it from a DEM
   section: each coarse sample is the mean of the source samples of its cell (`factor × factor`

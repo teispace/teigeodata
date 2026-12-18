@@ -18,7 +18,7 @@
 #define TGP_BEARING_DEG_OUT_OF_RANGE_1 181.0
 #define TGP_BEARING_DEG_OUT_OF_RANGE_2 0.0
 #define TGP_BEARING_DEG_OUT_OF_RANGE_3 0.0
-#define TGP_COMPONENTS "point, elevation, admin, names, search, timezone, timezone-index, boundaries, admin-index, postal, dem, extra, tz-rules, substring, dem-coarse"
+#define TGP_COMPONENTS "point, elevation, admin, names, search, timezone, timezone-index, boundaries, admin-index, postal, dem, extra, tz-rules, substring, dem-coarse, dem-tiers"
 #define TGP_DISTANCE_M_ARGS_COUNT 4
 #define TGP_DISTANCE_M_ARGS_ITEMS 27.7172, 85.324, 28.2096, 83.9856
 #define TGP_DISTANCE_M_ARGS_0 27.7172

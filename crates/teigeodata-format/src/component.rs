@@ -20,12 +20,13 @@
 //! | `tz-rules` | `TZ_RULES` | | a zone's offset at an instant, a civil time's offsets |
 //! | `substring` | SUBSTRING | search | name search from the middle of a word |
 //! | `dem-coarse` | `DEM_COARSE` | | the height at any coordinate, from a coarse grid (D-225) |
+//! | `dem-tiers` | `DEM_TIERS` | | the height at any coordinate, from one tier between (D-423) |
 //!
 //! `BLOCK_HASHES` belongs to none: a client fetches it with any section of 1 MiB or more, whose
 //! blocks it verifies (D-078).
 //!
 //! Within a component, [`Parts`] chooses the parts of a split kind (ADR-0040): the languages of
-//! NAMES, SEARCH and SUBSTRING, and the one outline part read. The base part of the names
+//! NAMES, SEARCH and SUBSTRING, the one outline part read, and the one terrain tier. The base part of the names
 //! kinds is always taken.
 
 use crate::{Kind, Part};
@@ -65,11 +66,14 @@ pub enum Component {
     Substring = 13,
     /// A coarse elevation grid (D-225): terrain anywhere in a few hundred kilobytes.
     DemCoarse = 14,
+    /// Terrain tiers (D-423): the height anywhere from a grid between 1″ and 15″, one tier.
+    /// The last bit of the 16-bit set (Q-040).
+    DemTiers = 15,
 }
 
 impl Component {
     /// Every component, in order.
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 16] = [
         Self::Point,
         Self::Elevation,
         Self::Admin,
@@ -85,6 +89,7 @@ impl Component {
         Self::TzRules,
         Self::Substring,
         Self::DemCoarse,
+        Self::DemTiers,
     ];
 
     /// Its name, as users, recipes and bindings spell it.
@@ -106,6 +111,7 @@ impl Component {
             Self::TzRules => "tz-rules",
             Self::Substring => "substring",
             Self::DemCoarse => "dem-coarse",
+            Self::DemTiers => "dem-tiers",
         }
     }
 
@@ -144,6 +150,7 @@ impl Component {
             Self::TzRules => &[Kind::TZ_RULES],
             Self::Substring => &[Kind::SUBSTRING],
             Self::DemCoarse => &[Kind::DEM_COARSE],
+            Self::DemTiers => &[Kind::DEM_TIERS],
         }
     }
 
@@ -151,7 +158,7 @@ impl Component {
     #[must_use]
     pub const fn needs(self) -> &'static [Self] {
         match self {
-            Self::Point | Self::Dem | Self::DemCoarse | Self::TzRules => &[],
+            Self::Point | Self::Dem | Self::DemCoarse | Self::DemTiers | Self::TzRules => &[],
             Self::Search => &[Self::Names],
             // Its matches are ranked with search's, from SEARCH's importance (D-199).
             Self::Substring => &[Self::Search],
@@ -273,12 +280,16 @@ pub const MAX_LANGUAGES: usize = 8;
 /// - **Outlines** (ARCS, `ARCS_OVERVIEW`, POLYGONS, `POLY_INDEX`, `ADMIN_REGION`): every part,
 ///   or one, whole for its levels ([`Part::outline`], or the base for every level at full
 ///   resolution).
+/// - **Terrain tiers** (`DEM_TIERS`, D-423): every tier, or one ([`Part::terrain`], or the
+///   base for the pack's finest tier).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Parts {
     /// The language parts taken besides the base, `None` for every one.
     languages: Option<([Part; MAX_LANGUAGES], u8)>,
     /// The one outline part taken, `None` for every one.
     outline: Option<Part>,
+    /// The one terrain tier taken (D-423), `None` for every one.
+    terrain: Option<Part>,
 }
 
 impl Parts {
@@ -286,6 +297,7 @@ impl Parts {
     pub const ALL: Self = Self {
         languages: None,
         outline: None,
+        terrain: None,
     };
 
     /// Only the base names part and the parts of `languages` (each [`Part::language`] or
@@ -312,6 +324,22 @@ impl Parts {
             outline: Some(part),
             ..self
         }
+    }
+
+    /// Only terrain tier `part` (D-423): [`Part::BASE`] for the pack's finest tier, else a
+    /// [`Part::terrain`].
+    #[must_use]
+    pub const fn terrain(self, part: Part) -> Self {
+        Self {
+            terrain: Some(part),
+            ..self
+        }
+    }
+
+    /// The one terrain tier taken, if one is chosen.
+    #[must_use]
+    pub const fn terrain_part(self) -> Option<Part> {
+        self.terrain
     }
 
     /// The one outline part taken, if one is chosen.
@@ -352,6 +380,9 @@ impl Parts {
     pub fn holds(&self, kind: Kind, part: Part) -> bool {
         if kind.is_outline() {
             return self.outline.is_none_or(|o| o == part);
+        }
+        if kind == Kind::DEM_TIERS {
+            return self.terrain.is_none_or(|t| t == part);
         }
         if part.is_base() || !matches!(kind, Kind::NAMES | Kind::SEARCH | Kind::SUBSTRING) {
             return true;
@@ -506,6 +537,23 @@ mod tests {
         let names = Components::of(&[Component::Names]);
         assert_eq!(s.without(names).union(names), s);
         assert!(!s.without(names).contains(Component::Names));
+    }
+
+    /// One terrain tier, or every one, and the choice touches no other kind (D-423).
+    #[test]
+    fn a_selection_takes_one_terrain_tier() {
+        let two = Part::BASE;
+        let three = Part::terrain(30).unwrap();
+        assert!(Parts::ALL.holds(Kind::DEM_TIERS, two));
+        assert!(Parts::ALL.holds(Kind::DEM_TIERS, three));
+        let p = Parts::ALL.terrain(three);
+        assert_eq!(p.terrain_part(), Some(three));
+        assert!(p.holds(Kind::DEM_TIERS, three));
+        assert!(!p.holds(Kind::DEM_TIERS, two));
+        assert!(p.holds(Kind::DEM, Part::BASE));
+        assert!(p.holds(Kind::ARCS, Part::outline(1, 0).unwrap()));
+        assert_eq!(Component::of(Kind::DEM_TIERS), Some(Component::DemTiers));
+        assert_eq!(Component::from_name("dem-tiers"), Some(Component::DemTiers));
     }
 
     /// pack-format.md names each kind's component in its Sections table.

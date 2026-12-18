@@ -149,14 +149,20 @@ impl Kind {
     pub const SUBSTRING: Self = Self(23);
     /// A coarse elevation grid for small installs (D-225): DEM's layout, about 15″.
     pub const DEM_COARSE: Self = Self(24);
+    /// Terrain tiers (D-423): DEM's layout at coarser post spacings, in parts, one read at a
+    /// time. The base part is the finest tier a pack has; each other part is keyed by its
+    /// spacing ([`Part::terrain`]).
+    pub const DEM_TIERS: Self = Self(25);
 
     /// Whether the kind may be split into parts (ADR-0040): names, search and substring keys
     /// by language, outlines by admin level group and level of detail. A known kind that takes
     /// none has only its base part; a kind this reader does not know may have parts.
     #[must_use]
     pub fn takes_parts(self) -> bool {
-        matches!(self, Self::NAMES | Self::SEARCH | Self::SUBSTRING)
-            || self.is_outline()
+        matches!(
+            self,
+            Self::NAMES | Self::SEARCH | Self::SUBSTRING | Self::DEM_TIERS
+        ) || self.is_outline()
             || self.name().is_none()
     }
 
@@ -207,6 +213,7 @@ pub(crate) const KINDS: &[(Kind, &str)] = &[
     (Kind::TZ_RULES, "TZ_RULES"),
     (Kind::SUBSTRING, "SUBSTRING"),
     (Kind::DEM_COARSE, "DEM_COARSE"),
+    (Kind::DEM_TIERS, "DEM_TIERS"),
 ];
 
 impl fmt::Display for Kind {
@@ -276,6 +283,29 @@ impl Part {
         Some((low - 1, lod))
     }
 
+    /// The terrain tier with posts every `spacing` tenths of an arc second (D-423: 30 = 3″),
+    /// a part of `DEM_TIERS`; `None` for 0. The base part of `DEM_TIERS` is the pack's finest
+    /// tier, whose spacing its grid states.
+    #[must_use]
+    pub const fn terrain(spacing: u16) -> Option<Self> {
+        if spacing == 0 {
+            return None;
+        }
+        Some(Self(spacing as u32))
+    }
+
+    /// The post spacing of a terrain part, tenths of an arc second; `None` for the base part
+    /// and any key [`Part::terrain`] does not make.
+    #[must_use]
+    pub const fn terrain_spacing(self) -> Option<u16> {
+        match self.0 {
+            0 => None,
+            k if k > 0xffff => None,
+            #[allow(clippy::cast_possible_truncation, reason = "at most 0xffff here")]
+            k => Some(k as u16),
+        }
+    }
+
     /// Whether this is the base part.
     #[must_use]
     pub const fn is_base(self) -> bool {
@@ -306,6 +336,10 @@ impl fmt::Display for SectionLabel {
         let Self(kind, part) = *self;
         match part.outline_levels().filter(|_| kind.is_outline()) {
             _ if part.is_base() => write!(f, "{kind}"),
+            _ if kind == Kind::DEM_TIERS => match part.terrain_spacing() {
+                Some(s) => write!(f, "{kind} at {}.{}″", s / 10, s % 10),
+                None => write!(f, "{kind} `{part}`"),
+            },
             Some((deepest, 0)) => write!(f, "{kind} to level {deepest}"),
             Some((deepest, lod)) => write!(f, "{kind} to level {deepest} at lod {lod}"),
             None => write!(f, "{kind} `{part}`"),
@@ -368,6 +402,27 @@ mod tests {
         assert_eq!(Part::REST.outline_levels(), None);
         assert_eq!(Part::language("ne").unwrap().outline_levels(), None);
         assert_eq!(Part(0x0701).outline_levels(), None);
+    }
+
+    /// A terrain key is its spacing in 0.1″ (D-423), never the base, and labels as seconds.
+    #[test]
+    fn a_terrain_part_is_keyed_by_its_spacing() {
+        assert_eq!(Part::terrain(0), None);
+        let three = Part::terrain(30).unwrap();
+        assert_eq!(three, Part(30));
+        assert_eq!(three.terrain_spacing(), Some(30));
+        assert_eq!(Part::BASE.terrain_spacing(), None);
+        assert_eq!(Part(0x1_0000).terrain_spacing(), None);
+        assert_eq!(
+            std::format!("{}", super::SectionLabel(Kind::DEM_TIERS, three)),
+            "DEM_TIERS at 3.0″"
+        );
+        assert_eq!(
+            std::format!("{}", super::SectionLabel(Kind::DEM_TIERS, Part::BASE)),
+            "DEM_TIERS"
+        );
+        assert!(Kind::DEM_TIERS.takes_parts());
+        assert!(!Kind::DEM.takes_parts());
     }
 
     #[test]

@@ -618,11 +618,10 @@ impl<'a> Dem<'a> {
     /// [`Error::Payload`] if it is not a DEM column table, a column is missing, unknown,
     /// malformed or of the wrong length, or a grid, model or threshold is invalid.
     pub fn open(section: &Section<'a>) -> Result<Self, Error> {
-        // DEM_COARSE (D-225) has DEM's layout: one reader for both.
-        let kind = if section.kind() == Kind::DEM_COARSE {
-            Kind::DEM_COARSE
-        } else {
-            Kind::DEM
+        // DEM_COARSE (D-225) and DEM_TIERS (D-423) have DEM's layout: one reader for all.
+        let kind = match section.kind() {
+            k @ (Kind::DEM_COARSE | Kind::DEM_TIERS) => k,
+            _ => Kind::DEM,
         };
         let table: Table<'a> = columns::open(section, kind)?;
         let tiles = usize::try_from(section.item_count())

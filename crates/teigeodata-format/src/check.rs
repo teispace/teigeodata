@@ -122,7 +122,7 @@ pub fn sections_where(
                     let r = rows.ok_or(needs(kind, "no PLACES to count rows"))?;
                     Postal::open(&s, r)?.check()?;
                 }
-                Kind::DEM | Kind::DEM_COARSE => Dem::open(&s)?.check()?,
+                Kind::DEM | Kind::DEM_COARSE | Kind::DEM_TIERS => Dem::open(&s)?.check()?,
                 Kind::TZ_RULES => TzRules::open(&s)?.check()?,
                 Kind::COMPONENTS => Components::open(&s)?.check()?,
                 Kind::BLOBS => {

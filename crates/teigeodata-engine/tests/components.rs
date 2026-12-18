@@ -293,6 +293,7 @@ fn each_component_set_answers_as_the_whole_pack_or_names_what_is_missing() {
             Component::TzRules,
             Component::Substring,
             Component::DemCoarse,
+            Component::DemTiers,
         ]))
     );
     // The probes are not trivially empty.
