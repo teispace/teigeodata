@@ -28,10 +28,11 @@ in [timezone-and-elevation §5.B.5](timezone-and-elevation.md) and never run unt
 - Either keeps a height well inside the maintainer's P90 ≤ 50 m bar. Added to the 1″ grid's
   LE90 of 18.8 m in quadrature, that gives about 19.7 m at 2″ and 21 m at 3″ (an estimate,
   not a field measurement).
-- **Decided (D-423):** terrain tiers are **parts of DEM** (ADR-0040), keyed by post spacing,
-  whole copies, one read at a time. The base stays the 1″ grid and stays the default (accuracy
-  first). A build lists its tiers in `build.yaml` as data; Nepal starts with 2″ and 3″. The
-  15″ `dem-coarse` stays its own component for phones.
+- **Decided (D-423):** terrain tiers are a **new kind, `DEM_TIERS`, in parts** (base = the
+  finest tier listed, others keyed by post spacing), in a new component `dem-tiers`. Parts of
+  DEM itself would make every released reader refuse the pack (§3.4). The base DEM stays the
+  1″ grid and the default (accuracy first). A build lists its tiers in `build.yaml` as data;
+  Nepal starts with 2″ and 3″. The 15″ `dem-coarse` stays as it is.
 - **Still to test:** bicubic reading on the engine's hot path. It beat bilinear by more than
   10% on every slope class, the gate's own rule for switching, but costs 16 posts a read
   against 4.
@@ -70,6 +71,16 @@ in [timezone-and-elevation §5.B.5](timezone-and-elevation.md) and never run unt
 The 2″ grid was coded in tiles of 32, so its tiles cover the same ground as the 1″ grid's
 tiles of 64. At the same tile side, 1″ costs 7% more at 32 than at 64, so a 2″ grid in larger
 tiles would come out somewhat below 18.66 MB.
+
+### 3.4 Released readers and a split kind
+
+A released reader (1.4.0) checks each section table entry: a part other than the base of a
+kind it knows that takes none is refused ("a part of a kind that takes none"), and the whole
+pack with it. A kind it does not know may have parts (`Kind::takes_parts`), and its transport
+fetches only sections of a known component (`transport::layout`, "a kind of no component …
+is not"). Test `an_unknown_kind_may_come_in_parts` (format, `tests/open.rs`) writes a pack with
+an unknown kind in three parts, opens it with today's reader, and shows that DEM parts are
+refused. So the tiers take a kind of their own.
 
 ### 3.3 The Swiss Ephemeris, and what carries over
 
@@ -110,7 +121,7 @@ with a budget).
 ## 6. Impact on the plan
 
 D-423 and an ADR-0040 amendment. Steps, each verified and committed: (1) the format's
-`Part::terrain` key and label; (2) the forge writes the tiers listed in `build.yaml`; (3) the
+`DEM_TIERS` kind, `dem-tiers` component, `Part::terrain` key and label; (2) the forge writes the tiers listed in `build.yaml`; (3) the
 engine reads the one installed DEM part; (4) the catalog, `policy::selection` (base by
 default, D-422) and `tgd install --terrain <arcsec>`; (5) G-INTERP as a CI gate with a budget
 per tier.

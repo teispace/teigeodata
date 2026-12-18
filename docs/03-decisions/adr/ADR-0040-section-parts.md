@@ -45,12 +45,11 @@ and byte ranges inside one section.
   16 KiB, one hash block; measured with step 2, D-248: every part held costs its own lookups, and
   16 KiB gave Nepal 8 parts and twice the search time.)
 - Levels of detail are stored as full copies, one part per level, not as refinements.
-- **Terrain tiers are DEM parts** (amended 2026-12-18, D-423): a DEM part's key is its grid's
-  post spacing in 0.1″ (20 = 2″), each a whole copy subsampled from the base, which keeps
-  the finest grid. A reader takes one DEM part.
-
-## Consequences
-
+- **Terrain tiers are parts of their own kind** (amended 2026-12-18, D-423): `DEM_TIERS`, whose
+  base part is the finest tier a pack has and whose other parts are keyed by post spacing in
+  0.1″ (30 = 3″). Not parts of DEM: a reader refuses parts of a kind it knows that takes none,
+  so DEM parts would make released readers refuse the pack, while a new kind's parts are
+  skipped. A reader takes one tier.
 - A pack without parts is byte for byte what it was: the shipped baseline and every embedded
   layer rebuilt identically after the change (2026-11-12).
 - A reader built before this ADR refuses a pack with parts (a non-zero reserved byte), never

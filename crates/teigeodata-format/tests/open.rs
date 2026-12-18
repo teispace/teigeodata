@@ -9,8 +9,8 @@
 
 use ed25519_dalek::SigningKey;
 use teigeodata_format::{
-    Encoding, Error, FORMAT_MAJOR, FORMAT_MINOR, Kind, Layout, Pack, PackHead, Tag, Writer, key_id,
-    signer,
+    Encoding, Error, FORMAT_MAJOR, FORMAT_MINOR, Kind, Layout, Pack, PackHead, Part, Tag, Writer,
+    key_id, signer,
 };
 
 const PLACES: &[u8] = b"place rows";
@@ -234,6 +234,35 @@ fn unknown_kinds_are_kept() {
     );
     assert_eq!(Kind(4000).to_string(), "kind 4000");
     assert_eq!(Kind::REDIRECTS.to_string(), "REDIRECTS");
+}
+
+/// A kind this reader does not know may come in parts, and the pack still opens: so a data
+/// release can add a split kind (terrain tiers, D-423) that readers already released skip,
+/// where parts of a kind they know (DEM) would make them refuse the whole pack.
+#[test]
+fn an_unknown_kind_may_come_in_parts() {
+    let mut w = Writer::new("np", "places", "2026.12.0").unwrap_or_else(|e| panic!("{e}"));
+    let added = w
+        .section_bytes(Kind(4001), Encoding(77), 1, b"base")
+        .and_then(|w| w.part_bytes(Kind(4001), Part(20), Encoding(77), 1, b"tier 2"))
+        .and_then(|w| w.part_bytes(Kind(4001), Part(30), Encoding(77), 1, b"tier 3"));
+    assert!(added.is_ok());
+    let bytes = w
+        .layout(false)
+        .and_then(|l| l.assemble(&[b"base", b"tier 2", b"tier 3"]))
+        .unwrap_or_else(|e| panic!("{e}"));
+    let p = Pack::open_verified(&bytes).unwrap_or_else(|e| panic!("{e}"));
+    let parts: Vec<u32> = p.sections().map(|s| s.part().0).collect();
+    assert_eq!(parts, [0, 20, 30]);
+    // A kind it knows that takes no parts is refused at writing, as a reader refuses it.
+    let mut w = Writer::new("np", "places", "2026.12.0").unwrap_or_else(|e| panic!("{e}"));
+    let dem = w
+        .section_bytes(Kind::DEM, Encoding::RAW, 1, b"base")
+        .and_then(|w| w.part_bytes(Kind::DEM, Part(20), Encoding::RAW, 1, b"tier"));
+    assert_eq!(
+        dem.err(),
+        Some(Error::Write("a part of a kind that takes none"))
+    );
 }
 
 /// The head alone (D-166): any prefix holding it, with the file's length, gives the pack's own
