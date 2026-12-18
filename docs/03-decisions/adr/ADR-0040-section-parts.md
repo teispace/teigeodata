@@ -45,6 +45,9 @@ and byte ranges inside one section.
   16 KiB, one hash block; measured with step 2, D-248: every part held costs its own lookups, and
   16 KiB gave Nepal 8 parts and twice the search time.)
 - Levels of detail are stored as full copies, one part per level, not as refinements.
+- **Terrain tiers are DEM parts** (amended 2026-12-18, D-423): a DEM part's key is its grid's
+  post spacing in 0.1″ (20 = 2″), each a whole copy subsampled from the base, which keeps
+  the finest grid. A reader takes one DEM part.
 
 ## Consequences
 

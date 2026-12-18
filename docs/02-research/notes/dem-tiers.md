@@ -1,6 +1,6 @@
 ---
 title: "Terrain tiers: a middle grid between 1″ and 15″"
-status: research
+status: accepted
 updated: 2026-12-18
 owner: maintainer's agents
 revisit: 2027-06-18
@@ -22,17 +22,19 @@ in [timezone-and-elevation §5.B.5](timezone-and-elevation.md) and never run unt
 - **Measured on Nepal's built grid:** a 2″ (about 60 m) grid codes to **18.66 MB, 39.8% of the
   1″ grid**, at 2.96 bits a sample against 1.86. Bilinear reading from it adds **P90 6.0 m,
   RMSE 3.65 m** to the 1″ heights; bicubic adds P90 4.75 m, RMSE 2.97 m.
-- At 3″ (about 90 m), the error added is P90 9.3 m bilinear and 7.75 m bicubic. Its size has
-  not been measured; from the 2″ result it should be about 9–10 MB (**unverified**).
+- At 3″ (about 90 m), the error added is P90 9.3 m bilinear and 7.75 m bicubic, and the grid
+  codes to about **11.1 MB, 23.6%** (3.96 bits a sample in tiles of 16, scaled to the grid; an
+  upper bound, since tiles of 16 cost more than larger ones).
 - Either keeps a height well inside the maintainer's P90 ≤ 50 m bar. Added to the 1″ grid's
   LE90 of 18.8 m in quadrature, that gives about 19.7 m at 2″ and 21 m at 3″ (an estimate,
   not a field measurement).
-- **Recommendation:** offer the 2″ grid as an optional tier. Keep 1″ as the default for
-  accuracy, which is the maintainer's first priority, and keep 15″ for phones.
-  - Before building: decide between a part of `dem` (ADR-0040) and a section of its own
-    (like `DEM_COARSE`); measure 3″ the same way; and test bicubic reading on the engine's
-    hot path, since it beat bilinear by more than 10% on every slope class (the gate's own
-    rule for switching).
+- **Decided (D-423):** terrain tiers are **parts of DEM** (ADR-0040), keyed by post spacing,
+  whole copies, one read at a time. The base stays the 1″ grid and stays the default (accuracy
+  first). A build lists its tiers in `build.yaml` as data; Nepal starts with 2″ and 3″. The
+  15″ `dem-coarse` stays its own component for phones.
+- **Still to test:** bicubic reading on the engine's hot path. It beat bilinear by more than
+  10% on every slope class, the gate's own rule for switching, but costs 16 posts a read
+  against 4.
 - Polynomial fitting in the Swiss Ephemeris style does not carry over (§3.3); tiers do.
 
 ## 3. Findings
@@ -63,6 +65,7 @@ in [timezone-and-elevation §5.B.5](timezone-and-elevation.md) and never run unt
 | 1″ | 64 | 46,878,995 | 1.862 |
 | 1″ | 32 | 50,230,747 | 1.995 |
 | 2″ | 32 | 18,659,469 | 2.964 |
+| 3″ | 16 | about 11,075,810 (scaled from the top-left 48 × 48 of each tile) | 3.959 |
 
 The 2″ grid was coded in tiles of 32, so its tiles cover the same ground as the 1″ grid's
 tiles of 64. At the same tile side, 1″ costs 7% more at 32 than at 64, so a 2″ grid in larger
@@ -94,7 +97,7 @@ tiles would come out somewhat below 18.66 MB.
 |---|---|---|---|---|---|
 | 1″ only (today) | Best accuracy | 47 MB or the 15″ grid, nothing between | Copernicus DEM | shipped | keep as the default |
 | 2″ tier as well | 18.7 MB; +6 m P90 bilinear | One more tier to build and gate | same | measured here | **recommended** |
-| 3″ tier as well | about 9–10 MB (**unverified**); +9.3 m P90 | Size not measured | same | measured error only | measure next |
+| 3″ tier as well | about 11.1 MB; +9.3 m P90 | One more part per release | same | measured here | **recommended** |
 | 2″ in place of 1″ | Smallest default | Lowers the first accuracy priority for every consumer | same | — | rejected |
 
 ## 5. What we build ourselves, and why
@@ -106,8 +109,11 @@ with a budget).
 
 ## 6. Impact on the plan
 
-A step after this note: the tier's design decision (part or section), the 3″ measurement,
-then the build, the reader's choice of tier, `tgd install` and the gate.
+D-423 and an ADR-0040 amendment. Steps, each verified and committed: (1) the format's
+`Part::terrain` key and label; (2) the forge writes the tiers listed in `build.yaml`; (3) the
+engine reads the one installed DEM part; (4) the catalog, `policy::selection` (base by
+default, D-422) and `tgd install --terrain <arcsec>`; (5) G-INTERP as a CI gate with a budget
+per tier.
 
 ## 7. Risks and open items
 
