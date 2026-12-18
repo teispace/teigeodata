@@ -72,8 +72,8 @@ pub enum Component {
 }
 
 impl Component {
-    /// Every component, in order.
-    pub const ALL: [Self; 16] = [
+    /// Every component, in order, including those added after 1.0 (`dem-tiers`, D-423).
+    pub const EVERY: &'static [Self] = &[
         Self::Point,
         Self::Elevation,
         Self::Admin,
@@ -90,6 +90,30 @@ impl Component {
         Self::Substring,
         Self::DemCoarse,
         Self::DemTiers,
+    ];
+
+    /// The components of 1.0 to 1.4, in order: kept as it was, since its length is part of its
+    /// type. [`Component::EVERY`] has every component.
+    #[deprecated(
+        since = "1.5.0",
+        note = "use `Component::EVERY`, which has every component"
+    )]
+    pub const ALL: [Self; 15] = [
+        Self::Point,
+        Self::Elevation,
+        Self::Admin,
+        Self::Names,
+        Self::Search,
+        Self::Timezone,
+        Self::TimezoneIndex,
+        Self::Boundaries,
+        Self::AdminIndex,
+        Self::Postal,
+        Self::Dem,
+        Self::Extra,
+        Self::TzRules,
+        Self::Substring,
+        Self::DemCoarse,
     ];
 
     /// Its name, as users, recipes and bindings spell it.
@@ -118,7 +142,7 @@ impl Component {
     /// The component named `name`.
     #[must_use]
     pub fn from_name(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|c| c.name() == name)
+        Self::EVERY.iter().copied().find(|c| c.name() == name)
     }
 
     /// The section kinds that belong to it.
@@ -177,7 +201,10 @@ impl Component {
     /// The component section `kind` belongs to; `None` for `BLOCK_HASHES` and unknown kinds.
     #[must_use]
     pub fn of(kind: Kind) -> Option<Self> {
-        Self::ALL.into_iter().find(|c| c.kinds().contains(&kind))
+        Self::EVERY
+            .iter()
+            .copied()
+            .find(|c| c.kinds().contains(&kind))
     }
 
     const fn bit(self) -> u16 {
@@ -196,7 +223,7 @@ impl Components {
     /// Every component.
     #[must_use]
     pub fn all() -> Self {
-        Self::of(&Component::ALL)
+        Self::of(Component::EVERY)
     }
 
     /// The set of `list`, without what they need (see [`Self::closed`]).
@@ -240,8 +267,9 @@ impl Components {
     pub fn closed(self) -> Self {
         let mut m = self.0;
         loop {
-            let next = Component::ALL
-                .into_iter()
+            let next = Component::EVERY
+                .iter()
+                .copied()
                 .filter(|c| m & c.bit() != 0)
                 .flat_map(|c| c.needs().iter())
                 .fold(m, |m, d| m | d.bit());
@@ -254,8 +282,9 @@ impl Components {
 
     /// Its components, in order.
     pub fn iter(self) -> impl Iterator<Item = Component> {
-        Component::ALL
-            .into_iter()
+        Component::EVERY
+            .iter()
+            .copied()
             .filter(move |&c| self.contains(c))
     }
 
@@ -474,8 +503,9 @@ mod tests {
     #[test]
     fn every_kind_but_block_hashes_has_one_component() {
         for &(k, name) in KINDS {
-            let owners: alloc::vec::Vec<Component> = Component::ALL
-                .into_iter()
+            let owners: alloc::vec::Vec<Component> = Component::EVERY
+                .iter()
+                .copied()
                 .filter(|c| c.kinds().contains(&k))
                 .collect();
             if k == Kind::BLOCK_HASHES {
@@ -490,7 +520,7 @@ mod tests {
 
     #[test]
     fn names_round_trip_and_needs_close_without_cycles() {
-        for (i, c) in Component::ALL.into_iter().enumerate() {
+        for (i, &c) in Component::EVERY.iter().enumerate() {
             assert_eq!(c as usize, i);
             assert_eq!(Component::from_name(c.name()), Some(c));
             // No component needs itself through the others, so the graph has no cycle.

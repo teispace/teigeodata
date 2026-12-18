@@ -202,10 +202,13 @@ fn target_file(rng: &mut Rng, address: &str) -> Result<(String, TargetFile), Str
     // The components share the pack after its head, block hashes and footer.
     let list = len / 512;
     let body = len - 1_400 - list - 32;
-    let weights: Vec<u64> = Component::ALL.iter().map(|_| 1 + rng.below(100)).collect();
+    let weights: Vec<u64> = Component::EVERY
+        .iter()
+        .map(|_| 1 + rng.below(100))
+        .collect();
     let total: u64 = weights.iter().sum();
     let mut sizes = BTreeMap::new();
-    for (c, w) in Component::ALL.into_iter().zip(&weights) {
+    for (&c, w) in Component::EVERY.iter().zip(&weights) {
         let disk = body / total * w;
         sizes.insert(
             c,

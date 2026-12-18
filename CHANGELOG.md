@@ -31,6 +31,11 @@ applied: a minor release could break the public API, and every break is listed u
   full resolution and is the one the engine reads; `--outlines` installs another. Nepal main
   installs 14.9 MB smaller (D-422).
 
+### Deprecated
+
+- `Component::ALL`, whose length is part of its type: `Component::EVERY` has every component,
+  `dem-tiers` included (D-423).
+
 ## [1.4.0] - 2026-12-17
 
 ### Added

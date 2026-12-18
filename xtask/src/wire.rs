@@ -205,7 +205,7 @@ mod tests {
         };
         for bits in 0_u16..1 << 12 {
             let set = Components::of(
-                &Component::ALL
+                &Component::EVERY
                     .iter()
                     .copied()
                     .filter(|c| bits >> (*c as u16) & 1 == 1)

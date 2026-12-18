@@ -509,7 +509,7 @@ enum Format {
 
 fn component(s: &str) -> Result<Component, String> {
     Component::from_name(s).ok_or_else(|| {
-        let names: Vec<&str> = Component::ALL.iter().map(|c| c.name()).collect();
+        let names: Vec<&str> = Component::EVERY.iter().map(|c| c.name()).collect();
         format!("unknown component (expected one of {})", names.join(", "))
     })
 }
