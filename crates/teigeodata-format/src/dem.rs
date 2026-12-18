@@ -1473,9 +1473,13 @@ mod write {
         pub step_mm: u32,
         /// log2 of the coarse tile side, 4 to 6.
         pub tile_log2: u32,
+        /// Keep the source post at each cell's centre, `(R·f, C·f)`, instead of the cell's mean:
+        /// a terrain tier (D-423) whose posts are the source's own.
+        pub pick: bool,
     }
 
-    /// A coarse copy of every grid of `dem` (D-225): each coarse sample `(R, C)` is the mean of
+    /// A coarse copy of every grid of `dem` (D-225): each coarse sample `(R, C)` is the mean (or,
+    /// with [`Coarse::pick`], the post at the centre, D-423) of
     /// the source samples whose `(⌊(r + f/2) / f⌋, ⌊(c + f/2) / f⌋)` is `(R, C)`, `f` the
     /// factor (a cell of `f × f` samples centred on the coarse sample; for an even factor, half
     /// a source sample north-west of it), quantised to `step_mm`. The coarse grid keeps its
@@ -1505,6 +1509,7 @@ mod write {
             factor,
             step_mm,
             tile_log2: olog2,
+            pick,
         } = coarse;
         if factor == 0 || step_mm == 0 || !(MIN_LOG2..=MAX_LOG2).contains(&olog2) {
             return Err(Error::Write(
@@ -1564,7 +1569,7 @@ mod write {
             let mut tiles = Vec::new();
             for tr in tr0..=tr1 {
                 for tc in tc0..=tc1 {
-                    if !cells.gather(dem, &src, (f, olog2), (tr, tc), &mut scratch)? {
+                    if !cells.gather(dem, &src, (f, olog2, pick), (tr, tc), &mut scratch)? {
                         tiles.push(None);
                         continue;
                     }
@@ -1616,7 +1621,7 @@ mod write {
             &mut self,
             dem: &super::Dem<'_>,
             src: &Grid,
-            (f, olog2): (u64, u32),
+            (f, olog2, pick): (u64, u32, bool),
             (tr, tc): (u64, u64),
             scratch: &mut DemScratch,
         ) -> Result<bool, Error> {
@@ -1650,6 +1655,9 @@ mod write {
                         let r = (sr << slog2) + i as u64 / src_side;
                         let c = (sc << slog2) + i as u64 % src_side;
                         if r < r_lo || r >= r_hi || c < c_lo || c >= c_hi {
+                            continue;
+                        }
+                        if pick && !(r.is_multiple_of(f) && c.is_multiple_of(f)) {
                             continue;
                         }
                         let cell = (((r + h) / f - (tr << olog2)) as usize) * width

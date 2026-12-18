@@ -73,6 +73,9 @@ pub(crate) struct Recipe {
     /// the first its licence gate lets it read (D-132).
     #[serde(default)]
     dem: Vec<String>,
+    /// The terrain tiers beside the DEM (D-423): factors of its post spacing, finest first.
+    #[serde(default)]
+    dem_tiers: Vec<u32>,
     /// The population grid admin units' modelled population comes from (D-123).
     #[serde(default)]
     population: Option<String>,
@@ -573,10 +576,16 @@ fn recipe_args(recipe: &Recipe, tz: Option<&str>, dem: Option<&str>) -> Vec<Stri
     let mut out = vec!["--admin".to_string(), recipe.admin.clone()];
     let (tz, dem) = (tz.map(str::to_string), dem.map(str::to_string));
     let first = (!recipe.timezone_first.is_empty()).then(|| recipe.timezone_first.join(","));
+    // Tiers only with a DEM to make them from.
+    let tiers = (dem.is_some() && !recipe.dem_tiers.is_empty()).then(|| {
+        let f: Vec<String> = recipe.dem_tiers.iter().map(u32::to_string).collect();
+        f.join(",")
+    });
     for (flag, id) in [
         ("--tz", &tz),
         ("--tz-first", &first),
         ("--dem", &dem),
+        ("--dem-tiers", &tiers),
         ("--population", &recipe.population),
     ] {
         out.extend(id.iter().flat_map(|d| [flag.to_string(), d.clone()]));

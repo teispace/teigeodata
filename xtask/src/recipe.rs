@@ -31,6 +31,9 @@ struct Recipe {
     /// The DEM tilesets of place elevations (D-111), in priority order (D-132).
     #[serde(default)]
     dem: Vec<String>,
+    /// The terrain tiers beside the DEM (D-423): factors of its post spacing, finest first.
+    #[serde(default)]
+    dem_tiers: Vec<u32>,
     /// The population grid of admin units' modelled population (D-123).
     #[serde(default)]
     population: Option<String>,
@@ -196,6 +199,12 @@ pub(crate) fn check_text(text: &str, pinned: &BTreeSet<String>) -> Vec<String> {
     if r.extent.is_none() && !r.dem.is_empty() {
         out.push("a DEM needs an extent".into());
     }
+    if !r.dem_tiers.is_empty() && r.dem.is_empty() {
+        out.push("dem_tiers need a DEM to make them from".into());
+    }
+    if r.dem_tiers.iter().any(|&f| f < 2) || !r.dem_tiers.is_sorted_by(|a, b| a < b) {
+        out.push("dem_tiers: factors of 2 or more, increasing (D-423)".into());
+    }
     match (&r.extent, r.buildings.is_empty()) {
         (None, false) => out.push("buildings need an extent".into()),
         (Some(e), _) if !extent_ok(e) => {
@@ -257,6 +266,17 @@ mod tests {
         assert_eq!(check_text(good, &pinned), Vec::<String>::new());
         let with_dem = format!("{good}extent: \"80,26,88,30\"\ndem: [x]\n");
         assert_eq!(check_text(&with_dem, &pinned), Vec::<String>::new());
+        let tiers = format!("{with_dem}dem_tiers: [2, 3]\n");
+        assert_eq!(check_text(&tiers, &pinned), Vec::<String>::new());
+        for bad in ["[1, 3]", "[3, 2]", "[2, 2]"] {
+            let text = format!("{with_dem}dem_tiers: {bad}\n");
+            assert!(!check_text(&text, &pinned).is_empty(), "{bad}");
+        }
+        let no_dem = format!("{good}dem_tiers: [2]\n");
+        assert!(
+            !check_text(&no_dem, &pinned).is_empty(),
+            "tiers without a DEM"
+        );
         let with_budget = format!("{good}budget: {{ rss_mb: 4000, disk_mb: 2000 }}\n");
         assert_eq!(check_text(&with_budget, &pinned), Vec::<String>::new());
         let wire = format!("{good}wire_kb: {{ point: 550, timezone: 600 }}\n");

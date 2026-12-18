@@ -244,6 +244,13 @@ degrees into a [DEM section](pack-format.md#dem) (D-104).
   B11; not a pinned source) and `summary.md`. Results:
   [B11](../02-research/benches/phase-3.md#b11-dem).
 
+- **Terrain tiers** (D-423): a recipe's `dem_tiers` (`[2, 3]`: factors of the DEM's post
+  spacing, finest first) reaches `forge build` as `--dem-tiers 2,3`. The pack stage makes each
+  tier from the masked DEM with `dem::coarsen` in `pick` mode, which keeps the DEM's own posts,
+  as a `DEM_TIERS` part: the first is the base part, each other is keyed by its spacing. The
+  pack is read back with as many tiers as asked, each decoding whole at its stated spacing
+  (`verify_tiers`).
+
 ## DEM against a ground reference (`dem-ref`) and the geoid
 
 `forge dem-ref <dem-tileset> <reference-tileset> <geoid-source>` compares the DEM with ICESat-2

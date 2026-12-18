@@ -31,7 +31,7 @@ use teigeodata_format::dem::{
     self, Coarse, Dem, DemScratch, Family, Grid, THRESHOLDS, TileOptions,
 };
 use teigeodata_format::places::Places;
-use teigeodata_format::{Encoding, Kind, Pack, Section, Tag, Writer};
+use teigeodata_format::{Encoding, Kind, Pack, Part, Section, Tag, Writer};
 
 /// The coarse grid of every pack with a DEM (D-225): 15″ of a 1″ DEM, heights in 8 m steps
 /// (±4 m, far below the within-cell spread: Nepal's percentiles equal the 2 m step's to 0.2 m
@@ -41,6 +41,7 @@ pub(crate) const DEFAULT: Coarse = Coarse {
     factor: 15,
     step_mm: 8_000,
     tile_log2: 5,
+    pick: false,
 };
 
 /// G-dem-coarse's bound: P90 of |coarse − 1″| at most this many times P90 of the predicted
@@ -59,6 +60,53 @@ pub(crate) fn build(fine: &[u8], tiles: u64, c: Coarse) -> Result<Option<(Vec<u8
         &TileOptions::default(),
     )
     .map_err(|e| format!("DEM_COARSE: {e}"))
+}
+
+/// The terrain tiers of a pack's DEM (D-423): for each factor, finest first, a whole grid of
+/// the DEM's own posts every `factor` posts, at its height step and tile side, as a part of
+/// `DEM_TIERS`: the first the base part, each other keyed by its post spacing.
+///
+/// # Errors
+/// A DEM that does not open, a spacing past a part key, or a grid the coder refuses.
+pub(crate) fn tiers(
+    fine: &[u8],
+    tiles: u64,
+    factors: &[u32],
+) -> Result<Vec<super::pack::PartBody>, String> {
+    let dem = Dem::open(&Section::unpacked(Kind::DEM, tiles, fine)).map_err(|e| e.to_string())?;
+    let Some(src) = dem.grid(0) else {
+        return Ok(Vec::new());
+    };
+    let mut out = Vec::new();
+    for (i, &factor) in factors.iter().enumerate() {
+        let c = Coarse {
+            factor,
+            step_mm: src.step_mm,
+            tile_log2: src.tile_log2,
+            pick: true,
+        };
+        let part = if i == 0 {
+            Part::BASE
+        } else {
+            src.lat_step
+                .checked_mul(factor)
+                .and_then(|s| u16::try_from(s).ok())
+                .and_then(Part::terrain)
+                .ok_or("DEM_TIERS: a post spacing past a part key")?
+        };
+        let made = dem::coarsen(
+            &dem,
+            c,
+            &Family::standard(),
+            &THRESHOLDS,
+            &TileOptions::default(),
+        )
+        .map_err(|e| format!("DEM_TIERS ×{factor}: {e}"))?;
+        if let Some((body, n)) = made {
+            out.push((Kind::DEM_TIERS, part, n, body));
+        }
+    }
+    Ok(out)
 }
 
 /// G-dem-coarse's numbers.
@@ -479,11 +527,13 @@ mod tests {
         reason = "test code"
     )]
 
+    use super::tiers;
     use teigeodata_core::{E7, Point};
     use teigeodata_format::dem::{
-        self, Coarse, DATUM_EGM2008, Dem, Family, Grid, GridInput, THRESHOLDS, TileOptions,
+        self, Coarse, DATUM_EGM2008, Dem, DemScratch, Family, Grid, GridInput, THRESHOLDS,
+        TileOptions,
     };
-    use teigeodata_format::{Kind, Section};
+    use teigeodata_format::{Kind, Part, Section};
 
     /// A 1″ grid of 2 × 2 tiles of 64 at row 974, column 4,078 (Nepal-like), heights in 1 m
     /// steps: a slope with ridges of `relief` metres every 12 samples.
@@ -544,10 +594,50 @@ mod tests {
         out
     }
 
+    /// D-423: each factor makes one tier, the first the base part, the others keyed by their
+    /// spacing, each grid at the factor times the DEM's spacing and its own posts.
+    #[test]
+    fn a_dem_makes_its_tiers_finest_first() {
+        let (body, tiles) = fine(40.0);
+        let made = tiers(&body, tiles, &[2, 3]).unwrap();
+        let keys: Vec<(Kind, Part)> = made.iter().map(|t| (t.0, t.1)).collect();
+        assert_eq!(
+            keys,
+            [
+                (Kind::DEM_TIERS, Part::BASE),
+                (Kind::DEM_TIERS, Part::terrain(30).unwrap())
+            ]
+        );
+        let src = Dem::open(&Section::unpacked(Kind::DEM, tiles, &body)).unwrap();
+        let mut s = DemScratch::new();
+        let fine0 = src.decode_tile(0, &mut s).unwrap().to_vec();
+        for ((_, _, n, b), f) in made.iter().zip([2_usize, 3]) {
+            let d = Dem::open(&Section::unpacked(Kind::DEM_TIERS, *n, b)).unwrap();
+            d.check().unwrap();
+            let g = d.grid(0).unwrap();
+            assert_eq!(g.lat_step, 10 * f as u32);
+            // The tile holding the DEM's first post starts on it: post (r, c) is (r·f, c·f).
+            let first = (0..*n as usize)
+                .find_map(|t| d.decode_tile(t, &mut s).map(<[i32]>::to_vec))
+                .unwrap();
+            let (r0, c0) = (
+                (u64::from(g.tile_row0) << g.tile_log2) as usize * f,
+                (u64::from(g.tile_col0) << g.tile_log2) as usize * f,
+            );
+            let (sr0, sc0) = ((974_usize << 6), (4_078_usize << 6));
+            if r0 == sr0 && c0 == sc0 {
+                assert_eq!(first[1], fine0[f]);
+                assert_eq!(first[64], fine0[64 * f]);
+            }
+        }
+        assert_eq!(tiers(&body, tiles, &[]).unwrap().len(), 0);
+    }
+
     const C: Coarse = Coarse {
         factor: 4,
         step_mm: 2_000,
         tile_log2: 4,
+        pick: false,
     };
 
     #[test]

@@ -509,7 +509,7 @@ pub(super) fn write(input: &Input<'_>) -> Result<(String, Built), String> {
         (Kind::PLACE_INDEX, Encoding::TABLE, n as u64, index_body),
     ];
     let iso_codes = iso_section(input, &rows, &mut sections)?;
-    terrain(input, heights_body, n, &mut sections)?;
+    terrain(input, heights_body, n, (&mut sections, &mut parts))?;
     let people = population_section(&rows, input.modelled_population, &mut sections)?;
     zone_sections(input, &row_of, &points, &mut sections)?;
     let mut lod_lines = Vec::new();
@@ -1159,13 +1159,9 @@ fn verify(
         (Some(d), h) => {
             let _ = writeln!(report, "\n{}", d.verify(&places, h.as_ref())?);
             if let Some(s) = p.section(Kind::DEM) {
-                let line = verify_dem(&s, &places, h.as_ref())?;
-                let _ = writeln!(report, "\n{line}");
-                let coarse = p
-                    .section(Kind::DEM_COARSE)
-                    .ok_or("a DEM without its coarse grid (D-225)")?;
-                let line = super::dem_coarse::verify(&coarse, &s, &places)?;
-                let _ = writeln!(report, "\n{line}");
+                for line in verify_dem(&p, &s, (&places, h.as_ref()), input.args.dem_tiers.len())? {
+                    let _ = writeln!(report, "\n{line}");
+                }
             }
         }
         (None, None) => {}
@@ -1289,12 +1285,13 @@ fn verify_substring(p: &Pack<'_>, search: &Search<'_>, rows: &[&Place]) -> Resul
 }
 
 /// ELEVATION (one height per row) and, when the build samples a DEM, the DEM masked to the
-/// pack's outline (D-192) and its coarse grid (D-225), added to `sections`.
+/// pack's outline (D-192), its coarse grid (D-225) and its terrain tiers (D-423), added to
+/// `sections` and `parts`.
 fn terrain(
     input: &Input<'_>,
     heights: Option<Vec<u8>>,
     rows: usize,
-    sections: &mut Vec<Body>,
+    (sections, parts): (&mut Vec<Body>, &mut Vec<PartBody>),
 ) -> Result<(), String> {
     if let Some(body) = heights {
         sections.push((Kind::ELEVATION, Encoding::TABLE, rows as u64, body));
@@ -1311,14 +1308,74 @@ fn terrain(
         {
             sections.push((Kind::DEM_COARSE, Encoding::TABLE, n, coarse));
         }
+        parts.extend(super::dem_coarse::tiers(
+            &body,
+            tiles,
+            &input.args.dem_tiers,
+        )?);
         sections.push((Kind::DEM, Encoding::TABLE, tiles, body));
     }
     Ok(())
 }
 
+/// The pack's terrain tiers read back (D-423): as many as the build asked for, each decoding
+/// whole, the base part first, every grid at a whole multiple of the DEM's spacing.
+fn verify_tiers(p: &Pack<'_>, want: usize) -> Result<String, String> {
+    let mut lines = Vec::new();
+    for s in p.sections().filter(|s| s.kind() == Kind::DEM_TIERS) {
+        let d = teigeodata_format::dem::Dem::open(&s).map_err(|e| format!("DEM_TIERS: {e}"))?;
+        d.check().map_err(|e| format!("DEM_TIERS: {e}"))?;
+        let g = d.grid(0).ok_or("DEM_TIERS: a tier with no grid")?;
+        if let Some(k) = s.part().terrain_spacing()
+            && u32::from(k) != g.lat_step
+        {
+            return Err(format!(
+                "DEM_TIERS: part {k} holds a grid at {}",
+                g.lat_step
+            ));
+        }
+        lines.push(format!(
+            "{}.{}″ {} B",
+            g.lat_step / 10,
+            g.lat_step % 10,
+            s.bytes().len()
+        ));
+    }
+    if lines.len() != want {
+        return Err(format!(
+            "DEM_TIERS: {} tiers where the build asked for {want}",
+            lines.len()
+        ));
+    }
+    Ok(format!(
+        "Terrain tiers (D-423): {}.",
+        if lines.is_empty() {
+            "none".into()
+        } else {
+            lines.join(", ")
+        }
+    ))
+}
+
+/// The pack's terrain read back: its DEM ([`verify_dem_section`]), its coarse grid (D-225)
+/// and its `tiers` terrain tiers (D-423), a report line each.
+fn verify_dem(
+    p: &Pack<'_>,
+    s: &teigeodata_format::Section<'_>,
+    (places, heights): (&Places<'_>, Option<&Heights<'_>>),
+    tiers: usize,
+) -> Result<[String; 3], String> {
+    let dem = verify_dem_section(s, places, heights)?;
+    let coarse = p
+        .section(Kind::DEM_COARSE)
+        .ok_or("a DEM without its coarse grid (D-225)")?;
+    let coarse = super::dem_coarse::verify(&coarse, s, places)?;
+    Ok([dem, coarse, verify_tiers(p, tiers)?])
+}
+
 /// The pack's own DEM read back (D-192): `check`, then every row's height equals the masked
 /// DEM at its stored point, so no place's terrain was masked away.
-fn verify_dem(
+fn verify_dem_section(
     s: &teigeodata_format::Section<'_>,
     places: &Places<'_>,
     heights: Option<&Heights<'_>>,

@@ -476,6 +476,7 @@ fn a_coarse_grid_of_factor_one_is_its_source() {
         factor: 1,
         step_mm: 2_000,
         tile_log2: LOG2,
+        pick: false,
     };
     let opts = TileOptions::default();
     let (cb, n) = dem::coarsen(&fine, c, &Family::standard(), &THRESHOLDS, &opts)
@@ -496,6 +497,65 @@ fn a_coarse_grid_of_factor_one_is_its_source() {
     assert!(Dem::open(&Section::unpacked(Kind::ELEVATION, n, &cb)).is_err());
 }
 
+/// D-423: a terrain tier keeps the source's own posts. With `pick`, each coarse sample
+/// `(R, C)` is the source post `(R·f, C·f)` exactly, at the source's step.
+#[test]
+fn a_tier_sample_is_the_source_post() {
+    let mut rng = Rng(5);
+    let (grid, codes, truth) = grid_codes(ROW0, COL0, 4, 4, &[5, 6], &mut rng);
+    let body = section(grid, &codes);
+    let fine = open(&body, 16);
+    let f = 2_i64;
+    let c = dem::Coarse {
+        factor: 2,
+        step_mm: grid.step_mm,
+        tile_log2: 6,
+        pick: true,
+    };
+    let (cb, n) = dem::coarsen(
+        &fine,
+        c,
+        &Family::standard(),
+        &THRESHOLDS,
+        &TileOptions::default(),
+    )
+    .unwrap()
+    .unwrap();
+    let d = coarse_open(&cb, n);
+    d.check().unwrap();
+    let g = d.grid(0).unwrap();
+    assert_eq!(
+        (g.lat_step, g.lon_step),
+        (grid.lat_step * 2, grid.lon_step * 2)
+    );
+    let src = |r: i64, c: i64| -> Option<i32> {
+        let (tr, tc) = (r / 64 - i64::from(ROW0), c / 64 - i64::from(COL0));
+        if !(0..4).contains(&tr) || !(0..4).contains(&tc) {
+            return None;
+        }
+        truth[(tr * 4 + tc) as usize]
+            .as_ref()
+            .map(|q| q[((r % 64) * 64 + c % 64) as usize])
+    };
+    let mut s = DemScratch::new();
+    let mut checked = 0;
+    for t in 0..u64::from(g.tile_rows * g.tile_cols) {
+        let (tr, tc) = (t / u64::from(g.tile_cols), t % u64::from(g.tile_cols));
+        let Some(q) = d.decode_tile(t as usize, &mut s).map(<[i32]>::to_vec) else {
+            continue;
+        };
+        for i in 0..4096_i64 {
+            let rr = (i64::from(g.tile_row0) + tr as i64) * 64 + i / 64;
+            let cc = (i64::from(g.tile_col0) + tc as i64) * 64 + i % 64;
+            if let Some(want) = src(rr * f, cc * f) {
+                assert_eq!(q[i as usize], want, "post ({rr}, {cc})");
+                checked += 1;
+            }
+        }
+    }
+    assert!(checked > 10_000, "{checked}");
+}
+
 /// D-225: each coarse sample is its cell's mean within half the coarse step; the grid's
 /// spacing is the factor times the source's; a coarse tile with no source sample is absent,
 /// and a query at a coarse sample reads that sample.
@@ -512,6 +572,7 @@ fn a_coarse_sample_is_its_cells_mean() {
         factor: 4,
         step_mm,
         tile_log2: 4,
+        pick: false,
     };
     let opts = TileOptions::default();
     let (cb, n) = dem::coarsen(&fine, c, &Family::standard(), &THRESHOLDS, &opts)

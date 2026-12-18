@@ -121,6 +121,9 @@ pub(crate) struct Args {
     pub(crate) topology: bool,
     /// The DEM tileset whose `dem-section` gives place elevations (D-111).
     pub(crate) dem: Option<String>,
+    /// The terrain tiers the pack carries beside its DEM (D-423): factors of the DEM's post
+    /// spacing, finest first (`2,3` on a 1″ DEM: 2″ and 3″).
+    pub(crate) dem_tiers: Vec<u32>,
     /// The population grid of admin units' modelled population (D-123).
     pub(crate) population: Option<String>,
     /// The OSM extract of a deeper admin level joined to the boundary source (D-363).
@@ -130,13 +133,13 @@ pub(crate) struct Args {
 
 impl Args {
     pub(crate) fn parse(args: &[String]) -> Result<Self, String> {
-        let usage = "usage: forge build <cc> --release <version> --admin <boundary-source> [--tz <timezone-source>] [--tz-first <zone,...>] [--lite] [--key <seed-file>] [--ids <registry>] [--core <buildings-run>] [--topology] [--dem <tileset>] [--population <grid>] [--deepest <osm-source>] [--split] <points-source> <points-source> [...]";
+        let usage = "usage: forge build <cc> --release <version> --admin <boundary-source> [--tz <timezone-source>] [--tz-first <zone,...>] [--lite] [--key <seed-file>] [--ids <registry>] [--core <buildings-run>] [--topology] [--dem <tileset>] [--dem-tiers <factor,...>] [--population <grid>] [--deepest <osm-source>] [--split] <points-source> <points-source> [...]";
         let mut it = args.iter();
         let cc = it.next().ok_or(usage)?.clone();
         let (mut release, mut admin, mut tz, mut key, mut ids, mut core, mut lite) =
             (None, None, None, None, None, None, false);
         let (mut topology, mut dem, mut population, mut deepest) = (false, None, None, None);
-        let mut tz_first = Vec::new();
+        let (mut tz_first, mut dem_tiers) = (Vec::new(), Vec::new());
         let mut sources = Vec::new();
         while let Some(a) = it.next() {
             let mut value = || it.next().cloned().ok_or(usage);
@@ -149,6 +152,14 @@ impl Args {
                 "--ids" => ids = Some(value()?),
                 "--core" => core = Some(value()?),
                 "--dem" => dem = Some(value()?),
+                "--dem-tiers" => {
+                    dem_tiers = value()?
+                        .split(',')
+                        .map(|f| f.parse::<u32>().ok().filter(|&f| f >= 2))
+                        .collect::<Option<Vec<_>>>()
+                        .filter(|t| t.is_sorted_by(|a, b| a < b))
+                        .ok_or("--dem-tiers: factors of 2 or more, increasing (`2,3`)")?;
+                }
                 "--population" => population = Some(value()?),
                 "--deepest" => deepest = Some(value()?),
                 "--lite" => lite = true,
@@ -172,6 +183,7 @@ impl Args {
             core,
             topology,
             dem,
+            dem_tiers,
             population,
             deepest,
             sources,
