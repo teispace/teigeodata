@@ -54,7 +54,10 @@ A short status. The numbers and evidence live in each phase file and the
   D-417), split IDs kept with the boundary code (D-419), timezone outlines cut to the pack's
   ground (D-418), DEM to ±2 m (D-420), a first install takes the base outline part (D-422).
   Data build 50106913641 green on every gate; Nepal main 104.1 → 85.4 MB (−18%), about 70 MB
-  installed. Next: a data release with these, and its catalog signing by the maintainer.
+  installed. The maintainer holds the data release for later (2026-12-18); next, the audit goes on.
+- **Terrain tiers** ([note](../02-research/notes/dem-tiers.md), research): G-INTERP run for the
+  first time; a 2″ grid is 18.7 MB against 47.0 MB at 1″ and adds P90 6.0 m (bilinear). Next:
+  measure 3″, decide part or section, then build the tier as an optional choice.
 - **Then:** plan W1 (India) with the maintainer, research first (AGENTS.md
   §4): India's sources and licences (Q-002, Q-024), its admin ladder, scripts and the
   perspective cut (Q-023); then TG-15 step 6 and TG-14's India tier.

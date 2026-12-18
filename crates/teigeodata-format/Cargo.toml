@@ -44,3 +44,7 @@ jiff = { version = "0.2.42", default-features = false, features = ["std"] }
 
 [lints]
 workspace = true
+
+[[example]]
+name = "g-interp"
+required-features = ["write"]
