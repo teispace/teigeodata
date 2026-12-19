@@ -20,6 +20,10 @@ applied: a minor release could break the public API, and every break is listed u
   profile lists its former unit types with evidence (D-421).
 - Data: when a place splits, the half holding an admin unit's national code keeps its ID, so
   a current unit never hands its ID to a former one split off it (D-419).
+- Data: a unit the sources class only as a former type (Nepal's village development committees
+  and municipalities before 2017) stays a former unit instead of merging into the local level
+  of its name; a profile lists each former type's source classes (D-427).
+- `tgd status` lists the components a pack holds, not every one the install asked for.
 
 ### Changed
 
@@ -38,6 +42,13 @@ applied: a minor release could break the public API, and every break is listed u
   takes the DEM by default; `tgd install --terrain 3`, `Store::install_terrain` in every
   binding and `Session::install_with` take one tier in its place. Elevation reads the DEM,
   then the installed tier, then the coarse grid. Readers before 1.5 skip the new kind.
+- Terrain cells (D-425): the 1″ DEM also as one pack per 1° cell (`np.dem-n27e085`, Nepal's
+  median 1.34 MB), so an app installs the terrain around its users. `dem::cut` copies a window
+  of a DEM's tiles; the forge cuts and checks the cells when a recipe sets `dem_cells`.
+- Every binding's native library (C, Python, Node, JVM) takes one feature per component, as the
+  WebAssembly package does, so an app builds any binding with only what it queries (D-426).
+- G-ELEV-P90 in every data build: the pack's DEM against an independent ground reference
+  (ICESat-2 ATL08 for Nepal), failing past P90 |Δ| 50 m (D-428).
 
 ### Deprecated
 
