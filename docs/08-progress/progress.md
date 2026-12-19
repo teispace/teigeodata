@@ -55,9 +55,13 @@ A short status. The numbers and evidence live in each phase file and the
   ground (D-418), DEM to ±2 m (D-420), a first install takes the base outline part (D-422).
   Data build 50106913641 green on every gate; Nepal main 104.1 → 85.4 MB (−18%), about 70 MB
   installed. The maintainer holds the data release for later (2026-12-18); next, the audit goes on.
-- **Terrain tiers** (D-423, [note](../02-research/notes/dem-tiers.md)): DEM parts by post
-  spacing; Nepal 1″ 46.9 MB (base, default), 2″ 18.7 MB (+6.0 m P90), 3″ about 11.1 MB
-  (+9.3 m). Building in five steps: format key, forge, engine, install, CI gate.
+- **Terrain tiers** (D-423, [note](../02-research/notes/dem-tiers.md)): DONE 2026-12-19, all
+  five steps pushed. A new kind `DEM_TIERS` / component `dem-tiers` (Nepal 2″ and 3″) beside
+  the 1″ DEM (46.9 MB, still the default); `tgd install --terrain 3` and
+  `Store::install_terrain` in every binding take one tier in the DEM's place; elevation reads
+  DEM → tier → coarse; G-INTERP gates each tier in the data build (P90 ≤ 4 m per factor).
+  Released readers skip the kind. Ships with the held data release (the maintainer publishes).
+  Data build 50472802504 measures Nepal's tiers through the gate.
 - **Then:** plan W1 (India) with the maintainer, research first (AGENTS.md
   §4): India's sources and licences (Q-002, Q-024), its admin ladder, scripts and the
   perspective cut (Q-023); then TG-15 step 6 and TG-14's India tier.
