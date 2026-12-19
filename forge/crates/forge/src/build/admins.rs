@@ -151,6 +151,7 @@ pub(super) struct Units<'a> {
     former_classes: &'a [(String, u8)],
     /// The source classes that state a current unit (D-427).
     current_classes: &'a [String],
+    current_suffixes: &'a [(String, u8)],
 }
 
 impl<'a> Units<'a> {
@@ -187,6 +188,7 @@ impl<'a> Units<'a> {
             former: &[],
             former_classes: &[],
             current_classes: &[],
+            current_suffixes: &[],
         }
     }
 
@@ -200,18 +202,25 @@ impl<'a> Units<'a> {
         Self::new(places, levels, rules)
             .stating(&profile.stated_levels)
             .refusing(&profile.former_words)
-            .classing(&profile.former_classes, &profile.current_classes)
+            .classing(
+                &profile.former_classes,
+                &profile.current_classes,
+                &profile.current_suffixes,
+            )
     }
 
     /// The units telling former records by their source classes (D-427): `former`, each with
-    /// its type's level, and `current`, the classes that state a current unit.
+    /// its type's level, `current`, the classes that state a current unit, and `suffixes`, the
+    /// current unit types' abbreviations as written, each with its level.
     pub(super) const fn classing(
         mut self,
         former: &'a [(String, u8)],
         current: &'a [String],
+        suffixes: &'a [(String, u8)],
     ) -> Self {
         self.former_classes = former;
         self.current_classes = current;
+        self.current_suffixes = suffixes;
         self
     }
 
@@ -221,9 +230,10 @@ impl<'a> Units<'a> {
     /// A source class may list several (`Q1530705|Q29467088`, Wikidata's item of a village
     /// committee that is also today's rural municipality): such a record states a current unit,
     /// and the cluster links as before. A `GeoNames` `ADM<n>` (no `H`) states a current unit.
-    /// So does a record whose name states another level than the former type's: `GeoNames`
-    /// classes the municipalities of then as Nepal's committees are (`ADM4H`), but names them
-    /// "Kathmandu N.P.", the body today's municipality continues.
+    /// So does a record whose name states another level than the former type's, by a level
+    /// word or a current type's abbreviation as written: `GeoNames` classes the municipalities
+    /// of then as Nepal's committees are (`ADM4H`), but names them "KathmanduN.P.", the body
+    /// today's municipality continues.
     pub(super) fn former_by_class<'c>(
         &self,
         records: impl Iterator<Item = (&'c str, &'c str)>,
@@ -233,7 +243,12 @@ impl<'a> Units<'a> {
         }
         let mut former = None;
         for (class, name) in records {
-            let stated = stated_level(&[name], self.words);
+            let stated = stated_level(&[name], self.words).or_else(|| {
+                self.current_suffixes
+                    .iter()
+                    .find(|(a, _)| name.len() > a.len() && name.ends_with(a.as_str()))
+                    .map(|(_, level)| *level)
+            });
             for c in class.split('|') {
                 if matches!(Class::of(c), Class::Current(_) | Class::Country)
                     || self.current_classes.iter().any(|k| k == c)
@@ -459,9 +474,10 @@ mod tests {
         rules.finish();
         let former = [("A.ADM4H".to_string(), 4), ("Q1530705".to_string(), 4)];
         let current = ["Q29467088".to_string()];
-        let words = ["Municipality", "N.P."].map(|w| (teigeodata_names::fold(w), 3));
+        let words = [(teigeodata_names::fold("Municipality"), 3)];
+        let suffixes = [("N.P.".to_string(), 3)];
         let units = Units::new(&[], &[], &rules)
-            .classing(&former, &current)
+            .classing(&former, &current, &suffixes)
             .stating(&words);
         let of =
             |classes: &[&str]| units.former_by_class(classes.iter().map(|c| (*c, "Bardaghat")));
@@ -481,6 +497,12 @@ mod tests {
         // A municipality of then, named so: the body today's municipality continues.
         let named = |name: &str| units.former_by_class([("A.ADM4H", name)].into_iter());
         assert_eq!(named("Kathmandu N.P."), None);
+        assert_eq!(named("KathmanduN.P."), None, "GeoNames writes it joined");
+        assert_eq!(
+            named("N.P."),
+            Some(4),
+            "an abbreviation alone names nothing"
+        );
         assert_eq!(named("Kathmandu Municipality"), None);
         assert_eq!(named("Bardaghat"), Some(4));
         assert_eq!(of(&[]), None);

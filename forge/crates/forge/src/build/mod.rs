@@ -796,6 +796,10 @@ pub(crate) struct Profile {
     /// The source classes of the current unit types (Wikidata's `Q29467088`, a rural
     /// municipality of Nepal): a record of one states a current unit (D-427).
     pub(crate) current_classes: Vec<String>,
+    /// The current unit types' abbreviations as written, each with its type's level: a former
+    /// record whose name ends in one ("KathmanduN.P.", `GeoNames` writes it joined) is the
+    /// current unit's body, not the former type (D-427).
+    pub(crate) current_suffixes: Vec<(String, u8)>,
     /// Per source family (`codab`): where a unit's code holds its unit type.
     pub(crate) unit_codes: BTreeMap<String, CodeSlice>,
     /// Native-script generics, folded, each with its Latin spellings, folded.
@@ -837,6 +841,14 @@ fn folded<'w>(words: impl Iterator<Item = &'w str>) -> Vec<String> {
     w.sort();
     w.dedup();
     w
+}
+
+/// The abbreviations of `types` as written, each with its type's level (D-427).
+fn suffixes(types: &[UnitType]) -> Vec<(String, u8)> {
+    types
+        .iter()
+        .flat_map(|u| u.abbreviations.iter().map(|a| (a.text.clone(), u.level)))
+        .collect()
 }
 
 /// The source classes of `types`, each with the level `of` gives (D-427).
@@ -992,26 +1004,24 @@ impl Profile {
                 .into_iter()
                 .map(|(c, _)| c)
                 .collect(),
+            current_suffixes: suffixes(&p.unit_types),
             stated_levels: {
-                let none: &[Term] = &[];
                 let levels = p
                     .admin_levels
                     .iter()
-                    .map(|l| (l.level, &l.english, &l.native, none));
-                // A unit type's abbreviation states its level too ("Kathmandu N.P.", D-427).
+                    .map(|l| (l.level, &l.english, &l.native));
                 let types = p
                     .unit_types
                     .iter()
-                    .map(|u| (u.level, &u.english, &u.native, u.abbreviations.as_slice()));
+                    .map(|u| (u.level, &u.english, &u.native));
                 let mut w: Vec<(String, u8)> = levels
                     .chain(types)
-                    .filter(|(level, _, _, _)| *level > 0)
-                    .flat_map(|(level, english, native, short)| {
+                    .filter(|(level, _, _)| *level > 0)
+                    .flat_map(|(level, english, native)| {
                         native
                             .iter()
                             .map(|n| n.text.as_str())
                             .chain([english.as_str()])
-                            .chain(short.iter().map(|a| a.text.as_str()))
                             .map(fold)
                             .filter(|w| !w.is_empty())
                             .map(move |w| (w, level))

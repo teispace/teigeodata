@@ -96,8 +96,8 @@ unit_types:
     english: Municipality
     native: [{ lang: ne, script: Deva, text: "नगरपालिका" }]
     expected_count: 276
-    # नगरपालिका, abbreviated "N.P.": GeoNames names the pre-2017 municipalities so ("Kathmandu
-    # N.P.", class A.ADM4H), each the body today's unit of that name continues (D-427).
+    # नगरपालिका, abbreviated "N.P.": GeoNames names the pre-2017 municipalities so, joined
+    # ("KathmanduN.P.", class A.ADM4H), each the body today's unit of that name continues (D-427).
     abbreviations:
       - text: N.P.
         status: accepted
