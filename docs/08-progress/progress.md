@@ -61,7 +61,18 @@ A short status. The numbers and evidence live in each phase file and the
   `Store::install_terrain` in every binding take one tier in the DEM's place; elevation reads
   DEM → tier → coarse; G-INTERP gates each tier in the data build (P90 ≤ 4 m per factor).
   Released readers skip the kind. Ships with the held data release (the maintainer publishes).
-  Data build 50472802504 measures Nepal's tiers through the gate.
+  Data build 50472802504 passed G-INTERP: 2″ 18.1 MB P90 5.9 m, 3″ 9.8 MB P90 9.3 m.
+- **Before W1, the last round (2026-12-19, the maintainer's list, then deploy and release):**
+  terrain cells (D-425, [note](../02-research/notes/terrain-cells.md): one DEM-only pack per
+  1° cell, Nepal 29 cells, median 1.34 MB, tried end to end through a scratch catalog); the
+  "Build your own pack" use case on the site; every binding builds per component (D-426,
+  held by `check-workspace`); the boundary coder kept and the indexes reviewed (D-424,
+  [note](../02-research/notes/outline-index-review.md)); former local bodies kept apart by
+  their source classes (D-427); G-ELEV-P90 gating every data build against ATL08 (D-428).
+  Data build 50479890113 (at 856e7d06) measures all of it. **Next:** read that build
+  (G-ELEV-P90, cells, golden sets, IDs moved against data-2026.12.17), fix what it finds; then
+  release code 1.5.0 (`cargo xtask bump 1.5.0`, release.yml, the maintainer approves twice)
+  and the data release with tiers and cells (the maintainer signs the catalog).
 - **Then:** plan W1 (India) with the maintainer, research first (AGENTS.md
   §4): India's sources and licences (Q-002, Q-024), its admin ladder, scripts and the
   perspective cut (Q-023); then TG-15 step 6 and TG-14's India tier.
