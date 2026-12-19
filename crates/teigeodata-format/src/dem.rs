@@ -948,7 +948,8 @@ impl<'a> Dem<'a> {
 
 #[cfg(feature = "write")]
 pub use write::{
-    Coarse, Family, GridInput, THRESHOLDS, TileOptions, coarsen, concat, encode, encode_tile, mask,
+    Coarse, Family, GridInput, THRESHOLDS, TileOptions, coarsen, concat, cut, encode, encode_tile,
+    mask,
 };
 
 #[cfg(feature = "write")]
@@ -1413,20 +1414,66 @@ mod write {
         dem: &super::Dem<'_>,
         keep: impl Fn(&Grid, u32, u32) -> bool,
     ) -> Result<Option<(Vec<u8>, u64)>, Error> {
+        copy(
+            dem,
+            |g| {
+                Some((
+                    g.tile_row0..g.tile_row0 + g.tile_rows,
+                    g.tile_col0..g.tile_col0 + g.tile_cols,
+                ))
+            },
+            keep,
+        )
+    }
+
+    /// A copy of `dem` holding only the present tiles inside each grid's `window` (tile rows and
+    /// columns on the global tile grid, `None` to drop the grid), as [`mask`] but reading only
+    /// the window's tiles: O(window), so a country cut into many cells costs its tiles once
+    /// (terrain cells, D-425).
+    ///
+    /// # Errors
+    /// [`Error::Write`] if the copy is too large for u32 offsets.
+    pub fn cut(
+        dem: &super::Dem<'_>,
+        window: impl Fn(&Grid) -> Option<(core::ops::Range<u32>, core::ops::Range<u32>)>,
+    ) -> Result<Option<(Vec<u8>, u64)>, Error> {
+        copy(dem, window, |_, _, _| true)
+    }
+
+    /// [`mask`] and [`cut`]: the present tiles of each grid's window that `keep` accepts.
+    fn copy(
+        dem: &super::Dem<'_>,
+        window: impl Fn(&Grid) -> Option<(core::ops::Range<u32>, core::ops::Range<u32>)>,
+        keep: impl Fn(&Grid, u32, u32) -> bool,
+    ) -> Result<Option<(Vec<u8>, u64)>, Error> {
         let mut kept: Vec<(Grid, Vec<Option<&[u8]>>)> = Vec::new();
         for g in 0..dem.grids() {
             let Some(grid) = dem.grid(g) else { continue };
-            let (rows, cols) = (grid.tile_rows, grid.tile_cols);
+            let Some((rows, cols)) = window(&grid) else {
+                continue;
+            };
+            // The window on this grid's own rows and columns.
+            let rows = rows.start.max(grid.tile_row0) - grid.tile_row0
+                ..rows
+                    .end
+                    .min(grid.tile_row0 + grid.tile_rows)
+                    .saturating_sub(grid.tile_row0);
+            let cols = cols.start.max(grid.tile_col0) - grid.tile_col0
+                ..cols
+                    .end
+                    .min(grid.tile_col0 + grid.tile_cols)
+                    .saturating_sub(grid.tile_col0);
             let at = |r: u32, c: u32| -> Option<&[u8]> {
-                let t = grid.first_tile as usize + r as usize * cols as usize + c as usize;
+                let t =
+                    grid.first_tile as usize + r as usize * grid.tile_cols as usize + c as usize;
                 let (start, end) = dem.code(t)?;
                 keep(&grid, grid.tile_row0 + r, grid.tile_col0 + c)
                     .then(|| dem.coder.payload.get(start..end))
                     .flatten()
             };
             let (mut r0, mut c0, mut r1, mut c1) = (u32::MAX, u32::MAX, 0, 0);
-            for r in 0..rows {
-                for c in 0..cols {
+            for r in rows.clone() {
+                for c in cols.clone() {
                     if at(r, c).is_some() {
                         (r0, c0, r1, c1) = (r0.min(r), c0.min(c), r1.max(r), c1.max(c));
                     }

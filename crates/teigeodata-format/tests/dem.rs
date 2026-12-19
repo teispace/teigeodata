@@ -337,6 +337,42 @@ fn resumed_queries_equal_fresh_ones() {
     assert!(asked > 500);
 }
 
+/// D-425: a cut copies the window's present tiles byte for byte, equal to the mask of the same
+/// window, and windows that tile the grid hold every tile once.
+#[test]
+fn a_cut_is_the_mask_of_its_window_and_windows_partition_the_grid() {
+    let mut rng = Rng(11);
+    // 4 × 6 tiles, tile 9 absent.
+    let (grid, codes, _) = grid_codes(ROW0, COL0, 4, 6, &[9], &mut rng);
+    let body = section(grid, &codes);
+    let whole = open(&body, 24);
+    let window = |r: core::ops::Range<u32>, c: core::ops::Range<u32>| {
+        move |_: &Grid| Some((ROW0 + r.start..ROW0 + r.end, COL0 + c.start..COL0 + c.end))
+    };
+    let (cut, n) = dem::cut(&whole, window(1..3, 2..5)).unwrap().unwrap();
+    let in_window = |_: &Grid, r: u32, c: u32| {
+        (ROW0 + 1..ROW0 + 3).contains(&r) && (COL0 + 2..COL0 + 5).contains(&c)
+    };
+    let (masked, m) = dem::mask(&whole, in_window).unwrap().unwrap();
+    assert_eq!((cut, n), (masked, m));
+    // Four windows of 2 × 3 tiles: every present tile in exactly one, 23 in all.
+    let mut present = 0;
+    for (r, c) in [(0..2, 0..3), (0..2, 3..6), (2..4, 0..3), (2..4, 3..6)] {
+        let (b, n) = dem::cut(&whole, window(r, c)).unwrap().unwrap();
+        let n = usize::try_from(n).unwrap();
+        let d = open(&b, n);
+        d.check().unwrap();
+        let mut s = DemScratch::new();
+        present += (0..n)
+            .filter(|&t| d.decode_tile(t, &mut s).is_some())
+            .count();
+    }
+    assert_eq!(present, 23);
+    // A window off the grid, or none, keeps nothing.
+    assert!(dem::cut(&whole, window(10..12, 0..6)).unwrap().is_none());
+    assert!(dem::cut(&whole, |_| None).unwrap().is_none());
+}
+
 #[test]
 fn a_mask_keeps_its_tiles_exactly_and_shrinks_the_box() {
     let mut rng = Rng(7);
