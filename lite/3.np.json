@@ -1,0 +1,1605 @@
+{
+  "signatures": [
+    {
+      "keyid": "1fc532e0fbb8aec537b7f25647634334f4e03c6496752b848d11a705d36ce663",
+      "sig": "2cfb8647eda01cc56c7d0d26392aa7d8e6c1d0df941e6cc6c20a358fc87f648942137e377b71e007e7f22aef922989d9bebc8f9bc9cb5370c5a62e19f4312704"
+    }
+  ],
+  "signed": {
+    "_type": "targets",
+    "expires": "2027-12-19T16:53:15Z",
+    "spec_version": "1.0.31",
+    "targets": {
+      "np.dem-n26e084.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            845866666,
+            267822222,
+            849955556,
+            269955556
+          ],
+          "component": "dem-n26e084",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n26e084.2026.12.19.39058eba.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "fa5b045db1dcc29ba47b9b11dd0546de",
+            "length": 58988
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              50182,
+              57804
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              743,
+              1152
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "39058eba4de4e060de818815539b66ad755f1c8807de8ad881f11e4b8b38e70f"
+        },
+        "length": 50958
+      },
+      "np.dem-n26e085.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            849955555,
+            264977777,
+            859911112,
+            269955556
+          ],
+          "component": "dem-n26e085",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n26e085.2026.12.19.eb5f3ce4.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "179e4376996e9642646f04eb161519df",
+            "length": 464224
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              452603,
+              463040
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              742,
+              1152
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "eb5f3ce41669fb1b8e5fc8c40c9b201446a60fd0991b7c0904e146c8189083c5"
+        },
+        "length": 453378
+      },
+      "np.dem-n26e086.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            859911111,
+            263555555,
+            870044445,
+            269955556
+          ],
+          "component": "dem-n26e086",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n26e086.2026.12.19.13f41189.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "d7c68cf9a8367d36e408d6097a1a45c3",
+            "length": 1041404
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              1031350,
+              1040220
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              741,
+              1152
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "13f41189962f664c355f40c892a3f1c5fa2467e6a23935b6fea5e2ccc8acfb82"
+        },
+        "length": 1032124
+      },
+      "np.dem-n26e087.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            870044444,
+            262844444,
+            880000000,
+            269955556
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              2781,
+              2752
+            ]
+          },
+          "component": "dem-n26e087",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n26e087.2026.12.19.8d833696.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "f87eb4b9633029fd7c221ca8d56125db",
+            "length": 1386720
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              1372551,
+              1382720
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              799,
+              1216
+            ],
+            "seek_table": 49
+          }
+        },
+        "hashes": {
+          "sha256": "8d833696e0167c3737ddf87c53dfe7725059cd425d556e5a28758a75bf541e31"
+        },
+        "length": 1376180
+      },
+      "np.dem-n26e088.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            880000000,
+            263022222,
+            882488889,
+            269955556
+          ],
+          "component": "dem-n26e088",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n26e088.2026.12.19.9271c764.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "cc81d9191ea37db94179b31f810f8112",
+            "length": 300868
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              292361,
+              299684
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              748,
+              1152
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "9271c764c8dadf7f1667e159721dfd3a89577da5e31d85bebda670d04cd11be8"
+        },
+        "length": 293142
+      },
+      "np.dem-n27e081.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            814577777,
+            277955555,
+            819911112,
+            280088889
+          ],
+          "component": "dem-n27e081",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n27e081.2026.12.19.72d1896f.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "d298744a947e7c7fb4ee3e7d59d6e5d7",
+            "length": 122116
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              113307,
+              120932
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              741,
+              1152
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "72d1896fd58db88a05f95836687a9c97991a0ac57b07c5c569a08b5444e0e758"
+        },
+        "length": 114081
+      },
+      "np.dem-n27e082.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            819911111,
+            273866666,
+            830044445,
+            280088889
+          ],
+          "component": "dem-n27e082",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n27e082.2026.12.19.e79fc957.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "4c88bea25744ad8b5afe31cd02d9cd1e",
+            "length": 949340
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              940100,
+              948156
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              746,
+              1152
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "e79fc95763c652f32cb610ffc4db8f5c9b3f29e6b5f81fcdffdac243bbc054ac"
+        },
+        "length": 940879
+      },
+      "np.dem-n27e083.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            830044444,
+            272622222,
+            840000000,
+            280088889
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              3210,
+              3168
+            ]
+          },
+          "component": "dem-n27e083",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n27e083.2026.12.19.c6370279.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "9acbd27ee42fc813f98796235d1ef391",
+            "length": 1608704
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              1595209,
+              1604288
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              795,
+              1216
+            ],
+            "seek_table": 49
+          }
+        },
+        "hashes": {
+          "sha256": "c63702792e54b8720e5a1ca7bfbb8116b3f6854c101239ded7f98a57f9bd66c0"
+        },
+        "length": 1599263
+      },
+      "np.dem-n27e084.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            840000000,
+            269955555,
+            849955556,
+            280088889
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              4202,
+              4160
+            ]
+          },
+          "component": "dem-n27e084",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n27e084.2026.12.19.033a34da.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "488da675e9f63cbc89d3cc32280b09db",
+            "length": 2108576
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              2094533,
+              2103168
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              793,
+              1216
+            ],
+            "seek_table": 57
+          }
+        },
+        "hashes": {
+          "sha256": "033a34da797d4a952498f2de5271e3f2fbc3efa436d911dc4d2b09facbe6c570"
+        },
+        "length": 2099585
+      },
+      "np.dem-n27e085.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            849955555,
+            269955555,
+            859911112,
+            280088889
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              6026,
+              5984
+            ]
+          },
+          "component": "dem-n27e085",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n27e085.2026.12.19.79db1c45.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "c4d355a7eca887e4a1b6d80b896bdf10",
+            "length": 3051008
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              3036399,
+              3043776
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              796,
+              1216
+            ],
+            "seek_table": 57
+          }
+        },
+        "hashes": {
+          "sha256": "79db1c458ff1ec3d20422dae4b673b82ae70747157489686671454ff3c2b3fa7"
+        },
+        "length": 3043278
+      },
+      "np.dem-n27e086.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            859911111,
+            269955555,
+            870044445,
+            280088889
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              7530,
+              7488
+            ]
+          },
+          "component": "dem-n27e086",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n27e086.2026.12.19.e5bfda47.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "12ad7ac917348a4e34261a2edb30791f",
+            "length": 3815520
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              3799552,
+              3806784
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              798,
+              1216
+            ],
+            "seek_table": 65
+          }
+        },
+        "hashes": {
+          "sha256": "e5bfda47fac25837d9f96cbf3e46f8a688bc38cff9df6adbdce5f19e58e04335"
+        },
+        "length": 3807945
+      },
+      "np.dem-n27e087.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            870044444,
+            269955555,
+            880000000,
+            280088889
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              7114,
+              7072
+            ]
+          },
+          "component": "dem-n27e087",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n27e087.2026.12.19.9eb497b9.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "b40bf245139be0b86f59c922ebfd1920",
+            "length": 3605056
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              3589176,
+              3596736
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              804,
+              1216
+            ],
+            "seek_table": 65
+          }
+        },
+        "hashes": {
+          "sha256": "9eb497b9dd4b9f04035623760c0c49a38ad2e014086bff2570131a5182dfcf0c"
+        },
+        "length": 3597159
+      },
+      "np.dem-n27e088.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            880000000,
+            269955555,
+            882666667,
+            279733334
+          ],
+          "component": "dem-n27e088",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n27e088.2026.12.19.3c532601.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "6574ddd6ff918e6a18868812f00fbb89",
+            "length": 673140
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              664456,
+              671956
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              740,
+              1152
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "3c532601495ca6942d11d54d84d539f369e605b1b0170eb40ab0fb37e8bbaaf5"
+        },
+        "length": 665229
+      },
+      "np.dem-n28e080.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            800000000,
+            283288888,
+            809955556,
+            290044445
+          ],
+          "component": "dem-n28e080",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n28e080.2026.12.19.e1ccaa31.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "69a2a8b6969cb6e4fb8c0d688301f232",
+            "length": 833684
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              824514,
+              832500
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              743,
+              1152
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "e1ccaa31eec62ff9ada68b40ecda0a5dca293fc2e3801ce17377f7bc5e79c90d"
+        },
+        "length": 825290
+      },
+      "np.dem-n28e081.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            809955555,
+            280088888,
+            819911112,
+            290044445
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              4970,
+              4928
+            ]
+          },
+          "component": "dem-n28e081",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n28e081.2026.12.19.9472fc22.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "2a6d462fda0b068893905c99d9a980a3",
+            "length": 2501600
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              2487765,
+              2495424
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              802,
+              1216
+            ],
+            "seek_table": 57
+          }
+        },
+        "hashes": {
+          "sha256": "9472fc2277305d9032da96f305ee49495b5837c54395f5b6e2735cd3d6fdc1f2"
+        },
+        "length": 2493594
+      },
+      "np.dem-n28e082.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            819911111,
+            280088888,
+            830044445,
+            290044445
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              7306,
+              7264
+            ]
+          },
+          "component": "dem-n28e082",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n28e082.2026.12.19.77659a9b.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "8f6f7d3d9a8658120fe4972886ee5f1b",
+            "length": 3703552
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              3687660,
+              3695040
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              803,
+              1216
+            ],
+            "seek_table": 65
+          }
+        },
+        "hashes": {
+          "sha256": "77659a9b990f1c76f3f7d891b340cc12d13548955fa7ca112e12cfafb9a12dca"
+        },
+        "length": 3695834
+      },
+      "np.dem-n28e083.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            830044444,
+            280088888,
+            840000000,
+            290044445
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              7850,
+              7808
+            ]
+          },
+          "component": "dem-n28e083",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n28e083.2026.12.19.a100f1c4.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "d1c803a84e6af5a88e459ad9f4762a70",
+            "length": 3981600
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              3965118,
+              3972544
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              804,
+              1216
+            ],
+            "seek_table": 65
+          }
+        },
+        "hashes": {
+          "sha256": "a100f1c44fbc437de082d34518a58e230fbb1b508a92439859d7c533b43c1a32"
+        },
+        "length": 3973837
+      },
+      "np.dem-n28e084.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            840000000,
+            280088888,
+            849955556,
+            290044445
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              6634,
+              6592
+            ]
+          },
+          "component": "dem-n28e084",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n28e084.2026.12.19.d2330111.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "aa3144d6f925e746e258ce0fd1cb4b07",
+            "length": 3361440
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              3345687,
+              3353600
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              798,
+              1216
+            ],
+            "seek_table": 65
+          }
+        },
+        "hashes": {
+          "sha256": "d2330111828b366da35b041c50165d4bd620653b2fbc43fd1dc094ba58ef05ef"
+        },
+        "length": 3353184
+      },
+      "np.dem-n28e085.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            849955555,
+            280088888,
+            859911112,
+            287555556
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              3786,
+              3744
+            ]
+          },
+          "component": "dem-n28e085",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n28e085.2026.12.19.4e0df506.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "253f120e028081d918197c9043ff3a80",
+            "length": 1899392
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              1885868,
+              1894400
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              806,
+              1216
+            ],
+            "seek_table": 49
+          }
+        },
+        "hashes": {
+          "sha256": "4e0df5068eee176749dacded63d9ce5435a72af10eea2765124a8345be10d603"
+        },
+        "length": 1890509
+      },
+      "np.dem-n28e086.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            859911111,
+            280088888,
+            870044445,
+            282400000
+          ],
+          "component": "dem-n28e086",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n28e086.2026.12.19.d8e5d142.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "610483b872f58dfbb1d30e4a0680e58d",
+            "length": 529788
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              521016,
+              528604
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              744,
+              1152
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "d8e5d1427589b0c95f20efa7c868d9dc7eaae152c7f4780f4c47ad938443d137"
+        },
+        "length": 521793
+      },
+      "np.dem-n28e087.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            870044444,
+            280088888,
+            870755556,
+            280266667
+          ],
+          "component": "dem-n28e087",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n28e087.2026.12.19.1e565992.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "5149e65076833f8b613b432b4a889ff2",
+            "length": 13944
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              5451,
+              12760
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              741,
+              1152
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "1e56599214670da94db16537c94746647ae8cdb7961088e09fdd6feac6adf5c2"
+        },
+        "length": 6225
+      },
+      "np.dem-n29e080.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            800177777,
+            290044444,
+            809955556,
+            300000000
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              5610,
+              5568
+            ]
+          },
+          "component": "dem-n29e080",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n29e080.2026.12.19.f425f160.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "bc9b1e681afb1c805ec18e65d26d0030",
+            "length": 2834080
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              2819010,
+              2827264
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              800,
+              1216
+            ],
+            "seek_table": 57
+          }
+        },
+        "hashes": {
+          "sha256": "f425f1609db590621c4b14276276a9710930ee5af95f45a8d287a0cef86ea8fa"
+        },
+        "length": 2825477
+      },
+      "np.dem-n29e081.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            809955555,
+            290044444,
+            819911112,
+            300000000
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              7882,
+              7840
+            ]
+          },
+          "component": "dem-n29e081",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n29e081.2026.12.19.509bd27a.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "83ca0fb68dde3b16cc52978dc1c5eec2",
+            "length": 3995840
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              3979281,
+              3986752
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              804,
+              1216
+            ],
+            "seek_table": 65
+          }
+        },
+        "hashes": {
+          "sha256": "509bd27aaa55ced25b7a1f5c8b71045bb6db026430c21274fc54c50ddb426459"
+        },
+        "length": 3988032
+      },
+      "np.dem-n29e082.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            819911111,
+            290044444,
+            830044445,
+            300000000
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              7882,
+              7840
+            ]
+          },
+          "component": "dem-n29e082",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n29e082.2026.12.19.c3f790c7.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "50eacb4c63a6612d8c14e0a529528ce2",
+            "length": 3995648
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              3979070,
+              3986560
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              803,
+              1216
+            ],
+            "seek_table": 65
+          }
+        },
+        "hashes": {
+          "sha256": "c3f790c7227df5baf2e09dc87ae269eeaf5aa59e08273d450247c44b5ca52d44"
+        },
+        "length": 3987820
+      },
+      "np.dem-n29e083.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            830044444,
+            290044444,
+            840000000,
+            297333334
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              3210,
+              3168
+            ]
+          },
+          "component": "dem-n29e083",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n29e083.2026.12.19.171da007.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "4c36d7fa0880f1f8c56ddcdd598fc35c",
+            "length": 1593984
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              1581454,
+              1589568
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              796,
+              1216
+            ],
+            "seek_table": 49
+          }
+        },
+        "hashes": {
+          "sha256": "171da0072e678812533c9e7205e128312a71d091e9e0cf12811eda9d79ac5075"
+        },
+        "length": 1585509
+      },
+      "np.dem-n29e084.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            840000000,
+            290044444,
+            843022223,
+            293955556
+          ],
+          "component": "dem-n29e084",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n29e084.2026.12.19.cda41495.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "099a78588483c595d2fa84ea7dbae232",
+            "length": 290928
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              282536,
+              289744
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              741,
+              1152
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "cda41495d0982efd0af0359e69743245410a266657169c0303c99b9a4be7460f"
+        },
+        "length": 283310
+      },
+      "np.dem-n30e080.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            805333333,
+            300000000,
+            809955556,
+            303022223
+          ],
+          "component": "dem-n30e080",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n30e080.2026.12.19.faed23f6.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "c624d945af5adfe57e78f0a6cc6d35cf",
+            "length": 388500
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              379877,
+              387316
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              745,
+              1152
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "faed23f62f32b620f9a3e19ffc3bff59c8a817d4c766cc64b9598e215bf600c7"
+        },
+        "length": 380655
+      },
+      "np.dem-n30e081.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            809955555,
+            300000000,
+            819911112,
+            305155556
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              2717,
+              2688
+            ]
+          },
+          "component": "dem-n30e081",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n30e081.2026.12.19.7da7ce36.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "8dfbf805c803fca1ef27b70395e4a477",
+            "length": 1355616
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              1344029,
+              1351680
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              800,
+              1216
+            ],
+            "seek_table": 49
+          }
+        },
+        "hashes": {
+          "sha256": "7da7ce363503f154f25f12654f171f18ee8742d28ec3c46ec5b505cf0d1b978a"
+        },
+        "length": 1347595
+      },
+      "np.dem-n30e082.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            819911111,
+            300000000,
+            826311112,
+            304266667
+          ],
+          "component": "dem-n30e082",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n30e082.2026.12.19.5344bed2.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "681eb98543c588d08da775605781bdcd",
+            "length": 467148
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              458252,
+              465964
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              747,
+              1152
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "5344bed2732fa1f37f56d25f42aa495dfea8c8b6e08a7bc183706d5eee384afb"
+        },
+        "length": 459032
+      },
+      "np.places.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            800584671,
+            263477620,
+            882015500,
+            304471985
+          ],
+          "block_hashes": {
+            "for": [
+              "search",
+              "boundaries",
+              "admin-index",
+              "dem",
+              "substring",
+              "dem-tiers"
+            ],
+            "size": [
+              169615,
+              169600
+            ]
+          },
+          "component": "places",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.places.2026.12.19.6aeb0d42.tgd.zst",
+          "licence": "CC-BY-4.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "6d2f4f6bdc8ae1876b986d468e29b420",
+            "length": 98122924
+          },
+          "parts": {
+            "admin-index": [
+              [
+                1,
+                88183,
+                261120
+              ],
+              [
+                2,
+                153856,
+                361216
+              ],
+              [
+                3,
+                287370,
+                558208
+              ],
+              [
+                513,
+                8594,
+                23680,
+                20
+              ],
+              [
+                514,
+                16182,
+                33280,
+                20
+              ],
+              [
+                515,
+                38026,
+                59648,
+                20
+              ],
+              [
+                516,
+                135618,
+                167360,
+                20
+              ],
+              [
+                769,
+                4823,
+                17984,
+                100
+              ],
+              [
+                770,
+                8967,
+                23168,
+                100
+              ],
+              [
+                771,
+                22298,
+                38784,
+                100
+              ],
+              [
+                772,
+                78267,
+                103104,
+                100
+              ]
+            ],
+            "boundaries": [
+              [
+                1,
+                275419,
+                302464
+              ],
+              [
+                2,
+                482363,
+                525952
+              ],
+              [
+                3,
+                1022950,
+                1110400
+              ],
+              [
+                513,
+                41101,
+                45760,
+                20
+              ],
+              [
+                514,
+                76181,
+                83200,
+                20
+              ],
+              [
+                515,
+                177021,
+                186944,
+                20
+              ],
+              [
+                516,
+                500040,
+                528768,
+                20
+              ],
+              [
+                769,
+                14491,
+                17920,
+                100
+              ],
+              [
+                770,
+                26549,
+                31616,
+                100
+              ],
+              [
+                771,
+                62310,
+                68288,
+                100
+              ],
+              [
+                772,
+                177301,
+                192768,
+                100
+              ]
+            ],
+            "dem-tiers": [
+              [
+                30,
+                9687983,
+                9705228
+              ]
+            ],
+            "names": [
+              [
+                42,
+                203037,
+                403648
+              ],
+              [
+                25966,
+                496140,
+                1028480
+              ]
+            ],
+            "search": [
+              [
+                42,
+                288876,
+                614592
+              ],
+              [
+                25966,
+                598290,
+                974336
+              ]
+            ],
+            "substring": [
+              [
+                42,
+                282204,
+                388288
+              ],
+              [
+                25966,
+                638035,
+                803328
+              ]
+            ]
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "admin": [
+              114394,
+              370624
+            ],
+            "admin-index": [
+              1561473,
+              2713792
+            ],
+            "boundaries": [
+              5429327,
+              5878336
+            ],
+            "dem": [
+              50535446,
+              50595904
+            ],
+            "dem-coarse": [
+              518276,
+              526464
+            ],
+            "dem-tiers": [
+              27930141,
+              27973708
+            ],
+            "elevation": [
+              124462,
+              136896
+            ],
+            "extra": [
+              3103,
+              4096
+            ],
+            "names": [
+              1254687,
+              2438336
+            ],
+            "point": [
+              508671,
+              684608
+            ],
+            "search": [
+              1908578,
+              3003392
+            ],
+            "substring": [
+              2486009,
+              3067584
+            ],
+            "timezone": [
+              232,
+              7104
+            ],
+            "timezone-index": [
+              368542,
+              543232
+            ],
+            "tz-rules": [
+              248,
+              1984
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              3874,
+              7232
+            ],
+            "seek_table": 1281
+          }
+        },
+        "hashes": {
+          "sha256": "6aeb0d42bce31349937f2132c3ee94d995663c9b344189953ac17ce7254b873e"
+        },
+        "length": 92918359
+      }
+    },
+    "version": 3
+  }
+}

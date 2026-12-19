@@ -1,0 +1,1644 @@
+{
+  "signatures": [
+    {
+      "keyid": "1fc532e0fbb8aec537b7f25647634334f4e03c6496752b848d11a705d36ce663",
+      "sig": "e50427786077f1e8f13220298e34f24f3f1d046a38d13fc433a91c2f6066869d78b70d04822fc2e6b8f245ca29a99223e7c8d2e7d3306d746602370570f5bf01"
+    }
+  ],
+  "signed": {
+    "_type": "targets",
+    "expires": "2027-12-19T16:51:18Z",
+    "spec_version": "1.0.31",
+    "targets": {
+      "np.dem-n26e084.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            845866666,
+            267822222,
+            849955556,
+            269955556
+          ],
+          "component": "dem-n26e084",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n26e084.2026.12.19.14046873.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "0ddc7ce1c273bd7432c90be917d84b6b",
+            "length": 40344
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              30911,
+              38456
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1049,
+              1856
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "14046873af6d1c931161e092a9aeaeaa1a66e28720d4e4e05413e6794bf36330"
+        },
+        "length": 31993
+      },
+      "np.dem-n26e085.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            849955555,
+            264977777,
+            859911112,
+            269955556
+          ],
+          "component": "dem-n26e085",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n26e085.2026.12.19.12afba92.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "72780f01e5267bbc5e619c399d23a962",
+            "length": 363952
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              353056,
+              362064
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1047,
+              1856
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "12afba92f5d3bdb10366b0c1d1315e9db83fab8f3cabaff7a42b67ec48d46f0b"
+        },
+        "length": 354136
+      },
+      "np.dem-n26e086.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            859911111,
+            263555555,
+            870044445,
+            269955556
+          ],
+          "component": "dem-n26e086",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n26e086.2026.12.19.58480779.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "47980313f71fbb12035b1c2bb44054d7",
+            "length": 1036380
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              1026353,
+              1034492
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1047,
+              1856
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "58480779a2b9f4145b23e9d90694a8e316ab7b625d22a4ca12f8a74c77e8c647"
+        },
+        "length": 1027433
+      },
+      "np.dem-n26e087.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            870044444,
+            262844444,
+            880000000,
+            269955556
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              2698,
+              2656
+            ]
+          },
+          "component": "dem-n26e087",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n26e087.2026.12.19.f8abf55b.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "1fe44a66b35e7063b34bac873cb0101d",
+            "length": 1336000
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              1322514,
+              1331392
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1103,
+              1920
+            ],
+            "seek_table": 49
+          }
+        },
+        "hashes": {
+          "sha256": "f8abf55bfbc4196cbd60315f1bed3db1b99a8ebdf137f2ce4ca65fff6c3f2be2"
+        },
+        "length": 1326364
+      },
+      "np.dem-n26e088.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            880000000,
+            263022222,
+            882488889,
+            269955556
+          ],
+          "component": "dem-n26e088",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n26e088.2026.12.19.b85c5769.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "3ea1d2de21e74620af0d7d25ed2892a7",
+            "length": 319168
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              309963,
+              317280
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1051,
+              1856
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "b85c57694c0268716fd05866f1233b96a99a3e0d178f6d9519ac03d870fd2f87"
+        },
+        "length": 311047
+      },
+      "np.dem-n27e081.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            814577777,
+            277955555,
+            819911112,
+            280088889
+          ],
+          "component": "dem-n27e081",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n27e081.2026.12.19.395caff6.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "633b8d27b07d455a1d84c139fe7951e6",
+            "length": 120988
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              111656,
+              119100
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1050,
+              1856
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "395caff625dc56d3cc4b1c91cf803c60f6120c67456016b89b2f8fc1f8e9e7f0"
+        },
+        "length": 112739
+      },
+      "np.dem-n27e082.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            819911111,
+            273866666,
+            830044445,
+            280088889
+          ],
+          "component": "dem-n27e082",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n27e082.2026.12.19.a9201404.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "593cae85349450f0166a05b4a1de1807",
+            "length": 986536
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              976628,
+              984648
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1046,
+              1856
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "a920140467295db20618e4604533aad216dc25f59ee291102116d96cd89f59e9"
+        },
+        "length": 977707
+      },
+      "np.dem-n27e083.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            830044444,
+            272622222,
+            840000000,
+            280088889
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              3210,
+              3168
+            ]
+          },
+          "component": "dem-n27e083",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n27e083.2026.12.19.2d5942d3.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "0d13cf6585b406a09f44d7f3eab55eb2",
+            "length": 1602432
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              1589621,
+              1597312
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1105,
+              1920
+            ],
+            "seek_table": 49
+          }
+        },
+        "hashes": {
+          "sha256": "2d5942d31cf72857d526ec16df55059fdb8b7c6a9eaa729a2e06743d70938ed2"
+        },
+        "length": 1593985
+      },
+      "np.dem-n27e084.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            840000000,
+            269955555,
+            849955556,
+            280088889
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              4522,
+              4480
+            ]
+          },
+          "component": "dem-n27e084",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n27e084.2026.12.19.412767c3.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "e2c74b836436ce1cd89d6faa8b797353",
+            "length": 2275104
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              2260437,
+              2268672
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1103,
+              1920
+            ],
+            "seek_table": 57
+          }
+        },
+        "hashes": {
+          "sha256": "412767c3ce5c09c56692885339ab580b18563516590a87b70a0f1f63253ba91b"
+        },
+        "length": 2266119
+      },
+      "np.dem-n27e085.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            849955555,
+            269955555,
+            859911112,
+            280088889
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              6378,
+              6336
+            ]
+          },
+          "component": "dem-n27e085",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n27e085.2026.12.19.4e551b65.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "9f66027da514266273bcfad7cbe2bf7a",
+            "length": 3220128
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              3204378,
+              3211840
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1107,
+              1920
+            ],
+            "seek_table": 65
+          }
+        },
+        "hashes": {
+          "sha256": "4e551b65e85d7c4b90604000b98c06747f4b0190e7817ea0b31e4be693ba9447"
+        },
+        "length": 3211928
+      },
+      "np.dem-n27e086.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            859911111,
+            269955555,
+            870044445,
+            280088889
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              7146,
+              7104
+            ]
+          },
+          "component": "dem-n27e086",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n27e086.2026.12.19.708df392.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "5900201b0011c0b7e70b9744b823dd9b",
+            "length": 3629472
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              3612670,
+              3620416
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1102,
+              1920
+            ],
+            "seek_table": 65
+          }
+        },
+        "hashes": {
+          "sha256": "708df392f85008ce42800720c5f4885635f96d8292eea8ded40574d6e17f2b93"
+        },
+        "length": 3620983
+      },
+      "np.dem-n27e087.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            870044444,
+            269955555,
+            880000000,
+            280088889
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              6506,
+              6464
+            ]
+          },
+          "component": "dem-n27e087",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n27e087.2026.12.19.791b3948.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "5fec31fb48344cb3eaac83db2ff3a141",
+            "length": 3290912
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              3274621,
+              3282496
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1105,
+              1920
+            ],
+            "seek_table": 65
+          }
+        },
+        "hashes": {
+          "sha256": "791b3948951b38d751323f67d87c0240c7d03b331fc45ceb0daca2d5ee4f9ea5"
+        },
+        "length": 3282297
+      },
+      "np.dem-n27e088.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            880000000,
+            269955555,
+            882666667,
+            279733334
+          ],
+          "component": "dem-n27e088",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n27e088.2026.12.19.f986c65d.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "37026b84d9f1c6c08ab175f4e8eab78a",
+            "length": 605636
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              596235,
+              603748
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1045,
+              1856
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "f986c65d594f9da098069162993201d94d016b55344692001c334c7eca6e1731"
+        },
+        "length": 597313
+      },
+      "np.dem-n28e080.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            800000000,
+            283288888,
+            809955556,
+            290044445
+          ],
+          "component": "dem-n28e080",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n28e080.2026.12.19.c5c811e9.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "9a0b43e36dee14012fa17365a16a33e0",
+            "length": 929992
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              920148,
+              928104
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1046,
+              1856
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "c5c811e980aaf551ee9e1a932177e112cd2210a5c39b06324f0cf05dd2de648b"
+        },
+        "length": 921227
+      },
+      "np.dem-n28e081.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            809955555,
+            280088888,
+            819911112,
+            290044445
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              4938,
+              4896
+            ]
+          },
+          "component": "dem-n28e081",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n28e081.2026.12.19.40ebbd65.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "5bcb776c3ec3a9efc8bde6a522c7ede7",
+            "length": 2491904
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              2477411,
+              2485056
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1110,
+              1920
+            ],
+            "seek_table": 57
+          }
+        },
+        "hashes": {
+          "sha256": "40ebbd65ea01e3025a536687c89900f6295a962eadb2116c18ddf0c271121368"
+        },
+        "length": 2483516
+      },
+      "np.dem-n28e082.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            819911111,
+            280088888,
+            830044445,
+            290044445
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              6922,
+              6880
+            ]
+          },
+          "component": "dem-n28e082",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n28e082.2026.12.19.5c00d179.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "1ad89ddac7aa0940e27a43f103e86c20",
+            "length": 3503296
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              3486861,
+              3494464
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1105,
+              1920
+            ],
+            "seek_table": 65
+          }
+        },
+        "hashes": {
+          "sha256": "5c00d1799a2d05f4ff462b89b60911f8dcac5b4c99f5d90aacb175e27dc6d9e4"
+        },
+        "length": 3494953
+      },
+      "np.dem-n28e083.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            830044444,
+            280088888,
+            840000000,
+            290044445
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              6858,
+              6816
+            ]
+          },
+          "component": "dem-n28e083",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n28e083.2026.12.19.5846d564.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "e1e6a5d9774145793a05ddb7ac429745",
+            "length": 3478400
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              3461965,
+              3469632
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1103,
+              1920
+            ],
+            "seek_table": 65
+          }
+        },
+        "hashes": {
+          "sha256": "5846d564f1824acd87abe64af044bf8b0d970aef586843700d969cdb698f29c8"
+        },
+        "length": 3469991
+      },
+      "np.dem-n28e084.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            840000000,
+            280088888,
+            849955556,
+            290044445
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              5738,
+              5696
+            ]
+          },
+          "component": "dem-n28e084",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n28e084.2026.12.19.4250b90f.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "ceb70517041e16421a4d3b8d20d4cc9b",
+            "length": 2892512
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              2876628,
+              2884864
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1101,
+              1920
+            ],
+            "seek_table": 57
+          }
+        },
+        "hashes": {
+          "sha256": "4250b90f5a9fa0a54caddfdb1895702b4a194a3c4e66c68046f83c349b3962af"
+        },
+        "length": 2883524
+      },
+      "np.dem-n28e085.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            849955555,
+            280088888,
+            859911112,
+            287555556
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              3210,
+              3168
+            ]
+          },
+          "component": "dem-n28e085",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n28e085.2026.12.19.91bf1e74.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "3670685f87f3fa7173e055d5cf097996",
+            "length": 1601408
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              1587664,
+              1596288
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1102,
+              1920
+            ],
+            "seek_table": 49
+          }
+        },
+        "hashes": {
+          "sha256": "91bf1e74419760d11aca2e00869e5638d988dc5ff6c205f52b36100465261cff"
+        },
+        "length": 1592025
+      },
+      "np.dem-n28e086.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            859911111,
+            280088888,
+            870044445,
+            282400000
+          ],
+          "component": "dem-n28e086",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n28e086.2026.12.19.854ec8ef.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "2755915d30728f54a4dacfba70af6976",
+            "length": 445792
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              436309,
+              443904
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1047,
+              1856
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "854ec8efaeff511e3591ed61a1135df11e1c089f290f85c99599994162706068"
+        },
+        "length": 437389
+      },
+      "np.dem-n28e087.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            870044444,
+            280088888,
+            870755556,
+            280266667
+          ],
+          "component": "dem-n28e087",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n28e087.2026.12.19.99dc7ddb.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "ee6d4ac18c7e83ef12257b1d987a7463",
+            "length": 14488
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              5292,
+              12600
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1046,
+              1856
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "99dc7ddb52118b4ab530eed3fb74a98e111fad5d898413bd93d279add851e82c"
+        },
+        "length": 6371
+      },
+      "np.dem-n29e080.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            800177777,
+            290044444,
+            809955556,
+            300000000
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              5354,
+              5312
+            ]
+          },
+          "component": "dem-n29e080",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n29e080.2026.12.19.603aa23d.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "fda89853b25e2462b270b1ad4e9435d4",
+            "length": 2708640
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              2692920,
+              2701376
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1106,
+              1920
+            ],
+            "seek_table": 57
+          }
+        },
+        "hashes": {
+          "sha256": "603aa23d02cf9e43c38c9c4f0c06126670f79922e6a9c6b65adb1e93af890736"
+        },
+        "length": 2699437
+      },
+      "np.dem-n29e081.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            809955555,
+            290044444,
+            819911112,
+            300000000
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              7018,
+              6976
+            ]
+          },
+          "component": "dem-n29e081",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n29e081.2026.12.19.cb4434b3.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "e029b677bf83145d34cca8ff18cd6cb4",
+            "length": 3553504
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              3536837,
+              3544576
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1107,
+              1920
+            ],
+            "seek_table": 65
+          }
+        },
+        "hashes": {
+          "sha256": "cb4434b32622a89e8f7a0762f128eefe389a04056c919f1489c8ae2a33d24d24"
+        },
+        "length": 3545027
+      },
+      "np.dem-n29e082.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            819911111,
+            290044444,
+            830044445,
+            300000000
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              6506,
+              6464
+            ]
+          },
+          "component": "dem-n29e082",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n29e082.2026.12.19.c86df66f.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "82c90073e1adacca422b190bb3885304",
+            "length": 3288992
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              3272806,
+              3280576
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1099,
+              1920
+            ],
+            "seek_table": 65
+          }
+        },
+        "hashes": {
+          "sha256": "c86df66fdab2b2e3e61cddf6f783bf7a48f0e003181991e3f6add12e0f9dcfa7"
+        },
+        "length": 3280476
+      },
+      "np.dem-n29e083.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            830044444,
+            290044444,
+            840000000,
+            297333334
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              2922,
+              2880
+            ]
+          },
+          "component": "dem-n29e083",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n29e083.2026.12.19.9f017519.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "2a64089b701867dd876a81c432b5f905",
+            "length": 1452064
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              1438897,
+              1447232
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1097,
+              1920
+            ],
+            "seek_table": 49
+          }
+        },
+        "hashes": {
+          "sha256": "9f017519f4f0c0956550b49d4d6ea2c5409c1607becff1d85ffb8aa4d538e67c"
+        },
+        "length": 1442965
+      },
+      "np.dem-n29e084.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            840000000,
+            290044444,
+            843022223,
+            293955556
+          ],
+          "component": "dem-n29e084",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n29e084.2026.12.19.3efadd80.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "890e14f447b6a08c0a0b3d06439ff73c",
+            "length": 265732
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              256641,
+              263844
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1042,
+              1856
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "3efadd807c25a061c4bd0d69f46f394dc01a2cbff613c914570b725830317afe"
+        },
+        "length": 257716
+      },
+      "np.dem-n30e080.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            805333333,
+            300000000,
+            809955556,
+            303022223
+          ],
+          "component": "dem-n30e080",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n30e080.2026.12.19.6dad1177.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "f4615d65b50507463c141cc75c5a0c39",
+            "length": 294284
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              284959,
+              292396
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1046,
+              1856
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "6dad11770b7e62fbdaaccd2e67a5fe436bb8e3cf9a4a021af9fe1e0966159835"
+        },
+        "length": 286038
+      },
+      "np.dem-n30e081.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            809955555,
+            300000000,
+            819911112,
+            305155556
+          ],
+          "block_hashes": {
+            "for": [
+              "dem"
+            ],
+            "size": [
+              2429,
+              2400
+            ]
+          },
+          "component": "dem-n30e081",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n30e081.2026.12.19.5abb0b37.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "f4d335eecd39b0c00d324cd15a59ef01",
+            "length": 1214400
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              1202379,
+              1210048
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1105,
+              1920
+            ],
+            "seek_table": 49
+          }
+        },
+        "hashes": {
+          "sha256": "5abb0b37c21421a40da76637581cb09f86792d59bdf832314a596ce6cfbfec72"
+        },
+        "length": 1205962
+      },
+      "np.dem-n30e082.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            819911111,
+            300000000,
+            826311112,
+            304266667
+          ],
+          "component": "dem-n30e082",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.dem-n30e082.2026.12.19.7686fe43.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "8864e219c2ea2df88cddf4afbf930935",
+            "length": 401972
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "dem": [
+              392386,
+              400084
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              1053,
+              1856
+            ],
+            "seek_table": 33
+          }
+        },
+        "hashes": {
+          "sha256": "7686fe432ba00a762d93931e6ff49189e6f47747f5e6abe45f81a9dac2b42bf4"
+        },
+        "length": 393472
+      },
+      "np.places.tgd": {
+        "custom": {
+          "address": "np",
+          "bbox": [
+            800584671,
+            263477620,
+            882015500,
+            304471985
+          ],
+          "block_hashes": {
+            "for": [
+              "names",
+              "search",
+              "boundaries",
+              "admin-index",
+              "dem",
+              "substring",
+              "dem-tiers"
+            ],
+            "size": [
+              193743,
+              193728
+            ]
+          },
+          "component": "places",
+          "deps": [],
+          "file": "catalog-2026.12.19/np.places.2026.12.19.2aa924bc.tgd.zst",
+          "licence": "ODbL-1.0",
+          "min_reader": 1,
+          "pack": {
+            "head": "44bba7108cb77941708063243d5da8f3",
+            "length": 113275204
+          },
+          "parts": {
+            "admin-index": [
+              [
+                1,
+                86711,
+                275136
+              ],
+              [
+                2,
+                174790,
+                385920
+              ],
+              [
+                3,
+                367831,
+                624064
+              ],
+              [
+                4,
+                926026,
+                1273856
+              ],
+              [
+                513,
+                13292,
+                29440,
+                20
+              ],
+              [
+                514,
+                27631,
+                44288,
+                20
+              ],
+              [
+                515,
+                65296,
+                91328,
+                20
+              ],
+              [
+                516,
+                215168,
+                259584,
+                20
+              ],
+              [
+                517,
+                740870,
+                855104,
+                20
+              ],
+              [
+                769,
+                9358,
+                22592,
+                100
+              ],
+              [
+                770,
+                18670,
+                33472,
+                100
+              ],
+              [
+                771,
+                48768,
+                68224,
+                100
+              ],
+              [
+                772,
+                160971,
+                195648,
+                100
+              ],
+              [
+                773,
+                552981,
+                643712,
+                100
+              ]
+            ],
+            "boundaries": [
+              [
+                1,
+                312394,
+                344320
+              ],
+              [
+                2,
+                555986,
+                611072
+              ],
+              [
+                3,
+                1218736,
+                1337280
+              ],
+              [
+                4,
+                3170515,
+                3495552
+              ],
+              [
+                513,
+                48240,
+                53312,
+                20
+              ],
+              [
+                514,
+                92887,
+                101696,
+                20
+              ],
+              [
+                515,
+                223711,
+                239360,
+                20
+              ],
+              [
+                516,
+                641912,
+                688384,
+                20
+              ],
+              [
+                517,
+                1643051,
+                1771008,
+                20
+              ],
+              [
+                769,
+                21135,
+                25536,
+                100
+              ],
+              [
+                770,
+                42283,
+                49280,
+                100
+              ],
+              [
+                771,
+                106808,
+                120384,
+                100
+              ],
+              [
+                772,
+                312937,
+                350720,
+                100
+              ],
+              [
+                773,
+                827047,
+                935232,
+                100
+              ]
+            ],
+            "dem-tiers": [
+              [
+                30,
+                9766731,
+                9784100
+              ]
+            ],
+            "names": [
+              [
+                42,
+                327548,
+                671616
+              ],
+              [
+                25966,
+                596857,
+                1217920
+              ]
+            ],
+            "search": [
+              [
+                42,
+                457214,
+                907712
+              ],
+              [
+                25966,
+                704155,
+                1152512
+              ]
+            ],
+            "substring": [
+              [
+                42,
+                457040,
+                602240
+              ],
+              [
+                25966,
+                719915,
+                897920
+              ]
+            ]
+          },
+          "release": "2026.12.19",
+          "schema": 1,
+          "sizes": {
+            "admin": [
+              346257,
+              449664
+            ],
+            "admin-index": [
+              5516928,
+              7457920
+            ],
+            "boundaries": [
+              15638580,
+              17208768
+            ],
+            "dem": [
+              46952996,
+              47013824
+            ],
+            "dem-coarse": [
+              518521,
+              526976
+            ],
+            "dem-tiers": [
+              27803425,
+              27847396
+            ],
+            "elevation": [
+              141008,
+              155904
+            ],
+            "extra": [
+              27117,
+              30784
+            ],
+            "names": [
+              1661901,
+              3427392
+            ],
+            "point": [
+              646225,
+              972928
+            ],
+            "postal": [
+              7285,
+              10176
+            ],
+            "search": [
+              2459833,
+              3922816
+            ],
+            "substring": [
+              3015643,
+              3697216
+            ],
+            "timezone": [
+              550,
+              8704
+            ],
+            "timezone-index": [
+              165233,
+              339264
+            ],
+            "tz-rules": [
+              564,
+              2688
+            ]
+          },
+          "transport": {
+            "encoding": "zstd-seekable",
+            "head": [
+              4790,
+              9024
+            ],
+            "seek_table": 1465
+          }
+        },
+        "hashes": {
+          "sha256": "2aa924bcb40441995eab09efd8b05ba42df6a46bf5a5b91b371aac287590136e"
+        },
+        "length": 105102064
+      }
+    },
+    "version": 4
+  }
+}
