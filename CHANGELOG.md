@@ -10,6 +10,8 @@ applied: a minor release could break the public API, and every break is listed u
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-19
+
 ### Fixed
 
 - Data: an admin unit read from OCHA COD-AB carries its name in the language the source
@@ -817,7 +819,8 @@ The first tagged version. Everything below is new.
 
 None: no version was released before this one.
 
-[Unreleased]: https://github.com/teispace/teigeodata/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/teispace/teigeodata/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/teispace/teigeodata/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/teispace/teigeodata/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/teispace/teigeodata/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/teispace/teigeodata/compare/v1.1.0...v1.2.0
