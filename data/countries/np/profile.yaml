@@ -65,6 +65,17 @@ former_unit_types:
     native: [{ lang: ne, script: Deva, text: "विकास क्षेत्र" }]
     evidence:
       - { kind: official, detail: "Constitution of Nepal 2072 (2015), Article 56 and Schedule 4" }
+  # The local bodies before 2017 (village development committees and the municipalities of
+  # then), merged into 753 local levels. Only the committee's word: नगरपालिका is still a
+  # current type. Sources class them, so a record classed only so is the former body, not the
+  # local level of its name (D-427).
+  - english: Village Development Committee
+    level: 4
+    native: [{ lang: ne, script: Deva, text: "गाउँ विकास समिति" }]
+    source_classes: [A.ADM4H, Q1530705]
+    evidence:
+      - { kind: official, detail: "Local Level Restructuring Commission; the 753 local levels in force from 2017-03-10 (Nepal Gazette), replacing 3,157 VDCs and 217 municipalities" }
+      - { kind: usage, detail: "Wikidata Q1530705: 3,438 Nepal items, dissolved 2017-03-10 (P576), read 2026-12-19; GeoNames A.ADM4H: 3,981 Nepal records, against 3,973 pre-2017 bodies in Kosi v1.0" }
 unit_types:
   - id: metropolitan_city
     level: 3
@@ -85,6 +96,7 @@ unit_types:
     native: [{ lang: ne, script: Deva, text: "नगरपालिका" }]
     expected_count: 276
     source_codes: { codab: "3" }
+    source_classes: [Q3492039]
   - id: rural_municipality
     level: 3
     english: Rural Municipality
@@ -92,6 +104,7 @@ unit_types:
     expected_count: 460
     abbreviations: [{ text: RM, status: proposed }]
     source_codes: { codab: "4" }
+    source_classes: [Q29467088]
   - id: protected_area
     level: 3
     english: Protected area

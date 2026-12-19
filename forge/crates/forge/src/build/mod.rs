@@ -790,6 +790,12 @@ pub(crate) struct Profile {
     /// The English and native names of the unit types the country no longer has, folded (its
     /// zones): a record named as one never links to a current unit (D-421).
     pub(crate) former_words: Vec<String>,
+    /// The source classes of the former unit types (Nepal's village committees: `GeoNames`
+    /// `A.ADM4H`, Wikidata `Q1530705`), each with the type's level (D-427).
+    pub(crate) former_classes: Vec<(String, u8)>,
+    /// The source classes of the current unit types (Wikidata's `Q29467088`, a rural
+    /// municipality of Nepal): a record of one states a current unit (D-427).
+    pub(crate) current_classes: Vec<String>,
     /// Per source family (`codab`): where a unit's code holds its unit type.
     pub(crate) unit_codes: BTreeMap<String, CodeSlice>,
     /// Native-script generics, folded, each with its Latin spellings, folded.
@@ -813,6 +819,9 @@ pub(crate) struct UnitType {
     /// Per source family, the code of this type.
     #[serde(default)]
     pub(crate) source_codes: BTreeMap<String, String>,
+    /// The classes a point source gives units of this type (`Q29467088`), D-427.
+    #[serde(default)]
+    pub(crate) source_classes: Vec<String>,
 }
 
 /// The part of a unit's code that holds its unit type.
@@ -828,6 +837,17 @@ fn folded<'w>(words: impl Iterator<Item = &'w str>) -> Vec<String> {
     w.sort();
     w.dedup();
     w
+}
+
+/// The source classes of `types`, each with the level `of` gives (D-427).
+fn classes<T>(types: &[T], of: impl Fn(&T) -> (&Vec<String>, u8)) -> Vec<(String, u8)> {
+    types
+        .iter()
+        .flat_map(|t| {
+            let (classes, level) = of(t);
+            classes.iter().map(move |c| (c.clone(), level))
+        })
+        .collect()
 }
 
 /// The English and native names of the former unit types, folded (D-421).
@@ -879,6 +899,9 @@ pub(crate) struct Labelled {
     pub(crate) english: String,
     #[serde(default)]
     pub(crate) native: Vec<NativeWord>,
+    /// A former type's classes in the point sources (`A.ADM4H`), D-427.
+    #[serde(default)]
+    pub(crate) source_classes: Vec<String>,
 }
 
 /// A type word in a native script.
@@ -964,6 +987,11 @@ impl Profile {
                     .filter(|t| !t.contains(char::is_whitespace))
             })),
             former_words: former_words(&p.former_unit_types),
+            former_classes: classes(&p.former_unit_types, |t| (&t.source_classes, t.level)),
+            current_classes: classes(&p.unit_types, |u| (&u.source_classes, 0))
+                .into_iter()
+                .map(|(c, _)| c)
+                .collect(),
             stated_levels: {
                 let levels = p
                     .admin_levels

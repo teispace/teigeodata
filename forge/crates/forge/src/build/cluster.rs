@@ -320,18 +320,23 @@ pub(super) fn admin_cluster(
         );
     }
     let texts: Vec<&str> = all.iter().map(|n| n.text.as_str()).collect();
+    // A cluster a source classes only as a former unit type (Nepal's village committees) is
+    // that former unit, never the current unit of its name (D-427).
+    let former = units.former_by_class(recs.iter().map(|(r, _, _)| r.class.as_str()));
     let unit = if class == Class::Country {
         Some(None)
+    } else if former.is_some() {
+        None
     } else {
         units.find(class, seed, &texts, rules).map(Some)
     };
     let Some(unit) = unit else {
-        return match class {
-            Class::Former(n) => {
+        return match (class, former) {
+            (Class::Former(n), _) | (_, Some(n)) => {
                 counts.former += 1;
                 Admin::Former(n)
             }
-            Class::Division => {
+            (Class::Division, None) => {
                 counts.divisions += 1;
                 Admin::Division
             }

@@ -147,6 +147,10 @@ pub(super) struct Units<'a> {
     words: &'a [(String, u8)],
     /// The profile's former unit type words, folded (D-421).
     former: &'a [String],
+    /// The source classes of the former unit types, each with its type's level (D-427).
+    former_classes: &'a [(String, u8)],
+    /// The source classes that state a current unit (D-427).
+    current_classes: &'a [String],
 }
 
 impl<'a> Units<'a> {
@@ -181,6 +185,8 @@ impl<'a> Units<'a> {
             levels,
             words: &[],
             former: &[],
+            former_classes: &[],
+            current_classes: &[],
         }
     }
 
@@ -194,6 +200,45 @@ impl<'a> Units<'a> {
         Self::new(places, levels, rules)
             .stating(&profile.stated_levels)
             .refusing(&profile.former_words)
+            .classing(&profile.former_classes, &profile.current_classes)
+    }
+
+    /// The units telling former records by their source classes (D-427): `former`, each with
+    /// its type's level, and `current`, the classes that state a current unit.
+    pub(super) const fn classing(
+        mut self,
+        former: &'a [(String, u8)],
+        current: &'a [String],
+    ) -> Self {
+        self.former_classes = former;
+        self.current_classes = current;
+        self
+    }
+
+    /// The level of the former unit type a cluster of records with these source classes is,
+    /// when one record has a former type's class and none states a current unit (D-427).
+    ///
+    /// A source class may list several (`Q1530705|Q29467088`, Wikidata's item of a village
+    /// committee that is also today's rural municipality): such a record states a current unit,
+    /// and the cluster links as before. A `GeoNames` `ADM<n>` (no `H`) states a current unit.
+    pub(super) fn former_by_class<'c>(&self, classes: impl Iterator<Item = &'c str>) -> Option<u8> {
+        if self.former_classes.is_empty() {
+            return None;
+        }
+        let mut former = None;
+        for class in classes {
+            for c in class.split('|') {
+                if matches!(Class::of(c), Class::Current(_) | Class::Country)
+                    || self.current_classes.iter().any(|k| k == c)
+                {
+                    return None;
+                }
+                if let Some((_, level)) = self.former_classes.iter().find(|(k, _)| k == c) {
+                    former.get_or_insert(*level);
+                }
+            }
+        }
+        former
     }
 
     /// The units refusing a record named as a former unit type (`words`, folded; D-421).
@@ -396,6 +441,38 @@ mod tests {
     /// TG-21: a record of no class whose name ends in a level word links to the unit of that
     /// level, though a deeper unit of the name holds the same point; with no such word, the
     /// deepest, as before. D-421: a record named as a former unit type never links.
+    /// D-427: a cluster classed only as a former unit type is that former unit; one record
+    /// stating a current unit (a current class, a `GeoNames` `ADM<n>`) lets it link as before.
+    #[test]
+    fn a_cluster_classed_as_a_former_type_is_that_former_unit() {
+        let mut rules = Rules::new(None, None);
+        rules.finish();
+        let former = [("A.ADM4H".to_string(), 4), ("Q1530705".to_string(), 4)];
+        let current = ["Q29467088".to_string()];
+        let units = Units::new(&[], &[], &rules).classing(&former, &current);
+        let of = |classes: &[&str]| units.former_by_class(classes.iter().copied());
+        assert_eq!(of(&["A.ADM4H"]), Some(4));
+        assert_eq!(of(&["", "Q1530705"]), Some(4));
+        assert_eq!(
+            of(&["A.ADM4H", "Q1530705|Q29467088"]),
+            None,
+            "also today's unit"
+        );
+        assert_eq!(
+            of(&["A.ADM4H", "A.ADM3"]),
+            None,
+            "GeoNames states a current unit"
+        );
+        assert_eq!(of(&["A.ADM3H"]), None, "a class the profile does not list");
+        assert_eq!(of(&[]), None);
+        let plain = Units::new(&[], &[], &rules);
+        assert_eq!(
+            plain.former_by_class(["A.ADM4H"].into_iter()),
+            None,
+            "no profile classes"
+        );
+    }
+
     #[test]
     fn a_record_states_its_level_by_its_name() {
         let square = |key: &str, number: u8| {

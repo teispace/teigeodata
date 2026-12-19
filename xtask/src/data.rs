@@ -136,8 +136,14 @@ pub(crate) struct AdminLevel {
 #[serde(deny_unknown_fields)]
 struct FormerUnitType {
     english: String,
+    /// The level the type had, required with `source_classes` (D-427).
+    #[serde(default)]
+    level: u8,
     #[serde(default)]
     native: Vec<Native>,
+    /// The classes point sources give units of this type (`A.ADM4H`), D-427.
+    #[serde(default)]
+    source_classes: Vec<String>,
     evidence: Vec<Evidence>,
 }
 
@@ -157,6 +163,9 @@ struct UnitType {
     /// Source adapter ID → the code that source uses for this unit type.
     #[serde(default)]
     source_codes: BTreeMap<String, String>,
+    /// The classes point sources give units of this type (`Q29467088`), D-427.
+    #[serde(default)]
+    source_classes: Vec<String>,
 }
 
 /// A short text with a review status and evidence (abbreviations, droppable suffixes).
@@ -524,6 +533,17 @@ fn check_former_types(p: &Profile, out: &mut Vec<String>) {
         for n in &f.native {
             native(&at, n, &p.scripts, out);
         }
+        if !f.source_classes.is_empty() && f.level == 0 {
+            out.push(format!("{at}: source_classes need the level the type had"));
+        }
+        for c in &f.source_classes {
+            if c.trim().is_empty() || c.contains('|') {
+                out.push(format!("{at}: source class `{c}` must be one class"));
+            }
+            if p.unit_types.iter().any(|u| u.source_classes.contains(c)) {
+                out.push(format!("{at}: `{c}` is also a current unit type's class"));
+            }
+        }
     }
 }
 
@@ -724,6 +744,12 @@ unit_types:
     level: 3
     english: Municipality
     source_codes: { codab: "3" }
+    source_classes: [Q3492039]
+former_unit_types:
+  - english: Village Development Committee
+    level: 4
+    source_classes: [A.ADM4H]
+    evidence: [{ kind: official, detail: "replaced 2017-03-10" }]
 droppable_suffixes:
   - { text: Dham, status: proposed }
 latin_spellings:
@@ -805,6 +831,17 @@ sources:
                 "{ text: RM, status: accepted }",
                 "need evidence",
             ),
+            (
+                "    level: 4\n    source_classes",
+                "    source_classes",
+                "need the level",
+            ),
+            (
+                "[A.ADM4H]",
+                "[Q3492039]",
+                "also a current unit type's class",
+            ),
+            ("[A.ADM4H]", "[\"A.ADM4H|Q1\"]", "must be one class"),
             ("text: \"प्रदेश\"", "text: \"প্রদেশ\"", "outside Deva"),
             (
                 "{ text: v, means: b,",

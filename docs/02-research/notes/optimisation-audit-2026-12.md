@@ -155,10 +155,12 @@ a build parameter (`--step-mm`, per grid in the format) and needs no format chan
 - **D-417 withdrawn.** Its level-number rule moved Udayapur District's population to a local
   level in CI (run 50100859051); D-421 tells former units by their type words instead, so
   GeoNames' old district records link to today's districts again.
-- **Open: a former village committee still merges into the local level of its name** (as
-  before D-417). That keeps old-name search working (golden `LaxmipurPatari` at rank 1), but
-  the two are different units. Splitting them needs a type word or a source that says so,
-  and D-419 now keeps the local level's ID if they are split.
+- **Closed by D-427: a former village committee merged into the local level of its name.**
+  The sources say which is which: GeoNames classes the old bodies `A.ADM4H` and Wikidata
+  `Q1530705`. A cluster classed only so now stays a former unit; one whose records also state
+  today's unit (Wikidata's item of Laxmipur Patari is both) links as before, which keeps
+  old-name search (golden `LaxmipurPatari`). D-419 keeps the local levels' IDs. Measured in
+  the next CI data build.
 - **±2 m has not been run on Nepal's 45 tiles.** The figure is from the three research tiles,
   which bracket Nepal's measured 1.11–2.94 bits.
 
