@@ -9,6 +9,8 @@
 //!   with a reason (and nothing else can).
 //! - Every other crate under `crates/` inherits the main table (`[lints] workspace = true`), so
 //!   a crate cannot leave the check by writing a table of its own.
+//! - Every library a language loads forwards each of teigeodata-api's component features, so
+//!   any binding builds with only the components an app uses (D-291, tree-shaking).
 
 use std::fs;
 use std::path::Path;
@@ -43,6 +45,7 @@ pub(crate) fn check(root: &Path) -> Result<String, Vec<String>> {
         }
     }
     problems.extend(unlisted(root));
+    problems.extend(forwarded(&read));
     let version = crate::version::check(root).map_err(|p| problems.extend(p));
     match version {
         Ok(v) if problems.is_empty() => Ok(format!(
@@ -51,6 +54,54 @@ pub(crate) fn check(root: &Path) -> Result<String, Vec<String>> {
         )),
         _ => Err(problems),
     }
+}
+
+/// The libraries the languages load: each forwards every component feature of the API.
+const BINDINGS: &[&str] = &[
+    "crates/teigeodata-ffi/Cargo.toml",
+    "bindings/python/Cargo.toml",
+    "bindings/node/Cargo.toml",
+    "bindings/jvm/Cargo.toml",
+    "bindings/wasm/Cargo.toml",
+];
+
+/// Each component feature of teigeodata-api (its `components` list) a binding does not forward
+/// as `<c> = ["teigeodata-api/<c>"]`.
+fn forwarded(read: &impl Fn(&str) -> Result<toml::Table, String>) -> Vec<String> {
+    let api = match read("crates/teigeodata-api/Cargo.toml") {
+        Ok(t) => t,
+        Err(e) => return vec![e],
+    };
+    let names = |v: Option<&toml::Value>| -> Vec<String> {
+        v.and_then(toml::Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(|s| s.as_str().map(str::to_owned))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let components = names(at(&api, &["features", "components"]));
+    if components.is_empty() {
+        return vec!["crates/teigeodata-api/Cargo.toml: no `components` feature list".to_owned()];
+    }
+    let mut problems = Vec::new();
+    for rel in BINDINGS {
+        let t = match read(rel) {
+            Ok(t) => t,
+            Err(e) => {
+                problems.push(e);
+                continue;
+            }
+        };
+        for c in &components {
+            let want = vec![format!("teigeodata-api/{c}")];
+            if names(at(&t, &["features", c])) != want {
+                problems.push(format!("{rel}: needs `{c} = [\"teigeodata-api/{c}\"]`"));
+            }
+        }
+    }
+    problems
 }
 
 /// Every crate under `crates/` that neither inherits the main table nor is listed in `TABLES`.

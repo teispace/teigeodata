@@ -110,4 +110,15 @@ teigeodata-engine = { version = "1", default-features = false, features = ["mmap
 ```
 
 CI links such a build and checks that no search, names, outline or terrain code is in it. The
-browser package has a smaller `-lookup` build without name search.
+native library of every language has the same features (`components` is all of them, `store`
+the downloader), so a Python wheel, a Node addon, the JVM library or the C library can be built
+with only what your app queries:
+
+```sh
+maturin build --release --no-default-features --features search,timezone-index,tz-rules
+cargo build --release -p teigeodata-ffi --no-default-features --features timezone-index,tz-rules
+```
+
+A build without a component still has every function; a query that needs the missing one
+answers `MissingComponent`. The browser package ships a smaller `-lookup` build without name
+search.

@@ -21,6 +21,22 @@ store = ["teigeodata-api/store"]
 # Every pack component's queries (teigeodata-api's `components`, D-291); without it the
 # library answers only `point` queries.
 components = ["teigeodata-api/components"]
+# Or only some components, one feature each (a build answers as a layer without the others).
+elevation = ["teigeodata-api/elevation"]
+admin = ["teigeodata-api/admin"]
+names = ["teigeodata-api/names"]
+search = ["teigeodata-api/search"]
+timezone = ["teigeodata-api/timezone"]
+timezone-index = ["teigeodata-api/timezone-index"]
+boundaries = ["teigeodata-api/boundaries"]
+admin-index = ["teigeodata-api/admin-index"]
+dem = ["teigeodata-api/dem"]
+dem-coarse = ["teigeodata-api/dem-coarse"]
+dem-tiers = ["teigeodata-api/dem-tiers"]
+tz-rules = ["teigeodata-api/tz-rules"]
+postal = ["teigeodata-api/postal"]
+substring = ["teigeodata-api/substring"]
+extra = ["teigeodata-api/extra"]
 # The C ABI's fuzz harness (D-331): every `Engine` function with arguments from fuzz bytes,
 # under `cargo test` and libFuzzer (`fuzz/fuzz_targets/ffi.rs`).
 fuzz = ["components"]
