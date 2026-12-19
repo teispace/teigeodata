@@ -255,7 +255,7 @@ fn download(
     body: Option<&str>,
     partial: &Path,
 ) -> Result<Option<(String, u64)>, String> {
-    let check = s.query_params.get("response").map(String::as_str);
+    let check = response_check(s, body);
     let mut last = String::new();
     for attempt in 1..=ATTEMPTS {
         let Some(got) = get_to(url, body, partial)? else {
@@ -278,6 +278,18 @@ fn download(
     }
     let _ = fs::remove_file(partial);
     Err(format!("{}: tile {name}: {last}", s.id))
+}
+
+/// The response format a download is read and checked as: only an upstream response (a
+/// query, so a body) is read and its empty beams confirmed with the service. A mirror's bytes
+/// are a pinned response, checked by their hash, whose beams were confirmed when it was
+/// pinned; the mirror is no service to ask (data build 50479890113 sent the confirmation to
+/// GitHub and got 422).
+fn response_check<'s>(s: &'s Source, body: Option<&str>) -> Option<&'s str> {
+    s.query_params
+        .get("response")
+        .map(String::as_str)
+        .filter(|_| body.is_some())
 }
 
 /// Confirms with the server that every beam a `SlideRule` response could not read is absent
@@ -422,7 +434,19 @@ fn fetch_tile(
 
 #[cfg(test)]
 mod tests {
-    use super::{names_in, parse, parse_list, tile_name};
+    use super::{names_in, parse, parse_list, response_check, tile_name};
+
+    /// A `SlideRule` response is read and its empty beams confirmed only when it comes from the
+    /// service (a query body), never from the mirror's plain GET of pinned bytes.
+    #[test]
+    fn only_an_upstream_response_is_checked_with_the_service() {
+        let s: crate::lock::Source = toml::from_str(
+            "id = \"r\"\nkind = \"tileset\"\nurl = \"https://up/source/atl08x\"\nsha256 = \"ab\"\nsize = 1\nlicence_class = \"public-domain\"\nattribution = \"R\"\nquery_params = { response = \"sliderule\" }\n",
+        )
+        .unwrap();
+        assert_eq!(response_check(&s, Some("{}")), Some("sliderule"));
+        assert_eq!(response_check(&s, None), None, "a mirror GET");
+    }
 
     #[test]
     fn names_and_manifests() {
