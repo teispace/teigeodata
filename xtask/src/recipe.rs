@@ -280,14 +280,18 @@ mod tests {
     use super::check_text;
     use std::collections::BTreeSet;
 
-    #[test]
-    fn recipes_are_checked_against_the_lock() {
-        let pinned: BTreeSet<String> = ["a", "b", "c", "x"]
+    const GOOD: &str = "schema: teigeodata/build/v1\nadmin: a\npoints:\n  - { reader: osm, source: b }\n  - { reader: geonames, source: c, extra: [x] }\n";
+
+    fn pinned() -> BTreeSet<String> {
+        ["a", "b", "c", "x"]
             .iter()
             .map(|s| (*s).to_string())
-            .collect();
-        let good = "schema: teigeodata/build/v1\nadmin: a\npoints:\n  - { reader: osm, source: b }\n  - { reader: geonames, source: c, extra: [x] }\n";
-        assert_eq!(check_text(good, &pinned), Vec::<String>::new());
+            .collect()
+    }
+
+    #[test]
+    fn dem_options_need_a_dem_and_pinned_sources() {
+        let (pinned, good) = (pinned(), GOOD);
         let with_dem = format!("{good}extent: \"80,26,88,30\"\ndem: [x]\n");
         assert_eq!(check_text(&with_dem, &pinned), Vec::<String>::new());
         let tiers = format!("{with_dem}dem_tiers: [2, 3]\n");
@@ -322,6 +326,12 @@ mod tests {
             !check_text(&no_dem, &pinned).is_empty(),
             "tiers without a DEM"
         );
+    }
+
+    #[test]
+    fn recipes_are_checked_against_the_lock() {
+        let (pinned, good) = (pinned(), GOOD);
+        assert_eq!(check_text(good, &pinned), Vec::<String>::new());
         let with_budget = format!("{good}budget: {{ rss_mb: 4000, disk_mb: 2000 }}\n");
         assert_eq!(check_text(&with_budget, &pinned), Vec::<String>::new());
         let wire = format!("{good}wire_kb: {{ point: 550, timezone: 600 }}\n");

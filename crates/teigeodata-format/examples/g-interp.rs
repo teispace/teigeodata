@@ -139,8 +139,8 @@ pub fn sizes(dem: &Dem<'_>) {
     let side = g.side();
     let fam = Family::standard();
     let o = TileOptions::default();
-    let (mut b64, mut b32, mut d2, mut n64, mut nd2) = (0usize, 0usize, 0usize, 0usize, 0usize);
-    let (mut d3, mut nd3) = (0usize, 0usize);
+    let (mut b64, mut b32, mut d2, mut n64, mut n_d2) = (0usize, 0usize, 0usize, 0usize, 0usize);
+    let (mut d3, mut n_d3) = (0usize, 0usize);
     let mut s = DemScratch::new();
     for t in 0..(g.tile_rows * g.tile_cols) as usize {
         let Some(z) = dem.decode_tile(g.first_tile as usize + t, &mut s) else {
@@ -166,23 +166,23 @@ pub fn sizes(dem: &Dem<'_>) {
             .map(|(r, c)| z[3 * r * side + 3 * c])
             .collect();
         d3 += encode_tile(&q3, 4, &fam, &THRESHOLDS, &o).unwrap().len();
-        nd3 += q3.len();
+        n_d3 += q3.len();
         d2 += encode_tile(&q, 5, &fam, &THRESHOLDS, &o).unwrap().len();
-        nd2 += q.len();
+        n_d2 += q.len();
     }
     let bits = |b: usize, n: usize| b as f64 * 8.0 / n as f64;
     println!("1″ side 64: {b64} B, {:.3} bits/sample", bits(b64, n64));
     println!("1″ side 32: {b32} B, {:.3} bits/sample", bits(b32, n64));
     println!(
         "2″ side 32: {d2} B, {:.3} bits/sample, {:.1}% of 1″ side 64",
-        bits(d2, nd2),
+        bits(d2, n_d2),
         d2 as f64 * 100.0 / b64 as f64
     );
     // Scaled to the whole grid: a ninth of the 1″ posts at the 3″ tiles' rate.
-    let est3 = bits(d3, nd3) * n64 as f64 / 9.0 / 8.0;
+    let est3 = bits(d3, n_d3) * n64 as f64 / 9.0 / 8.0;
     println!(
         "3″ side 16: {:.3} bits/sample, about {est3:.0} B for the grid, {:.1}% of 1″ side 64",
-        bits(d3, nd3),
+        bits(d3, n_d3),
         est3 * 100.0 / b64 as f64
     );
 }
