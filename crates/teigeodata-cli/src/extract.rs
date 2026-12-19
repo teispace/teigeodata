@@ -279,7 +279,10 @@ pub(crate) fn run(
         to.display(),
         file.len(),
         refs.len(),
+        // The components the new pack holds, not every one asked for (a pack without tiers
+        // holds no `dem-tiers`).
         set.iter()
+            .filter(|c| c.kinds().iter().any(|k| refs.iter().any(|r| r.0 == *k)))
             .map(Component::name)
             .collect::<Vec<_>>()
             .join(",")

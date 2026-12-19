@@ -25,7 +25,7 @@ applied: a minor release could break the public API, and every break is listed u
 - Data: a unit the sources class only as a former type (Nepal's village development committees
   and municipalities before 2017) stays a former unit instead of merging into the local level
   of its name; a profile lists each former type's source classes (D-427).
-- `tgd status` lists the components a pack holds, not every one the install asked for.
+- `tgd status` and `tgd extract` list the components a pack holds, not every one asked for.
 
 ### Changed
 
