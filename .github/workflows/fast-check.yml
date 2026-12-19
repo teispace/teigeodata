@@ -258,6 +258,25 @@ jobs:
       - name: The coverage and country pages match the pinned pack and data/countries
         run: cargo xtask data-pages --check
 
+  # Z5 (ADR-0015): an engine built for timezone lookup alone links no search, names, boundary,
+  # terrain or postal code (tools/size-probe; the full build is the control).
+  tree-shaking:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain (from rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            .
+            tools/size-probe
+      - name: Z5
+        run: cargo xtask tree-shaking
+
   deny:
     runs-on: ubuntu-latest
     timeout-minutes: 10

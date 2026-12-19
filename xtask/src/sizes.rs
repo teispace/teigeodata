@@ -127,11 +127,21 @@ fn kb(bytes: u64) -> String {
 
 /// Builds the probe with `features` for `target` (native when `None`); its size.
 fn build(probe: &Path, features: &str, target: Option<&str>) -> Result<Size, String> {
+    let profile = if target.is_some() { "wasm" } else { "release" };
+    measure(&compile(probe, features, target, profile)?)
+}
+
+/// Builds the probe with `features` for `target` under `profile`; the library's path.
+fn compile(
+    probe: &Path,
+    features: &str,
+    target: Option<&str>,
+    profile: &str,
+) -> Result<PathBuf, String> {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
     let mut cmd = Command::new(cargo);
     cmd.current_dir(probe)
         .args(["build", "--quiet", "--locked"]);
-    let profile = if target.is_some() { "wasm" } else { "release" };
     cmd.args(["--profile", profile]);
     if let Some(t) = target {
         cmd.args(["--target", t]);
@@ -143,7 +153,67 @@ fn build(probe: &Path, features: &str, target: Option<&str>) -> Result<Size, Str
     if !status.success() {
         return Err(format!("cargo build exited with {status}"));
     }
-    measure(&artifact(probe, target, profile)?)
+    artifact(probe, target, profile)
+}
+
+/// Z5's modules a timezone-only app must not link: name search and its index, names,
+/// boundaries, terrain and postal codes (ADR-0015).
+const NOT_FOR_TZ: [&str; 10] = [
+    "teigeodata_format::search::",
+    "teigeodata_engine::search::",
+    "teigeodata_names::",
+    "fst::",
+    "teigeodata_format::names::",
+    "teigeodata_format::arcs::",
+    "teigeodata_format::polygons::",
+    "teigeodata_format::poly_index::",
+    "teigeodata_format::dem::",
+    "teigeodata_format::postal::",
+];
+
+/// `cargo xtask tree-shaking`: Z5 ([benchmarks](../../docs/06-engineering/benchmarks.md)). The
+/// probe built with the engine's timezone features alone, calling `tz_at`, links none of
+/// [`NOT_FOR_TZ`]; the probe with every feature links each of them, so the check sees what it
+/// looks for. Symbols are listed with `nm --demangle` from the `symbols` profile (as shipped,
+/// not stripped).
+pub(crate) fn tree_shaking(root: &Path) -> Result<String, Vec<String>> {
+    let probe = root.join("tools/size-probe");
+    let symbols = |features: &str| -> Result<(String, u64), String> {
+        let lib = compile(&probe, features, None, "symbols")?;
+        let out = Command::new("nm")
+            .arg("--demangle")
+            .arg(&lib)
+            .output()
+            .map_err(|e| format!("nm: {e}"))?;
+        if !out.status.success() {
+            return Err(format!("nm exited with {}", out.status));
+        }
+        let size = fs::metadata(&lib).map_err(|e| e.to_string())?.len();
+        // Copied out: the next build writes the same path.
+        Ok((String::from_utf8_lossy(&out.stdout).into_owned(), size))
+    };
+    let (tz, tz_bytes) = symbols("engine-tz").map_err(|e| vec![e])?;
+    let (all, all_bytes) = symbols("engine-all").map_err(|e| vec![e])?;
+    let mut problems = Vec::new();
+    for m in NOT_FOR_TZ {
+        if tz.contains(m) {
+            problems.push(format!("Z5: the timezone-only engine links `{m}`"));
+        }
+        if !all.contains(m) {
+            problems.push(format!(
+                "Z5: the full engine links no `{m}`, so the check cannot see it: update NOT_FOR_TZ"
+            ));
+        }
+    }
+    if !problems.is_empty() {
+        return Err(problems);
+    }
+    Ok(format!(
+        "Z5 ok: the timezone-only engine links none of {} modules the full one does ({} against {})",
+        NOT_FOR_TZ.len(),
+        kb(tz_bytes),
+        kb(all_bytes)
+    ))
 }
 
 /// `tgd`'s feature sets, the default last so `target/release/tgd` ends as it ships.

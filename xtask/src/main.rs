@@ -227,6 +227,9 @@ Tasks:
                     writes them for the site's measured page.
   sizes --tgd       The tgd binary with neither, either and both servers (features serve
                     and mcp), stripped, raw and gzipped (phase 6.4, D-320).
+  tree-shaking      Z5 (ADR-0015): the engine built for timezone lookup alone links no
+                    search, names, boundary, terrain or postal code; the full build links
+                    each, so the check sees them.
   help              Show this message.
 ";
 
@@ -275,6 +278,7 @@ fn main() -> ExitCode {
         "playground" => report(playground::run(&root, rest)),
         "docs-examples" => report(docs_examples::run(&root, rest)),
         "data-pages" => report(data_pages::run(&root, rest)),
+        "tree-shaking" => report(sizes::tree_shaking(&root)),
         "sizes" if rest.iter().any(|a| a == "--tgd") => {
             report(sizes::tgd(&root, &root.join("target/sizes-tgd")))
         }

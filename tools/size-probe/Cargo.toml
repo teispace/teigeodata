@@ -35,6 +35,9 @@ reader = ["verify", "signature", "sections", "blobs"]
 engine-points = ["dep:teigeodata-engine"]
 # The engine with every query.
 engine-all = ["engine-points", "teigeodata-engine/default"]
+# Z5: the engine built for timezone lookup alone (the timezone at a point and its rules): it
+# must link no search, names, boundary or terrain code (`cargo xtask tree-shaking`).
+engine-tz = ["engine-points", "teigeodata-engine/timezone-index", "teigeodata-engine/tz-rules"]
 
 [dependencies]
 ed25519-dalek = { version = "3.0.0", default-features = false, optional = true }
@@ -52,3 +55,8 @@ strip = "symbols"
 [profile.wasm]
 inherits = "release"
 opt-level = "s"
+
+# Z5: as shipped, with the symbol names kept so the linked code can be listed.
+[profile.symbols]
+inherits = "release"
+strip = "none"

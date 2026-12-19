@@ -182,6 +182,19 @@ pub unsafe extern "C" fn tg_engine_points(
     got + k
 }
 
+/// Z5: the timezone at a point, from an engine built with only the timezone features.
+#[cfg(feature = "engine-tz")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tg_engine_tz(p: *const u8, n: usize, lat: i32, lon: i32) -> usize {
+    use teigeodata_core::{E7, Point};
+    let Some(e) = engine(p, n, true) else {
+        return 0;
+    };
+    Point::<E7>::from_units(lat, lon)
+        .and_then(|at| e.tz_at(at).ok().flatten())
+        .map_or(0, |z| z.row as usize)
+}
+
 #[cfg(feature = "engine-all")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tg_engine_all(
@@ -216,6 +229,11 @@ pub unsafe extern "C" fn tg_engine_all(
         sum += e
             .admin_at(at.to_e7(), &mut s, &mut out)
             .map_or(0, |_| out.len());
+        sum += e
+            .elevation_at(at.to_e7(), &mut s)
+            .ok()
+            .flatten()
+            .map_or(0, |h| h.meters as usize);
     }
     let q = core::str::from_utf8(unsafe { bytes(p, n.min(8)) }).unwrap_or("kathmandu");
     sum + e.search(q, 5, &mut s, &mut hits).map_or(0, |()| hits.len())
