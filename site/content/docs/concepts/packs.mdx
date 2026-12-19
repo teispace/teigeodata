@@ -41,6 +41,7 @@ instead of answering wrongly.
 | `admin-index` | The admin units at any point | `boundaries` |
 | `elevation` | Each place's height | `point` |
 | `dem`, `dem-coarse` | Elevation grids: a country's terrain, and a coarse grid of the world | |
+| `dem-tiers` | The country's terrain at coarser posts (2″, 3″), installed in place of `dem` | |
 | `timezone` | Each place's timezone | `point`, `tz-rules` |
 | `timezone-index` | The timezone at any point | `point`, `tz-rules` |
 | `tz-rules` | The tzdb rules: offsets at any instant, local times | |
@@ -85,7 +86,9 @@ splits packs and compares). Typical stacks:
   and the full detail of the countries you serve.
 - **A world baseline plus country packs** downloaded on demand: the user opens "Dubai", the
   app installs the UAE pack, and the engine answers from both.
-- **Terrain packs** (`dem`) added over the coarse world grid where heights must be precise.
+- **Terrain** where heights must be precise, over the coarse world grid: a country's grid, a
+  coarser tier of it, or **terrain cells** (`np.dem-n27e085`), the 1″ grid of one 1° cell
+  each, for the area around your users. See [Build your own pack](/docs/guides/build-your-pack).
 
 Layers can be added and removed while other threads query: each change publishes a new snapshot,
 and queries already running finish on the one they started with.
