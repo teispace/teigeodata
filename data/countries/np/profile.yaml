@@ -68,7 +68,8 @@ former_unit_types:
   # The local bodies before 2017 (village development committees and the municipalities of
   # then), merged into 753 local levels. Only the committee's word: नगरपालिका is still a
   # current type. Sources class them, so a record classed only so is the former body, not the
-  # local level of its name (D-427).
+  # local level of its name (D-427), unless its name states a current type: a municipality of
+  # then ("Kathmandu N.P.") is the body today's municipality continues.
   - english: Village Development Committee
     level: 4
     native: [{ lang: ne, script: Deva, text: "गाउँ विकास समिति" }]
@@ -95,6 +96,13 @@ unit_types:
     english: Municipality
     native: [{ lang: ne, script: Deva, text: "नगरपालिका" }]
     expected_count: 276
+    # नगरपालिका, abbreviated "N.P.": GeoNames names the pre-2017 municipalities so ("Kathmandu
+    # N.P.", class A.ADM4H), each the body today's unit of that name continues (D-427).
+    abbreviations:
+      - text: N.P.
+        status: accepted
+        evidence:
+          - { kind: usage, detail: "GeoNames A.ADM4H: 53 Nepal records named '<town> N.P.' (Kathmandu, Lalitpur, Biratnagar, Dharan), read 2026-12-19; Nagarpalika, the Nepali word, abbreviated" }
     source_codes: { codab: "3" }
     source_classes: [Q3492039]
   - id: rural_municipality

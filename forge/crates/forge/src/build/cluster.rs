@@ -322,7 +322,10 @@ pub(super) fn admin_cluster(
     let texts: Vec<&str> = all.iter().map(|n| n.text.as_str()).collect();
     // A cluster a source classes only as a former unit type (Nepal's village committees) is
     // that former unit, never the current unit of its name (D-427).
-    let former = units.former_by_class(recs.iter().map(|(r, _, _)| r.class.as_str()));
+    let former = units.former_by_class(
+        recs.iter()
+            .map(|(r, _, _)| (r.class.as_str(), r.name.as_str())),
+    );
     let unit = if class == Class::Country {
         Some(None)
     } else if former.is_some() {

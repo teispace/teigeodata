@@ -215,18 +215,25 @@ impl<'a> Units<'a> {
         self
     }
 
-    /// The level of the former unit type a cluster of records with these source classes is,
+    /// The level of the former unit type a cluster of records, each `(source class, name)`, is,
     /// when one record has a former type's class and none states a current unit (D-427).
     ///
     /// A source class may list several (`Q1530705|Q29467088`, Wikidata's item of a village
     /// committee that is also today's rural municipality): such a record states a current unit,
     /// and the cluster links as before. A `GeoNames` `ADM<n>` (no `H`) states a current unit.
-    pub(super) fn former_by_class<'c>(&self, classes: impl Iterator<Item = &'c str>) -> Option<u8> {
+    /// So does a record whose name states another level than the former type's: `GeoNames`
+    /// classes the municipalities of then as Nepal's committees are (`ADM4H`), but names them
+    /// "Kathmandu N.P.", the body today's municipality continues.
+    pub(super) fn former_by_class<'c>(
+        &self,
+        records: impl Iterator<Item = (&'c str, &'c str)>,
+    ) -> Option<u8> {
         if self.former_classes.is_empty() {
             return None;
         }
         let mut former = None;
-        for class in classes {
+        for (class, name) in records {
+            let stated = stated_level(&[name], self.words);
             for c in class.split('|') {
                 if matches!(Class::of(c), Class::Current(_) | Class::Country)
                     || self.current_classes.iter().any(|k| k == c)
@@ -234,6 +241,9 @@ impl<'a> Units<'a> {
                     return None;
                 }
                 if let Some((_, level)) = self.former_classes.iter().find(|(k, _)| k == c) {
+                    if stated.is_some_and(|l| l != *level) {
+                        return None;
+                    }
                     former.get_or_insert(*level);
                 }
             }
@@ -449,8 +459,12 @@ mod tests {
         rules.finish();
         let former = [("A.ADM4H".to_string(), 4), ("Q1530705".to_string(), 4)];
         let current = ["Q29467088".to_string()];
-        let units = Units::new(&[], &[], &rules).classing(&former, &current);
-        let of = |classes: &[&str]| units.former_by_class(classes.iter().copied());
+        let words = ["Municipality", "N.P."].map(|w| (teigeodata_names::fold(w), 3));
+        let units = Units::new(&[], &[], &rules)
+            .classing(&former, &current)
+            .stating(&words);
+        let of =
+            |classes: &[&str]| units.former_by_class(classes.iter().map(|c| (*c, "Bardaghat")));
         assert_eq!(of(&["A.ADM4H"]), Some(4));
         assert_eq!(of(&["", "Q1530705"]), Some(4));
         assert_eq!(
@@ -464,10 +478,15 @@ mod tests {
             "GeoNames states a current unit"
         );
         assert_eq!(of(&["A.ADM3H"]), None, "a class the profile does not list");
+        // A municipality of then, named so: the body today's municipality continues.
+        let named = |name: &str| units.former_by_class([("A.ADM4H", name)].into_iter());
+        assert_eq!(named("Kathmandu N.P."), None);
+        assert_eq!(named("Kathmandu Municipality"), None);
+        assert_eq!(named("Bardaghat"), Some(4));
         assert_eq!(of(&[]), None);
         let plain = Units::new(&[], &[], &rules);
         assert_eq!(
-            plain.former_by_class(["A.ADM4H"].into_iter()),
+            plain.former_by_class([("A.ADM4H", "Bardaghat")].into_iter()),
             None,
             "no profile classes"
         );

@@ -993,22 +993,25 @@ impl Profile {
                 .map(|(c, _)| c)
                 .collect(),
             stated_levels: {
+                let none: &[Term] = &[];
                 let levels = p
                     .admin_levels
                     .iter()
-                    .map(|l| (l.level, &l.english, &l.native));
+                    .map(|l| (l.level, &l.english, &l.native, none));
+                // A unit type's abbreviation states its level too ("Kathmandu N.P.", D-427).
                 let types = p
                     .unit_types
                     .iter()
-                    .map(|u| (u.level, &u.english, &u.native));
+                    .map(|u| (u.level, &u.english, &u.native, u.abbreviations.as_slice()));
                 let mut w: Vec<(String, u8)> = levels
                     .chain(types)
-                    .filter(|(level, _, _)| *level > 0)
-                    .flat_map(|(level, english, native)| {
+                    .filter(|(level, _, _, _)| *level > 0)
+                    .flat_map(|(level, english, native, short)| {
                         native
                             .iter()
                             .map(|n| n.text.as_str())
                             .chain([english.as_str()])
+                            .chain(short.iter().map(|a| a.text.as_str()))
                             .map(fold)
                             .filter(|w| !w.is_empty())
                             .map(move |w| (w, level))
