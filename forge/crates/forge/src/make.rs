@@ -79,6 +79,9 @@ pub(crate) struct Recipe {
     /// Whether the DEM is also cut into packs of one 1° cell each (D-425).
     #[serde(default)]
     dem_cells: bool,
+    /// The independent ground reference the pack's DEM is gated against (G-ELEV-P90, D-428).
+    #[serde(default)]
+    elevation_reference: Option<ElevationReference>,
     /// The population grid admin units' modelled population comes from (D-123).
     #[serde(default)]
     population: Option<String>,
@@ -572,6 +575,14 @@ fn tile_box(extent: &str) -> Result<String, String> {
     ))
 }
 
+/// A recipe's ground reference for G-ELEV-P90 (D-428): a tileset of reference heights and the
+/// geoid that turns them into the DEM's datum.
+#[derive(Deserialize)]
+struct ElevationReference {
+    source: String,
+    geoid: String,
+}
+
 /// The build's arguments from the recipe: the admin source, and the timezone source, DEM and
 /// population grid when named. The DEM and grid are passed in the lite build too, whose
 /// licence gate then reports them as not read.
@@ -683,6 +694,15 @@ fn fetch_inputs(
     for id in rule_sources(lock, tz_of(recipe, lock, lite)?)? {
         if !ids.contains(&id) {
             ids.push(id);
+        }
+    }
+    // G-ELEV-P90's reference and geoid: read by the gate only, never into the pack (D-428).
+    let has_dem = dem_of(recipe, lock, lite)?.is_some();
+    if let Some(e) = recipe.elevation_reference.as_ref().filter(|_| has_dem) {
+        for id in [&e.source, &e.geoid] {
+            if !ids.contains(id) {
+                ids.push(id.clone());
+            }
         }
     }
     // What the country's transliteration profiles train on (D-228).
@@ -832,6 +852,7 @@ pub(crate) fn run(root: &Path, args: &[String]) -> Result<String, String> {
     r.step("build", (&dir, &stamp, Some(&owns)), &bk, || {
         build::run(root, &build_args)
     })?;
+    elevation_gate(root, &recipe, (cc, lite), (&lock, &bk), &mut r)?;
     // baseline: the country's slice of the embedded baseline, from the pack just built.
     if let Some(b) = &recipe.baseline {
         let seed = file("--key")?;
@@ -851,6 +872,39 @@ pub(crate) fn run(root: &Path, args: &[String]) -> Result<String, String> {
         t,
         recipe.budget.as_ref(),
     )
+}
+
+/// G-ELEV-P90 (D-428): the pack just built, its DEM against the recipe's ground reference
+/// when the recipe names one and the build has a DEM; cached on the build's key and the
+/// reference's pins.
+fn elevation_gate(
+    root: &Path,
+    recipe: &Recipe,
+    (cc, lite): (&str, bool),
+    (lock, bk): (&Lock, &str),
+    r: &mut Runner,
+) -> Result<(), String> {
+    let has_dem = dem_of(recipe, lock, lite)?.is_some();
+    let Some(e) = recipe.elevation_reference.as_ref().filter(|_| has_dem) else {
+        return Ok(());
+    };
+    let build_name = if lite { "lite" } else { "main" };
+    let pack = root
+        .join("data/build/pack")
+        .join(cc)
+        .join(format!("{cc}-places-{build_name}.tgd"));
+    let gk = key(&[
+        b"elevation-gate",
+        CODE_BUILD,
+        bk.as_bytes(),
+        &pinned(lock, &[e.source.as_str(), e.geoid.as_str()])?,
+    ]);
+    let at = root
+        .join("data/build/dem-ref")
+        .join(format!("{cc}-{build_name}"));
+    r.step("elevation-gate", (&at, ".key", None), &gk, || {
+        dem::reference::gate_pack(root, &pack, &e.source, &e.geoid)
+    })
 }
 
 /// The split a `--split` build follows (D-191): part of the build stage's key.

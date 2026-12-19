@@ -12,6 +12,7 @@
 //! forge correction-guard <source> <record> <field>  a correction's guard for a record field
 //! forge dem <tileset> <points> [...]             DEM heights against stated elevations
 //! forge dem-ref <dem> <ref> <geoid> [<boundary>]  the DEM against a ground reference
+//! forge dem-ref --pack <pack> <ref> <geoid>      G-ELEV-P90: a pack's DEM against it, gated (D-428)
 //! forge geoid <source> <lat> <lon> [...]          geoid undulation N at points
 //! forge build <cc> --release <v> --admin <b> …    write and check a country's pack
 //! forge buildings <reader> <source> <extent>    one point per building, clipped
@@ -205,6 +206,10 @@ fn stage(root: &Path, args: &[String]) -> Option<Result<String, String>> {
         "dem-coarse" => build::dem_coarse::run(args.get(1..).unwrap_or_default()),
         "dem-cells" => build::dem_cells::run(args.get(1..).unwrap_or_default()),
         "dem-ref" => match (args.get(1), args.get(2), args.get(3)) {
+            (Some(flag), Some(pack), Some(r)) if flag == "--pack" => match args.get(4) {
+                Some(g) => dem::reference::gate_pack(root, Path::new(pack), r, g),
+                None => Err("usage: forge dem-ref --pack <pack.tgd> <reference-tileset> <geoid-source>".into()),
+            },
             (Some(d), Some(r), Some(g)) => {
                 dem::reference::run(root, d, r, g, args.get(4).map(String::as_str))
             }

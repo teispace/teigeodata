@@ -56,6 +56,8 @@ ones on every pull request, the slow ones nightly, and all of them before a rele
 | point in polygon | every place lies in exactly one region per covered admin level; unassigned places listed and capped | data build |
 | conflation | precision ≥ 0.98 and recall ≥ 0.95 on labelled pairs (targets set from spike S5) | data build |
 | corrections | no stale correction unreviewed for longer than one release ([ADR-0036](../03-decisions/adr/ADR-0036-corrections-as-data.md)) | data build |
+| G-ELEV-P90 | the pack's DEM, read as an app reads it, against the recipe's independent ground reference (Nepal: ICESat-2 ATL08, 2023) in EGM2008 heights: P90 \|Δ\| ≤ 50 m over at least 1,000 points, reported by slope, land cover, snow, day and height band (D-428) | data build (`forge make`) |
+| G-PEAK | reported, not gated: surveyed summit heights against the DEM's highest sample within 90 m, P10/P50/P90 (Nepal main 2026-12-19: 789 stated, 672 taken; −34, 16, 82 m). The heights shipped are gated by the summit rule in the pack's read-back (D-201) | data build |
 | G-INTERP | each terrain tier, read as an app reads it, adds at most 4 m P90 per factor of coarsening over the DEM (2″: 8 m, 3″: 12 m), on every fifth post both ways; the pack report prints P50/P90/P99 (D-423) | data build |
 | budget | every forge stage within its declared disk and RSS budget; every CI shard at least 30 % under 6 h | data build |
 | sync | the 15 trust and install gates of [ADR-0037](../03-decisions/adr/ADR-0037-keys-and-hosting.md) (rollback, freeze, crash during install, resume against a host that ignores `If-Range`, …) | PR touching `sync` |

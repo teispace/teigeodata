@@ -37,6 +37,9 @@ struct Recipe {
     /// Whether the DEM is also cut into packs of one 1° cell each (D-425).
     #[serde(default)]
     dem_cells: bool,
+    /// The ground reference the pack's DEM is gated against (G-ELEV-P90, D-428).
+    #[serde(default)]
+    elevation_reference: Option<ElevationReference>,
     /// The population grid of admin units' modelled population (D-123).
     #[serde(default)]
     population: Option<String>,
@@ -112,6 +115,14 @@ fn extent_ok(text: &str) -> bool {
 }
 
 /// Every source the recipe names, with what it is for.
+/// A recipe's ground reference: a tileset of reference heights and its geoid (D-428).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ElevationReference {
+    source: String,
+    geoid: String,
+}
+
 fn named(r: &Recipe) -> Vec<(&'static str, &str)> {
     let mut named: Vec<(&'static str, &str)> = vec![("admin source", r.admin.as_str())];
     named.extend(r.timezones.iter().map(|t| ("timezone source", t.as_str())));
@@ -125,6 +136,10 @@ fn named(r: &Recipe) -> Vec<(&'static str, &str)> {
             .map(|b| ("buildings source", b.source.as_str())),
     );
     named.extend(r.dem.iter().map(|d| ("DEM tileset", d.as_str())));
+    if let Some(e) = &r.elevation_reference {
+        named.push(("elevation reference", e.source.as_str()));
+        named.push(("elevation reference geoid", e.geoid.as_str()));
+    }
     named.extend(r.population.iter().map(|p| ("population grid", p.as_str())));
     named.extend(
         r.baseline
@@ -205,6 +220,9 @@ pub(crate) fn check_text(text: &str, pinned: &BTreeSet<String>) -> Vec<String> {
     if r.dem_cells && r.dem.is_empty() {
         out.push("dem_cells need a DEM to cut".into());
     }
+    if r.elevation_reference.is_some() && r.dem.is_empty() {
+        out.push("elevation_reference needs a DEM to gate".into());
+    }
     if !r.dem_tiers.is_empty() && r.dem.is_empty() {
         out.push("dem_tiers need a DEM to make them from".into());
     }
@@ -280,6 +298,20 @@ mod tests {
         }
         let cells = format!("{with_dem}dem_cells: true\n");
         assert_eq!(check_text(&cells, &pinned), Vec::<String>::new());
+        let reference = "elevation_reference: { source: x, geoid: c }\n";
+        assert_eq!(
+            check_text(&format!("{with_dem}{reference}"), &pinned),
+            Vec::<String>::new()
+        );
+        assert!(
+            !check_text(&format!("{good}{reference}"), &pinned).is_empty(),
+            "no DEM"
+        );
+        let unpinned = format!("{with_dem}elevation_reference: {{ source: zz, geoid: c }}\n");
+        assert!(
+            !check_text(&unpinned, &pinned).is_empty(),
+            "an unpinned reference"
+        );
         let cells_no_dem = format!("{good}dem_cells: true\n");
         assert!(
             !check_text(&cells_no_dem, &pinned).is_empty(),

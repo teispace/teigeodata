@@ -19,6 +19,9 @@ use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 use rayon::prelude::*;
 
 use super::{Grid, PARALLEL, SLOPE_BANDS};
+use teigeodata_core::{E7, Point as At};
+use teigeodata_format::dem::{Dem, DemScratch};
+
 use crate::geoid::Geoid;
 use crate::lock::Lock;
 use crate::record::{bools, column, e7, f32s, i32s, write_table};
@@ -219,10 +222,6 @@ pub(crate) fn run(
         .into_iter()
         .map(|t| (t.name.clone(), t))
         .collect();
-    let refs: Vec<Tile> = tiles::manifest(root, lock.get(reference)?)?
-        .into_iter()
-        .filter(|t| t.sha256.is_some())
-        .collect();
     let open = |id: &str| {
         lock.get(id)
             .and_then(|g| Geoid::open_zip(&root.join("data/cache/store/sha256").join(&g.sha256)))
@@ -233,12 +232,97 @@ pub(crate) fn run(
         Some(g) if g != geoid => Some(open(g)?),
         _ => None,
     };
-    let geoid = open(geoid)?;
     let region = within
         .map(|b| crate::pip::Region::load(root, b))
         .transpose()?;
     let run = within.map_or_else(|| reference.to_string(), |b| format!("{reference}+{b}"));
-    let dir = root.join("data/build/dem-ref").join(dem).join(&run);
+    let heights = Heights::Tiles {
+        template,
+        tiles: &dem_tiles,
+        geoid: dem_geoid.as_ref(),
+    };
+    let (summary, _) = measure(
+        root,
+        (&heights, dem),
+        (reference, &run),
+        geoid,
+        region.as_ref(),
+    )?;
+    Ok(format!("{summary}\n{:.1?}", t.elapsed()))
+}
+
+/// The most a pack's DEM may be off the reference at nine points in ten (G-ELEV-P90): the
+/// maintainer's vertical target (P90 ≤ 50 m, D-062).
+pub(crate) const LE90_BUDGET_M: f64 = 50.0;
+
+/// The fewest reference points G-ELEV-P90 accepts: fewer is no measurement.
+const MIN_POINTS: u64 = 1_000;
+
+/// G-ELEV-P90 (D-428): the DEM section of the pack at `pack` against the reference tileset,
+/// as an app reads it (masked, quantised, interpolated). Returns the report with the gate's
+/// line; fails past [`LE90_BUDGET_M`] or with fewer than [`MIN_POINTS`] points.
+pub(crate) fn gate_pack(
+    root: &Path,
+    pack: &Path,
+    reference: &str,
+    geoid: &str,
+) -> Result<String, String> {
+    let t = Instant::now();
+    let bytes = fs::read(pack).map_err(|e| format!("{}: {e}", pack.display()))?;
+    let p = teigeodata_format::Pack::open(&bytes).map_err(|e| e.to_string())?;
+    let section = p
+        .section(teigeodata_format::Kind::DEM)
+        .ok_or("G-ELEV-P90 needs the pack's DEM")?;
+    let dem = Dem::open(&section).map_err(|e| e.to_string())?;
+    let name = pack
+        .file_name()
+        .map_or_else(|| "pack".into(), |n| n.to_string_lossy().into_owned());
+    let (summary, all) = measure(
+        root,
+        (&Heights::Pack(&dem), &format!("pack-{name}")),
+        (reference, reference),
+        geoid,
+        None,
+    )?;
+    let line = verdict(&all, reference).map_err(|e| format!("{e}\n{summary}"))?;
+    Ok(format!("{line} {:.1?}.\n\n{summary}", t.elapsed()))
+}
+
+/// G-ELEV-P90's line for the histogram of all points, or the failure: past the budget, or too
+/// few points to measure.
+fn verdict(all: &Hist, reference: &str) -> Result<String, String> {
+    let le90 = all.absolute(0.9);
+    let line = format!(
+        "G-ELEV-P90 (D-428): the pack's DEM against {reference} at {} points: P90 |Δ| {le90:.1} m (budget {LE90_BUDGET_M} m), bias {:+.1} m.",
+        all.n,
+        all.signed(0.5),
+    );
+    if all.n < MIN_POINTS {
+        return Err(format!("{line} Too few points (fewer than {MIN_POINTS})."));
+    }
+    if le90 > LE90_BUDGET_M {
+        return Err(format!("{line} Over budget."));
+    }
+    Ok(line)
+}
+
+/// Every reference tile against `heights`, `PARALLEL` at a time: the report, and the histogram
+/// of all points. Points go to `data/build/dem-ref/<dem>/<run>/`.
+fn measure(
+    root: &Path,
+    (heights, dem): (&Heights<'_>, &str),
+    (reference, run): (&str, &str),
+    geoid: &str,
+    region: Option<&crate::pip::Region>,
+) -> Result<(String, Hist), String> {
+    let lock = Lock::read(&root.join("data/sources.lock"))?;
+    let refs: Vec<Tile> = tiles::manifest(root, lock.get(reference)?)?
+        .into_iter()
+        .filter(|t| t.sha256.is_some())
+        .collect();
+    let g = lock.get(geoid)?;
+    let geoid = Geoid::open_zip(&root.join("data/cache/store/sha256").join(&g.sha256))?;
+    let dir = root.join("data/build/dem-ref").join(dem).join(run);
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(PARALLEL)
@@ -246,12 +330,10 @@ pub(crate) fn run(
         .map_err(|e| e.to_string())?;
     let ctx = Ctx {
         root,
-        template,
-        dem_tiles: &dem_tiles,
+        dem: heights,
         geoid: &geoid,
-        dem_geoid: dem_geoid.as_ref(),
         dir: &dir,
-        region: region.as_ref(),
+        region,
     };
     let parts: Vec<Part> = pool.install(|| {
         refs.par_iter()
@@ -271,19 +353,115 @@ pub(crate) fn run(
         totals.dropped += p.dropped;
         totals.empty_beams += p.empty_beams;
     }
-    let summary = report(dem, &run, &hists, &totals);
+    let summary = report(dem, run, &hists, &totals);
     fs::write(dir.join("summary.md"), &summary).map_err(|e| e.to_string())?;
-    Ok(format!("{summary}\n{:.1?}", t.elapsed()))
+    let all = hists.first().cloned().unwrap_or_else(Hist::new);
+    Ok((summary, all))
 }
 
 struct Ctx<'a> {
     root: &'a Path,
-    template: &'a str,
-    dem_tiles: &'a std::collections::BTreeMap<String, Tile>,
+    dem: &'a Heights<'a>,
     geoid: &'a Geoid,
-    dem_geoid: Option<&'a Geoid>,
     dir: &'a Path,
     region: Option<&'a crate::pip::Region>,
+}
+
+/// Where the DEM heights come from: the source tiles, or a pack's DEM section (G-ELEV-P90,
+/// D-428), which is what an app reads.
+enum Heights<'a> {
+    Tiles {
+        template: &'a str,
+        tiles: &'a std::collections::BTreeMap<String, Tile>,
+        /// The DEM's own geoid when it is not the reference's (EGM96 for NASADEM).
+        geoid: Option<&'a Geoid>,
+    },
+    Pack(&'a Dem<'a>),
+}
+
+/// One tile's reader of [`Heights`]: the open source tile, or the pack's scratch.
+enum Reader {
+    Tiles(Option<(String, Option<Grid>)>),
+    Pack(Box<DemScratch>),
+}
+
+/// Metres per degree of latitude (the slope's scale).
+const M_PER_DEG: f64 = 111_320.0;
+
+impl Heights<'_> {
+    fn reader(&self) -> Reader {
+        match self {
+            Self::Tiles { .. } => Reader::Tiles(None),
+            Self::Pack(_) => Reader::Pack(Box::new(DemScratch::new())),
+        }
+    }
+
+    /// The DEM's height (EGM2008, with `n_ref` the reference geoid there) and slope in
+    /// degrees at a point; `None` off the DEM, on a void, or where the slope has no posts.
+    fn sample(
+        &self,
+        root: &Path,
+        r: &mut Reader,
+        (lat, lon, n_ref): (f64, f64, f64),
+    ) -> Result<Option<(f32, f32)>, String> {
+        match (self, r) {
+            (
+                Self::Tiles {
+                    template,
+                    tiles,
+                    geoid,
+                },
+                Reader::Tiles(grid),
+            ) => {
+                #[allow(clippy::cast_possible_truncation, reason = "whole degrees")]
+                let name = tiles::tile_name(template, lon.floor() as i32, lat.floor() as i32);
+                if grid.as_ref().is_none_or(|(n, _)| *n != name) {
+                    let g = match tiles.get(&name).and_then(|t| tiles::tile_path(root, t)) {
+                        Some(p) => Some(Grid::open(&p)?),
+                        None => None,
+                    };
+                    *grid = Some((name, g));
+                }
+                let got = grid
+                    .as_ref()
+                    .and_then(|(_, g)| g.as_ref())
+                    .and_then(|g| g.sample(lon, lat));
+                #[allow(clippy::cast_possible_truncation, reason = "heights in metres")]
+                Ok(got.map(|(h, slope)| {
+                    let h = geoid.map_or(h, |g| {
+                        (f64::from(h) + g.undulation(lat, lon) - n_ref) as f32
+                    });
+                    (h, slope)
+                }))
+            }
+            (Self::Pack(dem), Reader::Pack(s)) => Ok(pack_sample(dem, s, lat, lon)),
+            _ => Err("a reader of another kind of heights".into()),
+        }
+    }
+}
+
+/// The pack DEM's height at a point and its slope from the heights one post (1″) away on each
+/// side, in degrees.
+fn pack_sample(dem: &Dem<'_>, s: &mut DemScratch, lat: f64, lon: f64) -> Option<(f32, f32)> {
+    const STEP: f64 = 1.0 / 3600.0;
+    let mut at = |dlat: f64, dlon: f64| {
+        let p = At::<E7>::from_degrees(lat + dlat, lon + dlon).ok()?;
+        dem.elevation(p, s)
+    };
+    let h = at(0.0, 0.0)?;
+    let (north, south) = (at(STEP, 0.0)?, at(-STEP, 0.0)?);
+    let (east, west) = (at(0.0, STEP)?, at(0.0, -STEP)?);
+    let my = 2.0 * STEP * M_PER_DEG;
+    let mx = my * lat.to_radians().cos();
+    let slope = ((east - west) / mx)
+        .hypot((north - south) / my)
+        .atan()
+        .to_degrees();
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "a height in metres, an angle"
+    )]
+    Some((h as f32, slope as f32))
 }
 
 impl Ctx<'_> {
@@ -306,7 +484,7 @@ impl Ctx<'_> {
         let mut hists = vec![Hist::new(); STRATA];
         let mut points = Vec::with_capacity(raw.len());
         // One DEM tile per reference tile: both are 1° cells on the same corners.
-        let mut grid: Option<(String, Option<Grid>)> = None;
+        let mut reader = self.dem.reader();
         let mut outside = 0;
         for (lat, lon, h, cover, snow, night) in raw {
             if let Some(reg) = self.region
@@ -315,34 +493,13 @@ impl Ctx<'_> {
                 outside += 1;
                 continue;
             }
-            #[allow(clippy::cast_possible_truncation, reason = "whole degrees")]
-            let name = tiles::tile_name(self.template, lon.floor() as i32, lat.floor() as i32);
-            if grid.as_ref().is_none_or(|(n, _)| *n != name) {
-                let g = match self
-                    .dem_tiles
-                    .get(&name)
-                    .and_then(|t| tiles::tile_path(self.root, t))
-                {
-                    Some(p) => Some(Grid::open(&p)?),
-                    None => None,
-                };
-                grid = Some((name, g));
-            }
-            let Some((dem, slope)) = grid
-                .as_ref()
-                .and_then(|(_, g)| g.as_ref())
-                .and_then(|g| g.sample(lon, lat))
+            let n_ref = self.geoid.undulation(lat, lon);
+            let Some((dem, slope)) = self.dem.sample(self.root, &mut reader, (lat, lon, n_ref))?
             else {
                 continue;
             };
-            let n_ref = self.geoid.undulation(lat, lon);
             #[allow(clippy::cast_possible_truncation, reason = "heights in metres")]
-            let (reference, dem) = (
-                (f64::from(h) - n_ref) as f32,
-                self.dem_geoid.map_or(dem, |g| {
-                    (f64::from(dem) + g.undulation(lat, lon) - n_ref) as f32
-                }),
-            );
+            let reference = (f64::from(h) - n_ref) as f32;
             let p = Point {
                 lat,
                 lon,
@@ -517,7 +674,80 @@ fn write_points(path: &Path, points: &[Point]) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::Hist;
+    #![allow(
+        clippy::unwrap_used,
+        clippy::cast_possible_truncation,
+        reason = "test code"
+    )]
+
+    use teigeodata_format::dem::{
+        self, DATUM_EGM2008, Dem, DemScratch, Family, Grid, GridInput, THRESHOLDS, TileOptions,
+    };
+    use teigeodata_format::{Kind, Section};
+
+    use super::{Hist, LE90_BUDGET_M, MIN_POINTS, pack_sample, verdict};
+
+    /// G-ELEV-P90 passes within the budget and fails past it or with too few points.
+    #[test]
+    fn the_gate_holds_the_budget_and_a_minimum_of_points() {
+        let hist = |n: u64, d: f64| {
+            let mut h = Hist::new();
+            for _ in 0..n {
+                h.add(d);
+            }
+            h
+        };
+        assert!(verdict(&hist(MIN_POINTS, 18.0), "ref").is_ok());
+        let over = verdict(&hist(MIN_POINTS, LE90_BUDGET_M + 1.0), "ref").unwrap_err();
+        assert!(over.contains("Over budget"), "{over}");
+        let few = verdict(&hist(MIN_POINTS - 1, 1.0), "ref").unwrap_err();
+        assert!(few.contains("Too few"), "{few}");
+    }
+
+    /// The pack sampler reads a plane rising 10 m a post southwards: its height between posts
+    /// and its slope, atan(10 m / 30.9 m) = 17.9°.
+    #[test]
+    fn a_pack_dem_gives_height_and_slope() {
+        let family = Family::standard();
+        let q: Vec<i32> = (0..4096_i32).map(|i| (i / 64) * 10).collect();
+        let code = dem::encode_tile(&q, 6, &family, &THRESHOLDS, &TileOptions::default()).unwrap();
+        let tiles = [Some(code.as_slice())];
+        let grid = Grid {
+            tile_row0: 1_406,
+            tile_col0: 10_125,
+            tile_rows: 1,
+            tile_cols: 1,
+            lat_step: 10,
+            lon_step: 10,
+            step_mm: 1_000,
+            datum: DATUM_EGM2008,
+            source: dem::Source::Nasadem.code(),
+            tile_log2: 6,
+            first_tile: 0,
+        };
+        let body = dem::encode(
+            &[GridInput {
+                grid,
+                tiles: &tiles,
+            }],
+            &family,
+            &THRESHOLDS,
+        )
+        .unwrap();
+        let d = Dem::open(&Section::unpacked(Kind::DEM, 1, &body)).unwrap();
+        // The tile's top edge is 1406 × 64″ south of 90° N; post row 32.5 lies below it.
+        let lat = 90.0 - (1_406.0 * 64.0 + 32.5) / 3600.0;
+        let lon = 32.0 / 3600.0;
+        let (h, slope) = pack_sample(&d, &mut DemScratch::new(), lat, lon).unwrap();
+        assert!((f64::from(h) - 325.0).abs() < 1.0, "{h}");
+        let want = (10.0_f64 / (111_320.0 / 3600.0)).atan().to_degrees();
+        assert!(
+            (f64::from(slope) - want).abs() < 0.5,
+            "{slope} against {want}"
+        );
+        // Off the grid: nothing.
+        assert!(pack_sample(&d, &mut DemScratch::new(), 10.0, 10.0).is_none());
+    }
 
     #[test]
     fn histogram_quantiles() {
