@@ -184,17 +184,10 @@ pub(crate) fn fetch(
         .get("parallel")
         .map_or(Ok(PARALLEL), |v| v.parse::<usize>())
         .map_err(|e| format!("{}: query_params.parallel: {e}", s.id))?;
-    let missing = |n: &String| {
-        known
-            .get(n)
-            .is_none_or(|t| t.sha256.is_some() && tile_path(root, t).is_none_or(|p| !p.is_file()))
-    };
-    // A token whenever a tile is to be downloaded: a mirror that lacks a tile falls back to
-    // upstream.
-    let token = match s.query_params.get("token_url") {
-        Some(u) if pin || names.iter().any(|(n, _, _)| missing(n)) => Some(read_token(u)?),
-        _ => None,
-    };
+    // A token only when a tile goes upstream, read once for every thread: a tile the mirror
+    // serves needs none, so a data build does not depend on the token service (data build
+    // 50496449444 failed on its 502 with every tile on the mirror).
+    let token = Token::new(s.query_params.get("token_url").map(String::as_str));
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(parallel.max(1))
         .build()
@@ -208,7 +201,7 @@ pub(crate) fn fetch(
                     url: urls.get(name).map(String::as_str),
                     lon: *lon,
                     lat: *lat,
-                    token: token.as_deref(),
+                    token: &token,
                 };
                 fetch_tile(root, s, &want, known.get(name), pin, verify)
             })
@@ -319,7 +312,33 @@ struct Want<'a> {
     url: Option<&'a str>,
     lon: i32,
     lat: i32,
-    token: Option<&'a str>,
+    token: &'a Token<'a>,
+}
+
+/// A source's read token, read from its `token_url` the first time a tile needs it.
+struct Token<'a> {
+    url: Option<&'a str>,
+    got: std::sync::OnceLock<Result<String, String>>,
+}
+
+impl<'a> Token<'a> {
+    const fn new(url: Option<&'a str>) -> Self {
+        Self {
+            url,
+            got: std::sync::OnceLock::new(),
+        }
+    }
+
+    /// The token, `None` for a source without one; read at the first call, then shared.
+    fn get(&self) -> Result<Option<&str>, String> {
+        let Some(url) = self.url else {
+            return Ok(None);
+        };
+        match self.got.get_or_init(|| read_token(url)) {
+            Ok(t) => Ok(Some(t.as_str())),
+            Err(e) => Err(e.clone()),
+        }
+    }
 }
 
 /// A short-lived anonymous read token from `url` (JSON `{"token": "…"}`).
@@ -375,9 +394,12 @@ fn fetch_tile(
     let base = want
         .url
         .map_or_else(|| s.url.replace("{tile}", name), str::to_string);
-    let upstream = match want.token {
-        None => base,
-        Some(t) => format!("{base}?{t}"),
+    // Only a tile going upstream asks for the token.
+    let upstream = || -> Result<String, String> {
+        Ok(match want.token.get()? {
+            None => base.clone(),
+            Some(t) => format!("{base}?{t}"),
+        })
     };
     let body = || -> Result<Option<String>, String> {
         let Some(template) = &s.query else {
@@ -407,7 +429,7 @@ fn fetch_tile(
     };
     let got = match from_mirror {
         Some(g) => Some(g),
-        None => download(s, name, &upstream, body()?.as_deref(), &partial)?,
+        None => download(s, name, &upstream()?, body()?.as_deref(), &partial)?,
     };
     let Some((hash, size)) = got else {
         return Ok(Tile {
@@ -434,7 +456,19 @@ fn fetch_tile(
 
 #[cfg(test)]
 mod tests {
-    use super::{names_in, parse, parse_list, response_check, tile_name};
+    use super::{Token, names_in, parse, parse_list, response_check, tile_name};
+
+    /// A source without a token URL needs none; one with a URL is not read until a tile asks
+    /// (a tile from the mirror never does), and a failed read is the error of every tile that
+    /// asks after it, read once.
+    #[test]
+    fn the_token_is_read_only_when_a_tile_goes_upstream() {
+        assert_eq!(Token::new(None).get(), Ok(None));
+        let t = Token::new(Some("http://127.0.0.1:9/token"));
+        assert!(t.got.get().is_none(), "not read when made");
+        let first = t.get().unwrap_err();
+        assert_eq!(t.get().unwrap_err(), first, "read once");
+    }
 
     /// A `SlideRule` response is read and its empty beams confirmed only when it comes from the
     /// service (a query body), never from the mirror's plain GET of pinned bytes.
