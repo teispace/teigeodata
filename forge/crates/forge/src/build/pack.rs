@@ -1320,7 +1320,11 @@ fn terrain(
 
 /// The pack's terrain tiers read back (D-423): as many as the build asked for, each decoding
 /// whole, the base part first, every grid at a whole multiple of the DEM's spacing.
-fn verify_tiers(p: &Pack<'_>, want: usize) -> Result<String, String> {
+fn verify_tiers(
+    p: &Pack<'_>,
+    fine: &teigeodata_format::dem::Dem<'_>,
+    want: usize,
+) -> Result<String, String> {
     let mut lines = Vec::new();
     for s in p.sections().filter(|s| s.kind() == Kind::DEM_TIERS) {
         let d = teigeodata_format::dem::Dem::open(&s).map_err(|e| format!("DEM_TIERS: {e}"))?;
@@ -1334,11 +1338,17 @@ fn verify_tiers(p: &Pack<'_>, want: usize) -> Result<String, String> {
                 g.lat_step
             ));
         }
+        let e = super::dem_coarse::g_interp(fine, &d)?;
         lines.push(format!(
-            "{}.{}″ {} B",
+            "{}.{}″ {} B, G-INTERP added error P50 {:.1} m, P90 {:.1} m (budget {:.0} m), P99 {:.1} m over {} points",
             g.lat_step / 10,
             g.lat_step % 10,
-            s.bytes().len()
+            s.bytes().len(),
+            e.p50,
+            e.p90,
+            e.budget,
+            e.p99,
+            e.n
         ));
     }
     if lines.len() != want {
@@ -1370,7 +1380,8 @@ fn verify_dem(
         .section(Kind::DEM_COARSE)
         .ok_or("a DEM without its coarse grid (D-225)")?;
     let coarse = super::dem_coarse::verify(&coarse, s, places)?;
-    Ok([dem, coarse, verify_tiers(p, tiers)?])
+    let fine = teigeodata_format::dem::Dem::open(s).map_err(|e| e.to_string())?;
+    Ok([dem, coarse, verify_tiers(p, &fine, tiers)?])
 }
 
 /// The pack's own DEM read back (D-192): `check`, then every row's height equals the masked

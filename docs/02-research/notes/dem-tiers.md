@@ -128,7 +128,12 @@ tier, `Choices::terrain` (`tgd install --terrain`, `Store::install_terrain` in e
 takes one tier in the DEM's place, a plain reinstall keeps it, and the journal records it
 (`terrain`, ignored by older readers); (5) G-INTERP as a CI gate with a budget per tier.
 Steps 1–4 are done (2026-12-19); data build 50221956889 built Nepal main and lite with tiers
-and passed every gate.
+and passed every gate. Step 5 is done as a forge gate (`dem_coarse::g_interp`): at every fifth
+post of the 1″ grid both ways, off the tier's own posts, `Dem::elevation` of the tier against
+the DEM's, into 0.1 m bins (bounded memory on any grid). A tier fails the build when its P90
+passes 4 m per factor (2″: 8 m, 3″: 12 m), set from Nepal's 3.0 m per factor; the pack report
+prints its P50, P90 and P99. It measures the read path, tile edges included, not the
+decimation alone as the research run did.
 
 Two compatibility traps found on the way: `Component::ALL` is a `[Component; 15]` whose length
 is part of its public type, so it stays as released (deprecated) beside the new

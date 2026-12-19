@@ -517,6 +517,120 @@ fn with_section(
     w.pack(&sections, None).map_err(e)
 }
 
+/// A tier's G-INTERP result (timezone-and-elevation §5.B.5, D-423).
+pub(crate) struct Interp {
+    pub(crate) n: u64,
+    pub(crate) p50: f64,
+    pub(crate) p90: f64,
+    pub(crate) p99: f64,
+    pub(crate) budget: f64,
+}
+
+/// The P90 a tier may add over the DEM, in metres per factor of coarsening: Nepal, about the
+/// steepest terrain there is, measured 3.0 (2″: 6.0 m, 3″: 9.3 m; research note dem-tiers).
+const TIER_P90_M_PER_FACTOR: f64 = 4.0;
+
+/// Every `STRIDE`-th post of the DEM, both ways, is a G-INTERP point.
+const STRIDE: usize = 5;
+
+/// G-INTERP on the read path: at posts of the DEM's grid that are not the tier's own posts,
+/// the height a reader interpolates from `tier` against the DEM's, as `Dem::elevation`
+/// answers both. Errors go to a histogram of 0.1 m bins, so memory is bounded on any grid.
+/// Fails past the budget ([`TIER_P90_M_PER_FACTOR`]).
+pub(crate) fn g_interp(fine: &Dem<'_>, tier: &Dem<'_>) -> Result<Interp, String> {
+    const BINS: usize = 10_000;
+    let (fg, tg) = (
+        fine.grid(0).ok_or("the DEM has no grid")?,
+        tier.grid(0).ok_or("DEM_TIERS: a tier with no grid")?,
+    );
+    if fg.lat_step == 0
+        || fg.lon_step == 0
+        || tg.lat_step % fg.lat_step != 0
+        || tg.lon_step % fg.lon_step != 0
+    {
+        return Err(format!(
+            "DEM_TIERS: a tier at {}×{} is not a multiple of the DEM's {}×{}",
+            tg.lat_step, tg.lon_step, fg.lat_step, fg.lon_step
+        ));
+    }
+    let factor = u64::from(tg.lat_step / fg.lat_step);
+    let budget = TIER_P90_M_PER_FACTOR * f64::from(tg.lat_step) / f64::from(fg.lat_step);
+    let side = fg.side() as u64;
+    let mut bins = vec![0_u64; BINS + 1];
+    let (mut points, mut fine_s, mut tier_s) = (0_u64, DemScratch::new(), DemScratch::new());
+    for tile_row in 0..u64::from(fg.tile_rows) {
+        for tile_col in 0..u64::from(fg.tile_cols) {
+            let row0 = (u64::from(fg.tile_row0) + tile_row) * side;
+            let col0 = (u64::from(fg.tile_col0) + tile_col) * side;
+            for row in (row0..row0 + side).step_by(STRIDE) {
+                for col in (col0..col0 + side).step_by(STRIDE) {
+                    if row % factor == 0 && col % factor == 0 {
+                        continue;
+                    }
+                    let Some(at) = post(row, col, &fg) else {
+                        continue;
+                    };
+                    let (Some(want), Some(got)) = (
+                        fine.elevation(at, &mut fine_s),
+                        tier.elevation(at, &mut tier_s),
+                    ) else {
+                        continue;
+                    };
+                    #[allow(
+                        clippy::cast_possible_truncation,
+                        clippy::cast_sign_loss,
+                        reason = "a non-negative error, clamped to the bins"
+                    )]
+                    let bin = (((want - got).abs() * 10.0) as usize).min(BINS);
+                    if let Some(count) = bins.get_mut(bin) {
+                        *count += 1;
+                    }
+                    points += 1;
+                }
+            }
+        }
+    }
+    if points == 0 {
+        return Err("DEM_TIERS: no point where both the DEM and the tier answer".into());
+    }
+    let percentile = |q: u64| {
+        let mut seen = 0;
+        #[allow(clippy::cast_precision_loss, reason = "a bin index below 10 001")]
+        bins.iter()
+            .position(|&count| {
+                seen += count;
+                seen * 100 >= q * points
+            })
+            .map_or(f64::INFINITY, |bin| bin as f64 / 10.0)
+    };
+    let e = Interp {
+        n: points,
+        p50: percentile(50),
+        p90: percentile(90),
+        p99: percentile(99),
+        budget,
+    };
+    if e.p90 > budget {
+        return Err(format!(
+            "DEM_TIERS: the {}.{}″ tier adds P90 {:.1} m over the DEM, past its budget of {budget:.0} m (G-INTERP)",
+            tg.lat_step / 10,
+            tg.lat_step % 10,
+            e.p90
+        ));
+    }
+    Ok(e)
+}
+
+/// The point of `grid`'s post at global row `row` from 90° N and column `col` from 180° W, to
+/// the nearest 1e-7° (0.1″ is 1e7 / 36000 of a degree).
+fn post(row: u64, col: u64, grid: &Grid) -> Option<Point<E7>> {
+    let lat = i64::try_from((row * u64::from(grid.lat_step) * 2500 + 4) / 9).ok()?;
+    let lon = i64::try_from((col * u64::from(grid.lon_step) * 2500 + 4) / 9).ok()?;
+    let lat = i32::try_from(900_000_000 - lat).ok()?;
+    let lon = i32::try_from(lon - 1_800_000_000).ok()?;
+    Point::<E7>::from_units(lat, lon)
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(
@@ -631,6 +745,26 @@ mod tests {
             }
         }
         assert_eq!(tiers(&body, tiles, &[]).unwrap().len(), 0);
+    }
+
+    /// G-INTERP (D-423): a tier of gentle terrain adds little and passes its budget; the
+    /// same tiers of terrain too rough for their spacing fail it, naming the tier.
+    #[test]
+    fn g_interp_passes_gentle_terrain_and_fails_rough() {
+        for (relief, pass) in [(5.0, true), (400.0, false)] {
+            let (body, tiles) = fine(relief);
+            let src = Dem::open(&Section::unpacked(Kind::DEM, tiles, &body)).unwrap();
+            for (_, _, n, b) in tiers(&body, tiles, &[2, 3]).unwrap() {
+                let tier = Dem::open(&Section::unpacked(Kind::DEM_TIERS, n, &b)).unwrap();
+                match super::g_interp(&src, &tier) {
+                    Ok(e) => {
+                        assert!(pass, "relief {relief}: P90 {}", e.p90);
+                        assert!(e.n > 100 && e.p90 <= e.budget && e.p50 <= e.p90);
+                    }
+                    Err(m) => assert!(!pass && m.contains("past its budget"), "{m}"),
+                }
+            }
+        }
     }
 
     const C: Coarse = Coarse {
