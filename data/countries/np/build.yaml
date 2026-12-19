@@ -32,6 +32,9 @@ dem: [copernicus-glo30-np, nasadem-np]
 # Terrain tiers beside the 1″ DEM (D-423): 2″ (18.7 MB, +6.0 m P90) and 3″ (about 11.1 MB,
 # +9.3 m P90), factors of the DEM's post spacing, finest first; a client installs one.
 dem_tiers: [2, 3]
+# Terrain cells (D-425): the DEM also as one pack per 1° cell, for apps that need the terrain
+# around their users only (Nepal: 29 cells, a median of 1.3 MB).
+dem_cells: true
 # The population grid of admin units' modelled population (D-123): WorldPop Global2 2025,
 # summed over each unit; it replaces a linked record's count off by more than 1.5×. Main build
 # only until its inputs are confirmed free of ODbL data (ADR-0030).

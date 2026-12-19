@@ -187,6 +187,10 @@ jobs:
           mkdir -p out
           cargo xtask ids save "$b" "out/ids-$b.tar.gz"
           cp data/build/pack/${{ matrix.cc }}/${{ matrix.cc }}-places-$b.tgd out/
+          # Terrain cells (D-425), when the recipe cuts them.
+          for f in data/build/pack/${{ matrix.cc }}/${{ matrix.cc }}-dem-*-"$b".tgd; do
+            if [ -f "$f" ]; then cp "$f" out/; fi
+          done
           for f in data/build/baseline/${{ matrix.cc }}/${{ matrix.cc }}-baseline-$b.tgd \
                    data/build/baseline/world/world-baseline-$b.tgd \
                    data/build/baseline/world/world-baseline-"$b"-geonames-cities5000-pop1000000-*.tgd \

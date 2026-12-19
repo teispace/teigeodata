@@ -135,6 +135,18 @@ passes 4 m per factor (2″: 8 m, 3″: 12 m), set from Nepal's 3.0 m per factor
 prints its P50, P90 and P99. It measures the read path, tile edges included, not the
 decimation alone as the research run did.
 
+**Measured in CI** (data build 50472802504, 2026-12-19), every gate passed:
+
+| Build | Tier | Bytes | P50 | P90 (budget) | P99 | Points |
+|---|---|--:|--:|--:|--:|--:|
+| main (GLO-30, DEM 47,013,796 B) | 2″ | 18,063,260 | 1.9 m | 5.9 m (8 m) | 11.9 m | 5,903,958 |
+| main | 3″ | 9,784,100 | 2.6 m | 9.3 m (12 m) | 19.1 m | 7,392,600 |
+| lite (NASADEM, DEM 50,595,872 B) | 2″ | 18,268,424 | 1.9 m | 5.9 m | 18.0 m | 5,903,958 |
+| lite | 3″ | 9,705,228 | 2.6 m | 9.3 m | 23.9 m | 7,392,600 |
+
+The 3″ tier came out smaller than the research estimate (9.8 MB against about 11.1 MB): the
+estimate scaled tiles of 16 posts, and the tier is coded in tiles of 64.
+
 Two compatibility traps found on the way: `Component::ALL` is a `[Component; 15]` whose length
 is part of its public type, so it stays as released (deprecated) beside the new
 `Component::EVERY`; and the C ABI cannot grow `tg_install_options`, so the tier is a scalar

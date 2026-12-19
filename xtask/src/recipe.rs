@@ -34,6 +34,9 @@ struct Recipe {
     /// The terrain tiers beside the DEM (D-423): factors of its post spacing, finest first.
     #[serde(default)]
     dem_tiers: Vec<u32>,
+    /// Whether the DEM is also cut into packs of one 1° cell each (D-425).
+    #[serde(default)]
+    dem_cells: bool,
     /// The population grid of admin units' modelled population (D-123).
     #[serde(default)]
     population: Option<String>,
@@ -199,6 +202,9 @@ pub(crate) fn check_text(text: &str, pinned: &BTreeSet<String>) -> Vec<String> {
     if r.extent.is_none() && !r.dem.is_empty() {
         out.push("a DEM needs an extent".into());
     }
+    if r.dem_cells && r.dem.is_empty() {
+        out.push("dem_cells need a DEM to cut".into());
+    }
     if !r.dem_tiers.is_empty() && r.dem.is_empty() {
         out.push("dem_tiers need a DEM to make them from".into());
     }
@@ -272,6 +278,13 @@ mod tests {
             let text = format!("{with_dem}dem_tiers: {bad}\n");
             assert!(!check_text(&text, &pinned).is_empty(), "{bad}");
         }
+        let cells = format!("{with_dem}dem_cells: true\n");
+        assert_eq!(check_text(&cells, &pinned), Vec::<String>::new());
+        let cells_no_dem = format!("{good}dem_cells: true\n");
+        assert!(
+            !check_text(&cells_no_dem, &pinned).is_empty(),
+            "cells without a DEM"
+        );
         let no_dem = format!("{good}dem_tiers: [2]\n");
         assert!(
             !check_text(&no_dem, &pinned).is_empty(),

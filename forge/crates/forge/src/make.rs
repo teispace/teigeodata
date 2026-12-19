@@ -76,6 +76,9 @@ pub(crate) struct Recipe {
     /// The terrain tiers beside the DEM (D-423): factors of its post spacing, finest first.
     #[serde(default)]
     dem_tiers: Vec<u32>,
+    /// Whether the DEM is also cut into packs of one 1° cell each (D-425).
+    #[serde(default)]
+    dem_cells: bool,
     /// The population grid admin units' modelled population comes from (D-123).
     #[serde(default)]
     population: Option<String>,
@@ -589,6 +592,10 @@ fn recipe_args(recipe: &Recipe, tz: Option<&str>, dem: Option<&str>) -> Vec<Stri
         ("--population", &recipe.population),
     ] {
         out.extend(id.iter().flat_map(|d| [flag.to_string(), d.clone()]));
+    }
+    // Cells only with a DEM to cut.
+    if dem.is_some() && recipe.dem_cells {
+        out.push("--dem-cells".into());
     }
     out
 }

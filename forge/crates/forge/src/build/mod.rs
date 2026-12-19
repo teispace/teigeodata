@@ -39,6 +39,7 @@ pub(crate) mod census;
 mod cluster;
 mod corrections;
 mod dedupe;
+pub(crate) mod dem_cells;
 pub(crate) mod dem_coarse;
 mod donor;
 mod elevation;
@@ -124,6 +125,8 @@ pub(crate) struct Args {
     /// The terrain tiers the pack carries beside its DEM (D-423): factors of the DEM's post
     /// spacing, finest first (`2,3` on a 1″ DEM: 2″ and 3″).
     pub(crate) dem_tiers: Vec<u32>,
+    /// Whether the DEM is also cut into packs of one 1° cell each (D-425).
+    pub(crate) dem_cells: bool,
     /// The population grid of admin units' modelled population (D-123).
     pub(crate) population: Option<String>,
     /// The OSM extract of a deeper admin level joined to the boundary source (D-363).
@@ -133,13 +136,13 @@ pub(crate) struct Args {
 
 impl Args {
     pub(crate) fn parse(args: &[String]) -> Result<Self, String> {
-        let usage = "usage: forge build <cc> --release <version> --admin <boundary-source> [--tz <timezone-source>] [--tz-first <zone,...>] [--lite] [--key <seed-file>] [--ids <registry>] [--core <buildings-run>] [--topology] [--dem <tileset>] [--dem-tiers <factor,...>] [--population <grid>] [--deepest <osm-source>] [--split] <points-source> <points-source> [...]";
+        let usage = "usage: forge build <cc> --release <version> --admin <boundary-source> [--tz <timezone-source>] [--tz-first <zone,...>] [--lite] [--key <seed-file>] [--ids <registry>] [--core <buildings-run>] [--topology] [--dem <tileset>] [--dem-tiers <factor,...>] [--dem-cells] [--population <grid>] [--deepest <osm-source>] [--split] <points-source> <points-source> [...]";
         let mut it = args.iter();
         let cc = it.next().ok_or(usage)?.clone();
         let (mut release, mut admin, mut tz, mut key, mut ids, mut core, mut lite) =
             (None, None, None, None, None, None, false);
         let (mut topology, mut dem, mut population, mut deepest) = (false, None, None, None);
-        let (mut tz_first, mut dem_tiers) = (Vec::new(), Vec::new());
+        let (mut tz_first, mut dem_tiers, mut dem_cells) = (Vec::new(), Vec::new(), false);
         let mut sources = Vec::new();
         while let Some(a) = it.next() {
             let mut value = || it.next().cloned().ok_or(usage);
@@ -160,6 +163,7 @@ impl Args {
                         .filter(|t| t.is_sorted_by(|a, b| a < b))
                         .ok_or("--dem-tiers: factors of 2 or more, increasing (`2,3`)")?;
                 }
+                "--dem-cells" => dem_cells = true,
                 "--population" => population = Some(value()?),
                 "--deepest" => deepest = Some(value()?),
                 "--lite" => lite = true,
@@ -184,6 +188,7 @@ impl Args {
             topology,
             dem,
             dem_tiers,
+            dem_cells,
             population,
             deepest,
             sources,
@@ -331,6 +336,11 @@ fn packs(
 ) -> Result<String, String> {
     split::remove_parts(out_dir, &input.args.cc, input.args.build_name())?;
     let (mut report, country) = pack::write(input)?;
+    if input.args.dem_cells {
+        let line = dem_cells::write(input.file, &input.args.cc, input.args.build_name())?;
+        report.push_str(&line);
+        report.push('\n');
+    }
     if let Some((s, levels)) = split {
         report.push_str(&split::run(input, &country, s, levels, out_dir)?);
     }
