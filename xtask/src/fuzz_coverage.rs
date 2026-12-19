@@ -49,6 +49,7 @@ const DECODERS: &[(&str, &str)] = &[
     ("TZ_RULES", "tz_rules.rs"),
     ("SUBSTRING", "search.rs"),
     ("DEM_COARSE", "dem.rs"),
+    ("DEM_TIERS", "dem.rs"),
 ];
 
 const FORMAT_SRC: &str = "crates/teigeodata-format/src/";
