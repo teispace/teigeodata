@@ -62,17 +62,17 @@ A short status. The numbers and evidence live in each phase file and the
   DEM → tier → coarse; G-INTERP gates each tier in the data build (P90 ≤ 4 m per factor).
   Released readers skip the kind. Ships with the held data release (the maintainer publishes).
   Data build 50472802504 passed G-INTERP: 2″ 18.1 MB P90 5.9 m, 3″ 9.8 MB P90 9.3 m.
-- **Before W1, the last round (2026-12-19, the maintainer's list, then deploy and release):**
-  terrain cells (D-425, [note](../02-research/notes/terrain-cells.md): one DEM-only pack per
-  1° cell, Nepal 29 cells, median 1.34 MB, tried end to end through a scratch catalog); the
-  "Build your own pack" use case on the site; every binding builds per component (D-426,
-  held by `check-workspace`); the boundary coder kept and the indexes reviewed (D-424,
-  [note](../02-research/notes/outline-index-review.md)); former local bodies kept apart by
-  their source classes (D-427); G-ELEV-P90 gating every data build against ATL08 (D-428).
-  Data build 50479890113 (at 856e7d06) measures all of it. **Next:** read that build
-  (G-ELEV-P90, cells, golden sets, IDs moved against data-2026.12.17), fix what it finds; then
-  release code 1.5.0 (`cargo xtask bump 1.5.0`, release.yml, the maintainer approves twice)
-  and the data release with tiers and cells (the maintainer signs the catalog).
+- **Before W1, the last round: DONE and RELEASED 2026-12-19.** Terrain tiers (D-423) and cells
+  (D-425, [note](../02-research/notes/terrain-cells.md)), per-component bindings (D-426), the
+  boundary coder kept (D-424), old local bodies kept apart (D-427, amended for the "N.P."
+  municipalities of then), G-ELEV-P90 (D-428: main 18.0 m, lite 17.4 m over 608,862 points).
+  **v1.5.0 on every registry** (release run 50507702481; `dem::tier` replaced a field the API
+  gate refused). **data-2026.12.19** published (data build 50498792298 from `51422c23`: both
+  packs with tiers, 29 cells per build, app-seed) and **signed into both catalogs** (`catalog`
+  08e99306, assets in `catalog-2026.12.19`), checked from fresh stores. Fixes found on the way:
+  mirror tiles never ask SlideRule or the Planetary Computer token service; `tgd extract` and
+  `status` list only held components. Open: one old committee as two former units (GeoNames
+  and Wikidata spellings, [audit §7](../02-research/notes/optimisation-audit-2026-12.md)).
 - **Then:** plan W1 (India) with the maintainer, research first (AGENTS.md
   §4): India's sources and licences (Q-002, Q-024), its admin ladder, scripts and the
   perspective cut (Q-023); then TG-15 step 6 and TG-14's India tier.
