@@ -72,7 +72,7 @@ A short status. The numbers and evidence live in each phase file and the
   08e99306, assets in `catalog-2026.12.19`), checked from fresh stores. Fixes found on the way:
   mirror tiles never ask SlideRule or the Planetary Computer token service; `tgd extract` and
   `status` list only held components. Open: one old committee as two former units (GeoNames
-  and Wikidata spellings, [audit §7](../02-research/notes/optimisation-audit-2026-12.md)).
+  and Wikidata spellings, Q-041).
 - **Then:** plan W1 (India) with the maintainer, research first (AGENTS.md
   §4): India's sources and licences (Q-002, Q-024), its admin ladder, scripts and the
   perspective cut (Q-023); then TG-15 step 6 and TG-14's India tier.

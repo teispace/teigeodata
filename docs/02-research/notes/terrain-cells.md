@@ -107,6 +107,10 @@ each). The store lists them at a point (`tgd locate`), so an app finds the cell 
 
 - Nepal main from data build 50106913641 (2026-12-18); the forge at the D-425 commit.
 
+**Shipped 2026-12-19** in data-2026.12.19 and the signed catalogs (`np.dem-<cell>`, 29 per
+build), read by 1.5.0: from a fresh store, `tgd install np.dem-n27e085` fetched 3,211,928 B
+and read Kathmandu at 1301.4 m (main); lite's `np.dem-n28e083` read Pokhara at 849.9 m.
+
 ## 9. Sources
 
 - [dem-tiers](dem-tiers.md), [dem-section](dem-section.md), [transport](../../04-architecture/transport.md).
