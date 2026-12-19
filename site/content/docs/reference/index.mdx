@@ -8,7 +8,7 @@ description: Every function, method, record and error of the API, with its docum
 The API is defined once, in Rust (`teigeodata-api`), and every binding is generated from that
 definition, so this reference is generated from it too: each entry gives the documentation
 written in the API and the declaration each language's binding is written with. It holds
-38 engine methods, 22
+38 engine methods, 24
 store and job methods and 8 functions.
 
 Names follow each language's style; the entries use the Rust ones:
@@ -87,7 +87,9 @@ The [Store page](/docs/reference/store#store) has each method's declaration in e
 | [`engine`](/docs/reference/store#engine) | An engine over the installed packs, each opened with the components and languages installed. |
 | [`refresh`](/docs/reference/store#refresh) | Refreshes the catalog for the countries (comma-separated ISO codes) and every country installed. |
 | [`install`](/docs/reference/store#install) | Installs the packs with `options`, dependencies first, refreshing the catalog for their countries. |
+| [`install_terrain`](/docs/reference/store#install_terrain) | As `Store::install`, with the terrain tier whose posts are `terrain_spacing` tenths of an arc second apart (30 for 3″) in place of the DEM: the tier the pack has at that spacing, else the coarsest finer one, else its finest. |
 | [`install_pass`](/docs/reference/store#install_pass) | One pass of an install whose bytes a platform's own download service fetches, for downloads that must go on while the app is suspended. |
+| [`install_pass_terrain`](/docs/reference/store#install_pass_terrain) | As `Store::install_pass`, with a terrain tier in place of the DEM, as `Store::install_terrain`. |
 | [`update`](/docs/reference/store#update) | Updates the packs (every installed one when empty) to the catalog's releases, keeping the components and languages installed. |
 | [`repair`](/docs/reference/store#repair) | Checks the pack in full and, unless it is whole, fetches what it lacks. |
 

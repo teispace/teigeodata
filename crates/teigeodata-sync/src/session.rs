@@ -28,7 +28,8 @@ use crate::catalog::{self, Entry};
 use crate::fetch::{AsyncTransport, FetchError, Got, Mirrors, Ready, Transport};
 use crate::meta::{self, Refreshed, StoreIo};
 use crate::policy::{
-    self, ClientError, Done, Outcome, PackState, Packs, Report, Result, Want, split, target,
+    self, Choices, ClientError, Done, Outcome, PackState, Packs, Report, Result, Want, split,
+    target,
 };
 use crate::store::{AsyncFs, AsyncStore, DeltaRecord, Health, Record, StoreFile};
 use crate::trust::Trusted;
@@ -274,7 +275,23 @@ impl<D: AsyncFs, N: AsyncTransport> Session<D, N> {
         pin: bool,
         now: i64,
     ) -> Result<Report> {
-        policy::install(&mut self.at(now), paths, want, pin).await
+        self.install_with(paths, want, Choices::NONE, pin, now)
+            .await
+    }
+
+    /// As [`Session::install`], with `choices` (D-423: a terrain tier instead of the DEM).
+    ///
+    /// # Errors
+    /// As [`policy::install_with`].
+    pub async fn install_with(
+        &mut self,
+        paths: &[String],
+        want: &Want,
+        choices: Choices,
+        pin: bool,
+        now: i64,
+    ) -> Result<Report> {
+        policy::install_with(&mut self.at(now), paths, want, choices, pin).await
     }
 
     /// Updates the packs at `paths` (every installed one when empty) to the catalog's

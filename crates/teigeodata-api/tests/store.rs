@@ -326,6 +326,31 @@ fn a_cancelled_install_leaves_the_store_as_it_was() {
     assert_eq!(strings(&store.status(true).unwrap(), "health"), ["good"]);
 }
 
+/// `install_terrain` (D-423): a spacing past the key's range is refused before a job starts;
+/// a tier asked of a pack that has none fails the job, and the store stays empty; 0 is a
+/// plain install.
+#[test]
+fn a_terrain_tier_is_checked_and_refused_where_the_pack_has_none() {
+    let host: Host = Arc::default();
+    publish(&host, 1, &[pack("2026.11.0", false)]);
+    let url = serve(Arc::clone(&host));
+    let (store, _) = store_for("terrain", &url);
+    let o = InstallOptions::default();
+    for e in [
+        store.install_terrain("np", 70_000, &o).unwrap_err(),
+        store
+            .install_pass_terrain("np", "dl", 70_000, &o)
+            .unwrap_err(),
+    ] {
+        assert_eq!(e.code, ErrorCode::InvalidArgument);
+    }
+    let e = run(&store.install_terrain("np", 30, &o).unwrap()).unwrap_err();
+    assert_eq!(e.code, ErrorCode::Refused, "{e:?}");
+    assert_eq!(rows(&store.status(false).unwrap()), 0);
+    run(&store.install_terrain("np", 0, &o).unwrap()).unwrap();
+    assert_eq!(strings(&store.status(true).unwrap(), "health"), ["good"]);
+}
+
 /// A platform's loop over `install_pass` (D-184): each pass lists the ranges to fetch, the
 /// "platform" saves them (here from the host's files) where the rows say, and passes again
 /// until a pass lists nothing.

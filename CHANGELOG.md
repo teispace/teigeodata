@@ -31,6 +31,14 @@ applied: a minor release could break the public API, and every break is listed u
   full resolution and is the one the engine reads; `--outlines` installs another. Nepal main
   installs 14.9 MB smaller (D-422).
 
+### Added
+
+- Terrain tiers (D-423): a pack may carry its DEM resampled to coarser posts, as parts of a
+  new section kind `DEM_TIERS` and component `dem-tiers`; Nepal's are 2″ and 3″. An install
+  takes the DEM by default; `tgd install --terrain 3`, `Store::install_terrain` in every
+  binding and `Session::install_with` take one tier in its place. Elevation reads the DEM,
+  then the installed tier, then the coarse grid. Readers before 1.5 skip the new kind.
+
 ### Deprecated
 
 - `Component::ALL`, whose length is part of its type: `Component::EVERY` has every component,

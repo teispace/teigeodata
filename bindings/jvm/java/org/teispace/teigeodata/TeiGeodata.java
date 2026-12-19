@@ -1569,6 +1569,30 @@ public static final class Store implements AutoCloseable {
         private static native long nativeInstall(long handle, String packs, String optionsComponents, String optionsLanguages, boolean optionsHasOutlineLevel, long optionsOutlineLevel, long optionsOutlineToleranceM, boolean optionsPin);
 
         /**
+         * As `Store::install`, with the terrain tier whose posts are `terrain_spacing` tenths
+         * of an arc second apart (30 for 3″) in place of the DEM (D-423): the tier the pack has
+         * at that spacing, else the coarsest finer one, else its finest. 0 installs the DEM, as
+         * `Store::install` does. A tier is smaller than the DEM, with coarser heights.
+         *
+         * # Errors
+         *
+         * As `Store::install`, and `ErrorCode::InvalidArgument` for a spacing above
+         * 6553.5″; a pack without tiers fails the job.
+         */
+        public Job installTerrain(String packs, long terrainSpacing, InstallOptions options) {
+            InstallOptions options$ = options != null ? options : InstallOptions.DEFAULTS;
+            long stamp = enter();
+            try {
+                return new Job(nativeInstallTerrain(handle, packs, terrainSpacing, options$.components() != null ? options$.components() : "", options$.languages() != null ? options$.languages() : "", options$.outlineLevel() != null, options$.outlineLevel() != null ? options$.outlineLevel() : 0, options$.outlineToleranceM(), options$.pin()));
+            } finally {
+                lock.unlockRead(stamp);
+                NativeCleaner.fence(this);
+            }
+        }
+
+        private static native long nativeInstallTerrain(long handle, String packs, long terrainSpacing, String optionsComponents, String optionsLanguages, boolean optionsHasOutlineLevel, long optionsOutlineLevel, long optionsOutlineToleranceM, boolean optionsPin);
+
+        /**
          * One pass of an install whose bytes a platform's own download service fetches (D-184),
          * for downloads that must go on while the app is suspended. The pass reads each asset's
          * ranges from files under `dir`, checks every byte as from any host, and its result lists
@@ -1596,6 +1620,27 @@ public static final class Store implements AutoCloseable {
         }
 
         private static native long nativeInstallPass(long handle, String packs, String dir, String optionsComponents, String optionsLanguages, boolean optionsHasOutlineLevel, long optionsOutlineLevel, long optionsOutlineToleranceM, boolean optionsPin);
+
+        /**
+         * As `Store::install_pass`, with a terrain tier in place of the DEM, as
+         * `Store::install_terrain` (D-423).
+         *
+         * # Errors
+         *
+         * As `Store::install_pass` and `Store::install_terrain`.
+         */
+        public Job installPassTerrain(String packs, String dir, long terrainSpacing, InstallOptions options) {
+            InstallOptions options$ = options != null ? options : InstallOptions.DEFAULTS;
+            long stamp = enter();
+            try {
+                return new Job(nativeInstallPassTerrain(handle, packs, dir, terrainSpacing, options$.components() != null ? options$.components() : "", options$.languages() != null ? options$.languages() : "", options$.outlineLevel() != null, options$.outlineLevel() != null ? options$.outlineLevel() : 0, options$.outlineToleranceM(), options$.pin()));
+            } finally {
+                lock.unlockRead(stamp);
+                NativeCleaner.fence(this);
+            }
+        }
+
+        private static native long nativeInstallPassTerrain(long handle, String packs, String dir, long terrainSpacing, String optionsComponents, String optionsLanguages, boolean optionsHasOutlineLevel, long optionsOutlineLevel, long optionsOutlineToleranceM, boolean optionsPin);
 
         /**
          * Updates the packs (every installed one when empty) to the catalog's releases, keeping

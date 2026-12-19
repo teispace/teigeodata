@@ -399,6 +399,11 @@ enum Command {
         /// them. Replaces the outline installed.
         #[arg(long, value_name = "LEVEL[@Mm]", value_parser = outlines)]
         outlines: Option<(u8, u32)>,
+        /// The terrain tier with posts every SECONDS arc seconds (`2`, `3`, `1.5`) in place of
+        /// the full DEM: the tier the pack has at that spacing, else the coarsest finer one,
+        /// else its finest (D-423). Smaller, with coarser heights. Replaces the tier installed.
+        #[arg(long, value_name = "SECONDS", value_parser = terrain)]
+        terrain: Option<u16>,
         /// Never evict them.
         #[arg(long)]
         pin: bool,
@@ -517,6 +522,22 @@ fn component(s: &str) -> Result<Component, String> {
 fn language(s: &str) -> Result<teigeodata_format::Part, String> {
     teigeodata_format::Part::language(s)
         .ok_or_else(|| "expected a language tag such as `en` or `ne`".into())
+}
+
+/// `SECONDS`: a post spacing in arc seconds, to a tenth, as tenths (`3` is 30).
+fn terrain(s: &str) -> Result<u16, String> {
+    let bad = || "expected a spacing in arc seconds such as `3` or `1.5`".to_owned();
+    let (whole, tenth) = s.split_once('.').unwrap_or((s, "0"));
+    let whole: u16 = whole.parse().map_err(|_| bad())?;
+    let tenth: u16 = match tenth.as_bytes() {
+        [d] if d.is_ascii_digit() => u16::from(d - b'0'),
+        _ => return Err(bad()),
+    };
+    whole
+        .checked_mul(10)
+        .and_then(|w| w.checked_add(tenth))
+        .filter(|&t| t > 0)
+        .ok_or_else(bad)
 }
 
 /// `LEVEL[@Mm]`: an admin level and a tolerance in metres (0 without one).
@@ -834,6 +855,7 @@ fn run(cli: Cli, out: &mut dyn Write) -> Result<(), Fail> {
             components,
             names,
             outlines,
+            terrain,
             pin,
             downloads,
         } => {
@@ -842,7 +864,15 @@ fn run(cli: Cli, out: &mut dyn Write) -> Result<(), Fail> {
                 languages: names,
                 outline: outlines,
             };
-            sync::install(store, &packs, &want, pin, downloads.as_deref(), out)
+            let choices = terrain.map_or(sync::Choices::NONE, sync::Choices::terrain);
+            sync::install(
+                store,
+                &packs,
+                (&want, choices),
+                pin,
+                downloads.as_deref(),
+                out,
+            )
         }
         Command::Update { packs } => sync::update(store, &packs, out),
         Command::Remove { pack } => sync::remove(store, &pack, out),

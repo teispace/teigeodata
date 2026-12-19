@@ -1542,6 +1542,34 @@ func (h *Store) Install(packs string, options *InstallOptions) (*Job, error) {
 	return newJob(out), nil
 }
 
+// As `Store::install`, with the terrain tier whose posts are `terrain_spacing` tenths
+// of an arc second apart (30 for 3″) in place of the DEM (D-423): the tier the pack has
+// at that spacing, else the coarsest finer one, else its finest. 0 installs the DEM, as
+// `Store::install` does. A tier is smaller than the DEM, with coarser heights.
+//
+// # Errors
+//
+// As `Store::install`, and `ErrorCode::InvalidArgument` for a spacing above
+// 6553.5″; a pack without tiers fails the job.
+func (h *Store) InstallTerrain(packs string, terrainSpacing uint32, options *InstallOptions) (*Job, error) {
+	handle := h.acquire()
+	defer h.release()
+	var pinner runtime.Pinner
+	defer pinner.Unpin()
+	var optionsC *cInstallOptions
+	if options != nil {
+		c := options.native(&pinner)
+		optionsC = &c
+	}
+	var out uintptr
+	var msg tgBytes
+	status := rawStoreInstallTerrain(handle, unsafe.StringData(packs), uintptr(len(packs)), terrainSpacing, optionsC, &out, &msg)
+	if status != 0 {
+		return nil, newError(status, &msg, "tg_store_install_terrain")
+	}
+	return newJob(out), nil
+}
+
 // One pass of an install whose bytes a platform's own download service fetches (D-184),
 // for downloads that must go on while the app is suspended. The pass reads each asset's
 // ranges from files under `dir`, checks every byte as from any host, and its result lists
@@ -1571,6 +1599,31 @@ func (h *Store) InstallPass(packs string, dir string, options *InstallOptions) (
 	status := rawStoreInstallPass(handle, unsafe.StringData(packs), uintptr(len(packs)), unsafe.StringData(dir), uintptr(len(dir)), optionsC, &out, &msg)
 	if status != 0 {
 		return nil, newError(status, &msg, "tg_store_install_pass")
+	}
+	return newJob(out), nil
+}
+
+// As `Store::install_pass`, with a terrain tier in place of the DEM, as
+// `Store::install_terrain` (D-423).
+//
+// # Errors
+//
+// As `Store::install_pass` and `Store::install_terrain`.
+func (h *Store) InstallPassTerrain(packs string, dir string, terrainSpacing uint32, options *InstallOptions) (*Job, error) {
+	handle := h.acquire()
+	defer h.release()
+	var pinner runtime.Pinner
+	defer pinner.Unpin()
+	var optionsC *cInstallOptions
+	if options != nil {
+		c := options.native(&pinner)
+		optionsC = &c
+	}
+	var out uintptr
+	var msg tgBytes
+	status := rawStoreInstallPassTerrain(handle, unsafe.StringData(packs), uintptr(len(packs)), unsafe.StringData(dir), uintptr(len(dir)), terrainSpacing, optionsC, &out, &msg)
+	if status != 0 {
+		return nil, newError(status, &msg, "tg_store_install_pass_terrain")
 	}
 	return newJob(out), nil
 }

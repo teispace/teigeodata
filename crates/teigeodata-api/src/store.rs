@@ -9,7 +9,7 @@ use teigeodata_blob::{Blob, Column};
 use teigeodata_engine::{Layer, LayerOptions};
 use teigeodata_format::component::Components;
 use teigeodata_sync::catalog::Catalog;
-use teigeodata_sync::client::{Client, Pending, Want};
+use teigeodata_sync::client::{Choices, Client, Pending, Want};
 use teigeodata_sync::fetch::{Downloads, Ureq};
 use teigeodata_sync::watch::{Watch, Watched};
 
@@ -34,6 +34,21 @@ pub(crate) fn want(o: &InstallOptions) -> Result<Want> {
         o.outline_level,
         o.outline_tolerance_m,
     )
+}
+
+/// The choices of a terrain spacing in tenths of an arc second: none for 0 (the DEM).
+pub(crate) fn choices(terrain_spacing: u32) -> Result<Choices> {
+    if terrain_spacing == 0 {
+        return Ok(Choices::NONE);
+    }
+    u16::try_from(terrain_spacing)
+        .map(Choices::terrain)
+        .map_err(|_| {
+            Error::new(
+                ErrorCode::InvalidArgument,
+                format!("terrain spacing {terrain_spacing}: at most 65535 tenths of an arc second"),
+            )
+        })
 }
 
 /// The verified catalog against the store: one row per pack.

@@ -996,6 +996,86 @@ public unsafe Job Install(string packs, InstallOptions? options = null);
 </Tabs>
 
 
+### `install_terrain`
+
+As `Store::install`, with the terrain tier whose posts are `terrain_spacing` tenths of an arc second apart (30 for 3″) in place of the DEM: the tier the pack has at that spacing, else the coarsest finer one, else its finest. 0 installs the DEM, as `Store::install` does. A tier is smaller than the DEM, with coarser heights.
+
+**Errors.** As `Store::install`, and `ErrorCode::InvalidArgument` for a spacing above 6553.5″; a pack without tiers fails the job.
+
+<Tabs groupId="lang" persist items={["Rust", "Python", "JavaScript", "Swift", "Java and Kotlin", "Dart", "Go", "C", "C++", ".NET"]}>
+<Tab value="Rust">
+
+```rust
+pub fn install_terrain(&self, packs: &str, terrain_spacing: u32, options: &InstallOptions) -> Result<Job>
+```
+
+</Tab>
+<Tab value="Python">
+
+```python
+def install_terrain(self, packs: str, terrain_spacing: int, options: InstallOptions) -> Job: ...
+```
+
+</Tab>
+<Tab value="JavaScript">
+
+```ts
+installTerrain(packs: string, terrainSpacing: number, options?: InstallOptions): Job;
+```
+
+</Tab>
+<Tab value="Swift">
+
+```swift
+public func installTerrain(_ packs: String, terrainSpacing: UInt32, options: InstallOptions = .init()) throws(TeiGeodataError) -> Job
+```
+
+</Tab>
+<Tab value="Java and Kotlin">
+
+```java
+public Job installTerrain(String packs, long terrainSpacing, InstallOptions options);
+```
+
+</Tab>
+<Tab value="Dart">
+
+```dart
+Job installTerrain(String packs, int terrainSpacing, InstallOptions options);
+```
+
+</Tab>
+<Tab value="Go">
+
+```go
+func (h *Store) InstallTerrain(packs string, terrainSpacing uint32, options *InstallOptions) (*Job, error)
+```
+
+</Tab>
+<Tab value="C">
+
+```c
+int32_t tg_store_install_terrain(const tg_store *handle, const uint8_t *packs, size_t packs_len, uint32_t terrain_spacing, const tg_install_options *options, tg_job **out);
+```
+
+</Tab>
+<Tab value="C++">
+
+```cpp
+Job install_terrain(std::string_view packs, std::uint32_t terrain_spacing, const InstallOptions &options = {}) const;
+```
+
+</Tab>
+<Tab value=".NET">
+
+```csharp
+public unsafe Job InstallTerrain(string packs, uint terrainSpacing, InstallOptions? options = null);
+```
+
+</Tab>
+</Tabs>
+
+
 ### `install_pass`
 
 One pass of an install whose bytes a platform's own download service fetches, for downloads that must go on while the app is suspended. The pass reads each asset's ranges from files under `dir`, checks every byte as from any host, and its result lists what is still missing, one row per range: `pack`, `urls` (the asset on each mirror, one per line), `length` (the asset's), `start` and `end` (the range, end exclusive) and `file`, where to save those bytes. Fetch every listed range (an HTTP `Range` request for `bytes=start-(end-1)`), then run the pass again; a result with no rows means the packs are installed and their files under `dir` removed. A first install takes three passes.
@@ -1070,6 +1150,86 @@ Job install_pass(std::string_view packs, std::string_view dir, const InstallOpti
 
 ```csharp
 public unsafe Job InstallPass(string packs, string dir, InstallOptions? options = null);
+```
+
+</Tab>
+</Tabs>
+
+
+### `install_pass_terrain`
+
+As `Store::install_pass`, with a terrain tier in place of the DEM, as `Store::install_terrain`.
+
+**Errors.** As `Store::install_pass` and `Store::install_terrain`.
+
+<Tabs groupId="lang" persist items={["Rust", "Python", "JavaScript", "Swift", "Java and Kotlin", "Dart", "Go", "C", "C++", ".NET"]}>
+<Tab value="Rust">
+
+```rust
+pub fn install_pass_terrain(&self, packs: &str, dir: &str, terrain_spacing: u32, options: &InstallOptions) -> Result<Job>
+```
+
+</Tab>
+<Tab value="Python">
+
+```python
+def install_pass_terrain(self, packs: str, dir: str, terrain_spacing: int, options: InstallOptions) -> Job: ...
+```
+
+</Tab>
+<Tab value="JavaScript">
+
+```ts
+installPassTerrain(packs: string, dir: string, terrainSpacing: number, options?: InstallOptions): Job;
+```
+
+</Tab>
+<Tab value="Swift">
+
+```swift
+public func installPassTerrain(_ packs: String, dir: String, terrainSpacing: UInt32, options: InstallOptions = .init()) throws(TeiGeodataError) -> Job
+```
+
+</Tab>
+<Tab value="Java and Kotlin">
+
+```java
+public Job installPassTerrain(String packs, String dir, long terrainSpacing, InstallOptions options);
+```
+
+</Tab>
+<Tab value="Dart">
+
+```dart
+Job installPassTerrain(String packs, String dir, int terrainSpacing, InstallOptions options);
+```
+
+</Tab>
+<Tab value="Go">
+
+```go
+func (h *Store) InstallPassTerrain(packs string, dir string, terrainSpacing uint32, options *InstallOptions) (*Job, error)
+```
+
+</Tab>
+<Tab value="C">
+
+```c
+int32_t tg_store_install_pass_terrain(const tg_store *handle, const uint8_t *packs, size_t packs_len, const uint8_t *dir, size_t dir_len, uint32_t terrain_spacing, const tg_install_options *options, tg_job **out);
+```
+
+</Tab>
+<Tab value="C++">
+
+```cpp
+Job install_pass_terrain(std::string_view packs, std::string_view dir, std::uint32_t terrain_spacing, const InstallOptions &options = {}) const;
+```
+
+</Tab>
+<Tab value=".NET">
+
+```csharp
+public unsafe Job InstallPassTerrain(string packs, string dir, uint terrainSpacing, InstallOptions? options = null);
 ```
 
 </Tab>

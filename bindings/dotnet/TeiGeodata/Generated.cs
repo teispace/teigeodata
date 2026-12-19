@@ -1678,6 +1678,37 @@ public sealed partial class Store : IDisposable
     }
 
     /// <summary>
+    /// As `Store::install`, with the terrain tier whose posts are `terrain_spacing` tenths
+    /// of an arc second apart (30 for 3″) in place of the DEM (D-423): the tier the pack has
+    /// at that spacing, else the coarsest finer one, else its finest. 0 installs the DEM, as
+    /// `Store::install` does. A tier is smaller than the DEM, with coarser heights.
+    ///
+    /// # Errors
+    ///
+    /// As `Store::install`, and `ErrorCode::InvalidArgument` for a spacing above
+    /// 6553.5″; a pack without tiers fails the job.
+    /// </summary>
+    public unsafe Job InstallTerrain(string packs, uint terrainSpacing, InstallOptions? options = null)
+    {
+        using var packsUtf8 = new Utf8(packs, stackalloc byte[Utf8.Stack]);
+        using var optionsComponents = new Utf8(options?.Components, stackalloc byte[Utf8.Stack]);
+        using var optionsLanguages = new Utf8(options?.Languages, stackalloc byte[Utf8.Stack]);
+        CInstallOptions optionsC = options?.ToNative(optionsComponents, optionsLanguages) ?? default;
+        JobHandle @out;
+        int status;
+        try
+        {
+            status = Native.tg_store_install_terrain(handle, packsUtf8.Pointer, packsUtf8.Length, terrainSpacing, options is null ? null : &optionsC, out @out);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            throw TeiGeodataException.Missing("tg_store_install_terrain");
+        }
+        Interop.Check(status);
+        return new Job(@out);
+    }
+
+    /// <summary>
     /// One pass of an install whose bytes a platform's own download service fetches (D-184),
     /// for downloads that must go on while the app is suspended. The pass reads each asset's
     /// ranges from files under `dir`, checks every byte as from any host, and its result lists
@@ -1709,6 +1740,35 @@ public sealed partial class Store : IDisposable
         catch (EntryPointNotFoundException)
         {
             throw TeiGeodataException.Missing("tg_store_install_pass");
+        }
+        Interop.Check(status);
+        return new Job(@out);
+    }
+
+    /// <summary>
+    /// As `Store::install_pass`, with a terrain tier in place of the DEM, as
+    /// `Store::install_terrain` (D-423).
+    ///
+    /// # Errors
+    ///
+    /// As `Store::install_pass` and `Store::install_terrain`.
+    /// </summary>
+    public unsafe Job InstallPassTerrain(string packs, string dir, uint terrainSpacing, InstallOptions? options = null)
+    {
+        using var packsUtf8 = new Utf8(packs, stackalloc byte[Utf8.Stack]);
+        using var dirUtf8 = new Utf8(dir, stackalloc byte[Utf8.Stack]);
+        using var optionsComponents = new Utf8(options?.Components, stackalloc byte[Utf8.Stack]);
+        using var optionsLanguages = new Utf8(options?.Languages, stackalloc byte[Utf8.Stack]);
+        CInstallOptions optionsC = options?.ToNative(optionsComponents, optionsLanguages) ?? default;
+        JobHandle @out;
+        int status;
+        try
+        {
+            status = Native.tg_store_install_pass_terrain(handle, packsUtf8.Pointer, packsUtf8.Length, dirUtf8.Pointer, dirUtf8.Length, terrainSpacing, options is null ? null : &optionsC, out @out);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            throw TeiGeodataException.Missing("tg_store_install_pass_terrain");
         }
         Interop.Check(status);
         return new Job(@out);
@@ -2229,7 +2289,13 @@ internal static unsafe partial class Native
     internal static partial int tg_store_install(StoreHandle handle, byte* packs, nuint packsLen, CInstallOptions* options, out JobHandle @out);
 
     [LibraryImport(Lib)]
+    internal static partial int tg_store_install_terrain(StoreHandle handle, byte* packs, nuint packsLen, uint terrainSpacing, CInstallOptions* options, out JobHandle @out);
+
+    [LibraryImport(Lib)]
     internal static partial int tg_store_install_pass(StoreHandle handle, byte* packs, nuint packsLen, byte* dir, nuint dirLen, CInstallOptions* options, out JobHandle @out);
+
+    [LibraryImport(Lib)]
+    internal static partial int tg_store_install_pass_terrain(StoreHandle handle, byte* packs, nuint packsLen, byte* dir, nuint dirLen, uint terrainSpacing, CInstallOptions* options, out JobHandle @out);
 
     [LibraryImport(Lib)]
     internal static partial int tg_store_update(StoreHandle handle, byte* packs, nuint packsLen, out JobHandle @out);

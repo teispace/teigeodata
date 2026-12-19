@@ -564,6 +564,9 @@ static void store_jobs(void) {
     tg_job *job = NULL;
     tg_install_options wrong = {.components = (const uint8_t *)pointy, .components_len = strlen(pointy)};
     CHECK(tg_store_install(store, TEXT(np), &wrong, &job) == TG_ERROR_INVALID_ARGUMENT);
+    /* A terrain tier (D-423): a spacing past 6553.5″ is refused before any job starts. */
+    CHECK(tg_store_install_terrain(store, TEXT(np), 70000, NULL, &job) == TG_ERROR_INVALID_ARGUMENT);
+    CHECK(tg_store_install_pass_terrain(store, TEXT(np), TEXT("target/c-store-dl"), 70000, NULL, &job) == TG_ERROR_INVALID_ARGUMENT);
     CHECK(tg_store_remove(store, TEXT(np), &out) == TG_ERROR_REFUSED);
     /* A platform's pass (D-184) needs a downloads directory; with one, the catalog's refresh
      * fails on the refusing mirror. */

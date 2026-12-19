@@ -553,11 +553,27 @@ int32_t teigeodata_w_store_install(uintptr_t handle, const uint8_t *packs, size_
     return status == 0 ? 0 : p_tg_last_error(msg);
 }
 
+static int32_t (*p_tg_store_install_terrain)(const void *handle, const void *packs, size_t packs_len, uint32_t terrain_spacing, const void *options, void *out);
+
+int32_t teigeodata_w_store_install_terrain(uintptr_t handle, const uint8_t *packs, size_t packs_len, uint32_t terrain_spacing, const teigeodata_install_options *options, uintptr_t *out, teigeodata_bytes *msg) {
+    if (p_tg_store_install_terrain == NULL) return -1;
+    const int32_t status = p_tg_store_install_terrain((const void *)handle, packs, packs_len, terrain_spacing, options, out);
+    return status == 0 ? 0 : p_tg_last_error(msg);
+}
+
 static int32_t (*p_tg_store_install_pass)(const void *handle, const void *packs, size_t packs_len, const void *dir, size_t dir_len, const void *options, void *out);
 
 int32_t teigeodata_w_store_install_pass(uintptr_t handle, const uint8_t *packs, size_t packs_len, const uint8_t *dir, size_t dir_len, const teigeodata_install_options *options, uintptr_t *out, teigeodata_bytes *msg) {
     if (p_tg_store_install_pass == NULL) return -1;
     const int32_t status = p_tg_store_install_pass((const void *)handle, packs, packs_len, dir, dir_len, options, out);
+    return status == 0 ? 0 : p_tg_last_error(msg);
+}
+
+static int32_t (*p_tg_store_install_pass_terrain)(const void *handle, const void *packs, size_t packs_len, const void *dir, size_t dir_len, uint32_t terrain_spacing, const void *options, void *out);
+
+int32_t teigeodata_w_store_install_pass_terrain(uintptr_t handle, const uint8_t *packs, size_t packs_len, const uint8_t *dir, size_t dir_len, uint32_t terrain_spacing, const teigeodata_install_options *options, uintptr_t *out, teigeodata_bytes *msg) {
+    if (p_tg_store_install_pass_terrain == NULL) return -1;
+    const int32_t status = p_tg_store_install_pass_terrain((const void *)handle, packs, packs_len, dir, dir_len, terrain_spacing, options, out);
     return status == 0 ? 0 : p_tg_last_error(msg);
 }
 
@@ -732,7 +748,9 @@ char *teigeodata_load(const char *path) {
     *(void **)&p_tg_store_engine = teigeodata_sym(lib, "tg_store_engine");
     *(void **)&p_tg_store_refresh = teigeodata_sym(lib, "tg_store_refresh");
     *(void **)&p_tg_store_install = teigeodata_sym(lib, "tg_store_install");
+    *(void **)&p_tg_store_install_terrain = teigeodata_sym(lib, "tg_store_install_terrain");
     *(void **)&p_tg_store_install_pass = teigeodata_sym(lib, "tg_store_install_pass");
+    *(void **)&p_tg_store_install_pass_terrain = teigeodata_sym(lib, "tg_store_install_pass_terrain");
     *(void **)&p_tg_store_update = teigeodata_sym(lib, "tg_store_update");
     *(void **)&p_tg_store_repair = teigeodata_sym(lib, "tg_store_repair");
     *(void **)&p_tg_job_free = teigeodata_sym(lib, "tg_job_free");

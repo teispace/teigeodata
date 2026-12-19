@@ -22,8 +22,8 @@ use teigeodata_engine::{Engine, Layer, LayerOptions, Load};
 use teigeodata_format::Part;
 use teigeodata_format::component::{Component, Parts};
 use teigeodata_sync::catalog::{Catalog, Entry};
-pub(crate) use teigeodata_sync::client::Want;
 use teigeodata_sync::client::{self as client, Client, ClientError, language, path_of};
+pub(crate) use teigeodata_sync::client::{Choices, Want};
 use teigeodata_sync::fetch::Downloads;
 use teigeodata_sync::store::Health;
 
@@ -145,6 +145,10 @@ fn parts_json(p: Parts) -> Value {
             || json!("base"),
             |(level, lod)| json!({"level": level, "lod": lod}),
         )),
+        "terrain": p.terrain_part().map(|t| t.terrain_spacing().map_or_else(
+            || json!("finest"),
+            |s| json!(f64::from(s) / 10.0),
+        )),
     })
 }
 
@@ -161,6 +165,13 @@ fn parts_text(p: Parts) -> String {
             let _ = write!(t, "  outlines to level {level} at lod {lod}");
         }
         Some(None) => t.push_str("  outlines whole"),
+        None => {}
+    }
+    match p.terrain_part().map(Part::terrain_spacing) {
+        Some(Some(s)) => {
+            let _ = write!(t, "  terrain {}.{}″", s / 10, s % 10);
+        }
+        Some(None) => t.push_str("  terrain finest tier"),
         None => {}
     }
     t
@@ -296,14 +307,14 @@ pub(crate) fn locate(
 pub(crate) fn install(
     root: &Path,
     packs: &[String],
-    want: &Want,
+    (want, choices): (&Want, Choices),
     pin: bool,
     downloads: Option<&Path>,
     out: &mut dyn Write,
 ) -> Result<(), Fail> {
     let mut s = open(root)?;
     let paths: Vec<String> = packs.iter().map(|p| path_of(p)).collect();
-    let report = s.install(&paths, want, pin, downloads);
+    let report = s.install_with(&paths, want, choices, pin, downloads);
     let report = report.map_err(|e| match e {
         ClientError::Refused(m) if m.starts_with("at most") => {
             Fail::Refused(format!("--names: {m}"))

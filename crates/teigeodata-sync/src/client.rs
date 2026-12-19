@@ -26,7 +26,7 @@ use crate::install::Installed;
 use crate::meta::block_on;
 use crate::policy::{self, Outcome, Packs};
 pub use crate::policy::{
-    ClientError, Done, PackState, Pending, Report, Result, Want, path_of, split,
+    Choices, ClientError, Done, PackState, Pending, Report, Result, Want, path_of, split,
 };
 use crate::refresh::{self, Refreshed};
 use crate::session::{At, Session, config_json, parse_config};
@@ -236,15 +236,31 @@ impl<N: Transport> Client<N> {
         pin: bool,
         downloads: Option<&Path>,
     ) -> Result<Report> {
+        self.install_with(paths, want, Choices::NONE, pin, downloads)
+    }
+
+    /// As [`Client::install`], with `choices` (D-423: a terrain tier instead of the DEM).
+    ///
+    /// # Errors
+    /// As [`Client::install`]; [`ClientError::Refused`] for a terrain tier asked of a pack
+    /// without tiers.
+    pub fn install_with(
+        &mut self,
+        paths: &[String],
+        want: &Want,
+        choices: Choices,
+        pin: bool,
+        downloads: Option<&Path>,
+    ) -> Result<Report> {
         let now = now();
         let Some(dir) = downloads else {
-            return block_on(self.session.install(paths, want, pin, now));
+            return block_on(self.session.install_with(paths, want, choices, pin, now));
         };
         let mut pass = Downloaded {
             at: self.session.at(now),
             dir,
         };
-        block_on(policy::install(&mut pass, paths, want, pin))
+        block_on(policy::install_with(&mut pass, paths, want, choices, pin))
     }
 
     /// Updates the packs at `paths` (every installed one when empty) to the catalog's

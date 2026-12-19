@@ -82,7 +82,9 @@ var (
 	pStoreEngine             func(uintptr, *uintptr) int32
 	pStoreRefresh            func(uintptr, *byte, uintptr, *uintptr) int32
 	pStoreInstall            func(uintptr, *byte, uintptr, *cInstallOptions, *uintptr) int32
+	pStoreInstallTerrain     func(uintptr, *byte, uintptr, uint32, *cInstallOptions, *uintptr) int32
 	pStoreInstallPass        func(uintptr, *byte, uintptr, *byte, uintptr, *cInstallOptions, *uintptr) int32
+	pStoreInstallPassTerrain func(uintptr, *byte, uintptr, *byte, uintptr, uint32, *cInstallOptions, *uintptr) int32
 	pStoreUpdate             func(uintptr, *byte, uintptr, *uintptr) int32
 	pStoreRepair             func(uintptr, *byte, uintptr, *uintptr) int32
 	pJobFree                 func(uintptr)
@@ -192,7 +194,9 @@ func rawLoad(path string) error {
 	bind(lib, &pStoreEngine, "tg_store_engine")
 	bind(lib, &pStoreRefresh, "tg_store_refresh")
 	bind(lib, &pStoreInstall, "tg_store_install")
+	bind(lib, &pStoreInstallTerrain, "tg_store_install_terrain")
 	bind(lib, &pStoreInstallPass, "tg_store_install_pass")
+	bind(lib, &pStoreInstallPassTerrain, "tg_store_install_pass_terrain")
 	bind(lib, &pStoreUpdate, "tg_store_update")
 	bind(lib, &pStoreRepair, "tg_store_repair")
 	bind(lib, &pJobFree, "tg_job_free")
@@ -974,12 +978,38 @@ func rawStoreInstall(handle uintptr, packs *byte, packsLen uintptr, options *cIn
 	return status
 }
 
+func rawStoreInstallTerrain(handle uintptr, packs *byte, packsLen uintptr, terrainSpacing uint32, options *cInstallOptions, out *uintptr, msg *tgBytes) int32 {
+	if pStoreInstallTerrain == nil {
+		return -1
+	}
+	runtime.LockOSThread()
+	status := pStoreInstallTerrain(handle, packs, packsLen, terrainSpacing, options, out)
+	if status != 0 {
+		status = pLastError(msg)
+	}
+	runtime.UnlockOSThread()
+	return status
+}
+
 func rawStoreInstallPass(handle uintptr, packs *byte, packsLen uintptr, dir *byte, dirLen uintptr, options *cInstallOptions, out *uintptr, msg *tgBytes) int32 {
 	if pStoreInstallPass == nil {
 		return -1
 	}
 	runtime.LockOSThread()
 	status := pStoreInstallPass(handle, packs, packsLen, dir, dirLen, options, out)
+	if status != 0 {
+		status = pLastError(msg)
+	}
+	runtime.UnlockOSThread()
+	return status
+}
+
+func rawStoreInstallPassTerrain(handle uintptr, packs *byte, packsLen uintptr, dir *byte, dirLen uintptr, terrainSpacing uint32, options *cInstallOptions, out *uintptr, msg *tgBytes) int32 {
+	if pStoreInstallPassTerrain == nil {
+		return -1
+	}
+	runtime.LockOSThread()
+	status := pStoreInstallPassTerrain(handle, packs, packsLen, dir, dirLen, terrainSpacing, options, out)
 	if status != 0 {
 		status = pLastError(msg)
 	}

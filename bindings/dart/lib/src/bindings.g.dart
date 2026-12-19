@@ -316,8 +316,14 @@ external int _tgStoreRefresh(Pointer<Void> self, Pointer<Uint8> countries, int c
 @Native<Int32 Function(Pointer<Void>, Pointer<Uint8>, Size, Pointer<_TgInstallOptions>, Pointer<Pointer<Void>>)>(symbol: 'tg_store_install', isLeaf: true)
 external int _tgStoreInstall(Pointer<Void> self, Pointer<Uint8> packs, int packsLen, Pointer<_TgInstallOptions> options, Pointer<Pointer<Void>> out);
 
+@Native<Int32 Function(Pointer<Void>, Pointer<Uint8>, Size, Uint32, Pointer<_TgInstallOptions>, Pointer<Pointer<Void>>)>(symbol: 'tg_store_install_terrain', isLeaf: true)
+external int _tgStoreInstallTerrain(Pointer<Void> self, Pointer<Uint8> packs, int packsLen, int terrainSpacing, Pointer<_TgInstallOptions> options, Pointer<Pointer<Void>> out);
+
 @Native<Int32 Function(Pointer<Void>, Pointer<Uint8>, Size, Pointer<Uint8>, Size, Pointer<_TgInstallOptions>, Pointer<Pointer<Void>>)>(symbol: 'tg_store_install_pass', isLeaf: true)
 external int _tgStoreInstallPass(Pointer<Void> self, Pointer<Uint8> packs, int packsLen, Pointer<Uint8> dir, int dirLen, Pointer<_TgInstallOptions> options, Pointer<Pointer<Void>> out);
+
+@Native<Int32 Function(Pointer<Void>, Pointer<Uint8>, Size, Pointer<Uint8>, Size, Uint32, Pointer<_TgInstallOptions>, Pointer<Pointer<Void>>)>(symbol: 'tg_store_install_pass_terrain', isLeaf: true)
+external int _tgStoreInstallPassTerrain(Pointer<Void> self, Pointer<Uint8> packs, int packsLen, Pointer<Uint8> dir, int dirLen, int terrainSpacing, Pointer<_TgInstallOptions> options, Pointer<Pointer<Void>> out);
 
 @Native<Int32 Function(Pointer<Void>, Pointer<Uint8>, Size, Pointer<Pointer<Void>>)>(symbol: 'tg_store_update', isLeaf: true)
 external int _tgStoreUpdate(Pointer<Void> self, Pointer<Uint8> packs, int packsLen, Pointer<Pointer<Void>> out);
@@ -931,6 +937,19 @@ final class TeiGeodata {
     return Job._(this, _word.cast<Pointer<Void>>().value);
   }
 
+  Job _storeInstallTerrain(Pointer<Void> handle, String packs, int terrainSpacing, InstallOptions options) {
+    final packsAt = 0;
+    final packsLen = _utf8(packs, packsAt);
+    final optionsComponentsAt = packsAt + packsLen;
+    final optionsComponentsLen = _utf8(options.components, optionsComponentsAt);
+    final optionsLanguagesAt = optionsComponentsAt + optionsComponentsLen;
+    final optionsLanguagesLen = _utf8(options.languages, optionsLanguagesAt);
+    options._write(_installOptions.ref, _input + optionsComponentsAt, optionsComponentsLen, _input + optionsLanguagesAt, optionsLanguagesLen);
+    final status = _tgStoreInstallTerrain(handle, _input, packsLen, terrainSpacing, _installOptions, _word.cast());
+    _check(status);
+    return Job._(this, _word.cast<Pointer<Void>>().value);
+  }
+
   Job _storeInstallPass(Pointer<Void> handle, String packs, String dir, InstallOptions options) {
     final packsAt = 0;
     final packsLen = _utf8(packs, packsAt);
@@ -942,6 +961,21 @@ final class TeiGeodata {
     final optionsLanguagesLen = _utf8(options.languages, optionsLanguagesAt);
     options._write(_installOptions.ref, _input + optionsComponentsAt, optionsComponentsLen, _input + optionsLanguagesAt, optionsLanguagesLen);
     final status = _tgStoreInstallPass(handle, _input + packsAt, packsLen, _input + dirAt, dirLen, _installOptions, _word.cast());
+    _check(status);
+    return Job._(this, _word.cast<Pointer<Void>>().value);
+  }
+
+  Job _storeInstallPassTerrain(Pointer<Void> handle, String packs, String dir, int terrainSpacing, InstallOptions options) {
+    final packsAt = 0;
+    final packsLen = _utf8(packs, packsAt);
+    final dirAt = packsAt + packsLen;
+    final dirLen = _utf8(dir, dirAt);
+    final optionsComponentsAt = dirAt + dirLen;
+    final optionsComponentsLen = _utf8(options.components, optionsComponentsAt);
+    final optionsLanguagesAt = optionsComponentsAt + optionsComponentsLen;
+    final optionsLanguagesLen = _utf8(options.languages, optionsLanguagesAt);
+    options._write(_installOptions.ref, _input + optionsComponentsAt, optionsComponentsLen, _input + optionsLanguagesAt, optionsLanguagesLen);
+    final status = _tgStoreInstallPassTerrain(handle, _input + packsAt, packsLen, _input + dirAt, dirLen, terrainSpacing, _installOptions, _word.cast());
     _check(status);
     return Job._(this, _word.cast<Pointer<Void>>().value);
   }
@@ -1713,6 +1747,17 @@ final class Store implements Finalizable {
   /// languages, or an outline level above 255; the job's own errors are the job's.
   Job install(String packs, InstallOptions options) => _lib._storeInstall(_live, packs, options);
 
+  /// As `Store::install`, with the terrain tier whose posts are `terrain_spacing` tenths
+  /// of an arc second apart (30 for 3″) in place of the DEM (D-423): the tier the pack has
+  /// at that spacing, else the coarsest finer one, else its finest. 0 installs the DEM, as
+  /// `Store::install` does. A tier is smaller than the DEM, with coarser heights.
+  ///
+  /// # Errors
+  ///
+  /// As `Store::install`, and `ErrorCode::InvalidArgument` for a spacing above
+  /// 6553.5″; a pack without tiers fails the job.
+  Job installTerrain(String packs, int terrainSpacing, InstallOptions options) => _lib._storeInstallTerrain(_live, packs, terrainSpacing, options);
+
   /// One pass of an install whose bytes a platform's own download service fetches (D-184),
   /// for downloads that must go on while the app is suspended. The pass reads each asset's
   /// ranges from files under `dir`, checks every byte as from any host, and its result lists
@@ -1728,6 +1773,14 @@ final class Store implements Finalizable {
   /// `ErrorCode::InvalidArgument` as for `Store::install`, or for an empty `dir`; the
   /// job's own errors are the job's.
   Job installPass(String packs, String dir, InstallOptions options) => _lib._storeInstallPass(_live, packs, dir, options);
+
+  /// As `Store::install_pass`, with a terrain tier in place of the DEM, as
+  /// `Store::install_terrain` (D-423).
+  ///
+  /// # Errors
+  ///
+  /// As `Store::install_pass` and `Store::install_terrain`.
+  Job installPassTerrain(String packs, String dir, int terrainSpacing, InstallOptions options) => _lib._storeInstallPassTerrain(_live, packs, dir, terrainSpacing, options);
 
   /// Updates the packs (every installed one when empty) to the catalog's releases, keeping
   /// the components and languages installed.

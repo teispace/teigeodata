@@ -869,6 +869,19 @@ class Store:
         languages, or an outline level above 255; the job's own errors are the job's.
         """
 
+    def install_terrain(self, packs: str, terrain_spacing: int, options: InstallOptions) -> Job:
+        """
+        As `Store::install`, with the terrain tier whose posts are `terrain_spacing` tenths
+        of an arc second apart (30 for 3″) in place of the DEM (D-423): the tier the pack has
+        at that spacing, else the coarsest finer one, else its finest. 0 installs the DEM, as
+        `Store::install` does. A tier is smaller than the DEM, with coarser heights.
+
+        # Errors
+
+        As `Store::install`, and `ErrorCode::InvalidArgument` for a spacing above
+        6553.5″; a pack without tiers fails the job.
+        """
+
     def install_pass(self, packs: str, dir: str, options: InstallOptions) -> Job:
         """
         One pass of an install whose bytes a platform's own download service fetches (D-184),
@@ -885,6 +898,16 @@ class Store:
 
         `ErrorCode::InvalidArgument` as for `Store::install`, or for an empty `dir`; the
         job's own errors are the job's.
+        """
+
+    def install_pass_terrain(self, packs: str, dir: str, terrain_spacing: int, options: InstallOptions) -> Job:
+        """
+        As `Store::install_pass`, with a terrain tier in place of the DEM, as
+        `Store::install_terrain` (D-423).
+
+        # Errors
+
+        As `Store::install_pass` and `Store::install_terrain`.
         """
 
     def update(self, packs: str) -> Job:

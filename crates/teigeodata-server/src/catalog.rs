@@ -5,7 +5,7 @@
 
 use serde_json::{Value, json};
 use teigeodata_core::{E7, Point};
-use teigeodata_engine::{Components, Engine, Error, Place};
+use teigeodata_engine::{Component, Components, Engine, Error, Place};
 use teigeodata_sync::catalog::{Catalog, Entry, PartSize};
 use teigeodata_sync::client::{PackState, language};
 use teigeodata_sync::store::Record;
@@ -27,10 +27,14 @@ pub fn entry(e: &Entry, state: PackState) -> Value {
     })
 }
 
-/// A catalog part: its component, bytes, and its language or its outline's level, level of
-/// detail and tolerance.
+/// A catalog part: its component, bytes, and its language, its outline's level, level of
+/// detail and tolerance, or its terrain tier's post spacing in arc seconds (D-423).
 fn part(p: &PartSize) -> Value {
     let (component, download, disk) = (p.component.name(), p.size.wire, p.size.disk);
+    if p.component == Component::DemTiers {
+        let spacing = p.part.terrain_spacing().map(|s| f64::from(s) / 10.0);
+        return json!({"component": component, "spacing": spacing, "download": download, "disk": disk});
+    }
     p.part.outline_levels().map_or_else(
         || json!({"component": component, "language": language(p.part), "download": download, "disk": disk}),
         |(level, lod)| json!({"component": component, "level": level, "lod": lod, "tolerance_m": p.tolerance_m, "download": download, "disk": disk}),

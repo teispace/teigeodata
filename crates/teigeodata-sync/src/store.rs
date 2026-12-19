@@ -1754,7 +1754,8 @@ pub fn render_journal_with(packs: &[Record], deltas: &[DeltaRecord]) -> Vec<u8> 
 }
 
 /// A record's parts in the journal: the language parts' keys (`languages`, absent for every
-/// part) and the outline part's (`outline`, absent for every part).
+/// part), the outline part's (`outline`, absent for every part) and the terrain tier's
+/// (`terrain`, D-423; absent for every tier, and ignored by readers before it).
 fn parts_json(p: Parts) -> Value {
     let mut m = Map::new();
     if let Some(l) = p.language_parts() {
@@ -1763,6 +1764,9 @@ fn parts_json(p: Parts) -> Value {
     }
     if let Some(o) = p.outline_part() {
         m.insert("outline".into(), o.0.into());
+    }
+    if let Some(t) = p.terrain_part() {
+        m.insert("terrain".into(), t.0.into());
     }
     Value::Object(m)
 }
@@ -1776,6 +1780,9 @@ fn parts_of_json(v: &Value) -> Option<Parts> {
     }
     if let Some(o) = v.get("outline") {
         p = p.outline(key(o)?);
+    }
+    if let Some(t) = v.get("terrain") {
+        p = p.terrain(key(t)?);
     }
     Some(p)
 }
@@ -2235,7 +2242,8 @@ mod derive_tests {
         r.parts = teigeodata_format::component::Parts::ALL
             .languages(&[Part::REST, Part::language("ne").unwrap()])
             .unwrap()
-            .outline(Part::outline(2, 3).unwrap());
+            .outline(Part::outline(2, 3).unwrap())
+            .terrain(Part::terrain(30).unwrap());
         let bytes = render_journal(core::slice::from_ref(&r));
         assert!(
             core::str::from_utf8(&bytes)

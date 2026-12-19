@@ -99,6 +99,28 @@ pub fn split(path: &str) -> (&str, &str) {
     stem.split_once('.').unwrap_or((stem, "places"))
 }
 
+/// Choices of an install beyond [`Want`] (D-423): new ones are added here without a break.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Choices {
+    /// The terrain tier, by post spacing in tenths of an arc second (30 = 3″), installed in
+    /// place of the DEM ([`catalog::Entry::terrain_for`]); `None` for the DEM.
+    pub terrain: Option<u16>,
+}
+
+impl Choices {
+    /// No choice: the DEM, and no terrain tier.
+    pub const NONE: Self = Self { terrain: None };
+
+    /// The terrain tier at `spacing` tenths of an arc second instead of the DEM.
+    #[must_use]
+    pub const fn terrain(spacing: u16) -> Self {
+        Self {
+            terrain: Some(spacing),
+        }
+    }
+}
+
 /// What an install takes of each pack it names: components (every one when empty) and, when
 /// asked, only some languages and one outline part (D-253).
 #[derive(Clone, Debug, Default)]
@@ -113,11 +135,12 @@ pub struct Want {
 
 impl Want {
     /// The components: those named, with names and boundaries when languages or an outline
-    /// are asked for, closed by what they need; every one when none is named.
+    /// are asked for, closed by what they need; when none is named, every one but the
+    /// terrain tiers, which come in the DEM's place only when asked for (D-423).
     #[must_use]
     pub fn set(&self) -> Components {
         if self.components.is_empty() {
-            return Components::all();
+            return Components::all().without(Components::of(&[Component::DemTiers]));
         }
         let mut set = Components::of(&self.components);
         if self.languages.is_some() {
@@ -301,6 +324,20 @@ pub async fn install<P: Packs>(
     want: &Want,
     pin: bool,
 ) -> Result<Report> {
+    install_with(p, paths, want, Choices::NONE, pin).await
+}
+
+/// As [`install`], with `choices` (D-423: a terrain tier instead of the DEM).
+///
+/// # Errors
+/// As [`install`]; [`ClientError::Refused`] for a terrain tier asked of a pack without tiers.
+pub async fn install_with<P: Packs>(
+    p: &mut P,
+    paths: &[String],
+    want: &Want,
+    choices: Choices,
+    pin: bool,
+) -> Result<Report> {
     let mut report = Report::default();
     let t = catalog_for(p, paths, &mut report).await?;
     if let Some(m) = &report.stale_catalog {
@@ -319,7 +356,7 @@ pub async fn install<P: Packs>(
         for dep in missing_deps(&t, path, p.packs())? {
             install_one(p, &t, &dep, None, false, &mut report).await?;
         }
-        install_one(p, &t, path, Some(want), true, &mut report).await?;
+        install_one(p, &t, path, Some((want, choices)), true, &mut report).await?;
         if pin && p.packs().iter().any(|r| r.key() == *path) {
             let (a, c) = split(path);
             p.pin(a, c, true).await?;
@@ -408,7 +445,7 @@ async fn install_one<P: Packs>(
     p: &mut P,
     t: &Trusted,
     path: &str,
-    want: Option<&Want>,
+    want: Option<(&Want, Choices)>,
     asked: bool,
     report: &mut Report,
 ) -> Result<()> {
@@ -510,10 +547,15 @@ fn first_parts(entry: &Entry) -> Parts {
 
 /// What to install of `entry`: `want` added to what is `installed` (components added, the
 /// parts it names replaced), or what is installed (an update, a dependency), or everything;
-/// closed and resolved on the pack.
-fn selection(entry: &Entry, want: Option<&Want>, installed: Option<&Record>) -> Result<Selection> {
-    let set = match (want, installed) {
-        (Some(w), r) => {
+/// closed and resolved on the pack. Terrain (D-423): the DEM, or with a tier chosen that tier
+/// in its place; never every tier, which would repeat the DEM.
+fn selection(
+    entry: &Entry,
+    want: Option<(&Want, Choices)>,
+    installed: Option<&Record>,
+) -> Result<Selection> {
+    let mut set = match (want, installed) {
+        (Some((w, choices)), r) => {
             let mut parts = r.map_or_else(|| first_parts(entry), |r| r.parts);
             if let Some(l) = &w.languages {
                 parts = parts.languages(l).ok_or_else(|| {
@@ -523,10 +565,28 @@ fn selection(entry: &Entry, want: Option<&Want>, installed: Option<&Record>) -> 
             if let Some((level, t)) = w.outline {
                 parts = parts.outline(entry.outline_for(level, t));
             }
-            Selection {
-                set: r.map_or(w.set(), |r| w.set().union(r.set)),
-                parts,
+            let mut set = r.map_or(w.set(), |r| w.set().union(r.set));
+            if let Some(spacing) = choices.terrain {
+                let tier = entry.terrain_for(spacing).ok_or_else(|| {
+                    ClientError::Refused(format!("{}: no terrain tiers", entry.path()))
+                })?;
+                parts = parts.terrain(tier);
+                set = set
+                    .without(Components::of(&[Component::Dem]))
+                    .union(Components::of(&[Component::DemTiers]));
+            } else {
+                // A tier only when chosen, named or installed, never beside the DEM by default;
+                // and a tier installed in the DEM's place stays so until the DEM is named.
+                let named = |c: Component| w.components.contains(&c);
+                let has = |c: Component| r.is_some_and(|r| r.set.contains(c));
+                if !named(Component::DemTiers) && !has(Component::DemTiers) {
+                    set = set.without(Components::of(&[Component::DemTiers]));
+                } else if has(Component::DemTiers) && !has(Component::Dem) && !named(Component::Dem)
+                {
+                    set = set.without(Components::of(&[Component::Dem]));
+                }
             }
+            Selection { set, parts }
         }
         (None, Some(r)) => {
             // An update keeps the outline part, or, when the new release no longer has it,
@@ -540,13 +600,28 @@ fn selection(entry: &Entry, want: Option<&Want>, installed: Option<&Record>) -> 
             {
                 sel.parts = sel.parts.outline(entry.outline_for(level, 0));
             }
+            // And its terrain tier, or the nearest the new release has.
+            if let Some(tier) = r.parts.terrain_part().filter(|t| !t.is_base())
+                && !entry
+                    .parts
+                    .iter()
+                    .any(|p| p.part == tier && p.component == Component::DemTiers)
+                && let Some(near) = u16::try_from(tier.0)
+                    .ok()
+                    .and_then(|s| entry.terrain_for(s))
+            {
+                sel.parts = sel.parts.terrain(near);
+            }
             sel
         }
         (None, None) => Selection {
-            set: Components::all(),
+            set: Want::default().set(),
             parts: first_parts(entry),
         },
     };
+    if set.set.contains(Component::DemTiers) && set.parts.terrain_part().is_none() {
+        set.parts = set.parts.terrain(Part::BASE);
+    }
     Ok(Selection {
         parts: entry.resolve(set.parts),
         ..set.closed()
@@ -571,8 +646,58 @@ mod tests {
     use teigeodata_format::Part;
     use teigeodata_format::component::Parts;
 
-    use super::selection;
+    use teigeodata_format::component::Component;
+
+    use super::{Choices, Want, selection};
     use crate::catalog::tests::{entry, entry_with_parts};
+    use crate::catalog::{Entry, PartSize, Size};
+
+    /// A pack with a DEM and terrain tiers at its base (2″) and 3″.
+    fn with_tiers() -> Entry {
+        let mut e = entry_with_parts();
+        let size = |wire, disk| Size { wire, disk };
+        e.sizes.insert(Component::Dem, size(47_000_000, 47_100_000));
+        e.sizes
+            .insert(Component::DemTiers, size(29_800_000, 29_900_000));
+        e.parts.push(PartSize {
+            component: Component::DemTiers,
+            part: Part::terrain(30).unwrap(),
+            size: size(11_100_000, 11_150_000),
+            tolerance_m: 0,
+        });
+        e
+    }
+
+    /// D-423: a default install takes the DEM and no tier; a tier asked for comes in the DEM's
+    /// place, the nearest the pack has no coarser than asked; naming `dem-tiers` alone takes
+    /// the finest tier, never every one; a pack without tiers refuses a tier.
+    #[test]
+    fn a_tier_comes_in_place_of_the_dem() {
+        let e = with_tiers();
+        let all = Want::default();
+        for sel in [
+            selection(&e, None, None).unwrap(),
+            selection(&e, Some((&all, Choices::NONE)), None).unwrap(),
+        ] {
+            assert!(sel.set.contains(Component::Dem));
+            assert!(!sel.set.contains(Component::DemTiers));
+        }
+        let three = selection(&e, Some((&all, Choices::terrain(30))), None).unwrap();
+        assert!(!three.set.contains(Component::Dem));
+        assert!(three.set.contains(Component::DemTiers));
+        assert_eq!(three.parts.terrain_part(), Some(Part(30)));
+        let two = selection(&e, Some((&all, Choices::terrain(20))), None).unwrap();
+        assert_eq!(two.parts.terrain_part(), Some(Part::BASE));
+        let five = selection(&e, Some((&all, Choices::terrain(50))), None).unwrap();
+        assert_eq!(five.parts.terrain_part(), Some(Part(30)));
+        let named = Want {
+            components: alloc::vec![Component::DemTiers],
+            ..Want::default()
+        };
+        let sel = selection(&e, Some((&named, Choices::NONE)), None).unwrap();
+        assert_eq!(sel.parts.terrain_part(), Some(Part::BASE));
+        assert!(selection(&entry(), Some((&all, Choices::terrain(30))), None).is_err());
+    }
 
     /// D-422: a first install takes the base outline part alone when the pack has outline
     /// parts, every part when it has none, and an installed pack keeps what it holds.

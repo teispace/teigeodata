@@ -1910,6 +1910,46 @@ pub unsafe extern "C" fn tg_store_install(
     })
 }
 
+/// As `Store::install`, with the terrain tier whose posts are `terrain_spacing` tenths
+/// of an arc second apart (30 for 3″) in place of the DEM (D-423): the tier the pack has
+/// at that spacing, else the coarsest finer one, else its finest. 0 installs the DEM, as
+/// `Store::install` does. A tier is smaller than the DEM, with coarser heights.
+///
+/// # Errors
+///
+/// As `Store::install`, and `ErrorCode::InvalidArgument` for a spacing above
+/// 6553.5″; a pack without tiers fails the job.
+#[cfg(feature = "store")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tg_store_install_terrain(
+    handle: *const TgStore,
+    packs: *const u8,
+    packs_len: usize,
+    terrain_spacing: u32,
+    options: *const TgInstallOptions,
+    out: *mut *mut TgJob,
+) -> i32 {
+    abi::call(|| {
+        let out = abi::out(out)?;
+        // SAFETY: a live handle from this library, or null (rejected).
+        let this = unsafe { abi::handle(handle, "handle") }?;
+        // SAFETY: the caller passes `packs_len` readable bytes (or null and 0).
+        let packs = unsafe { abi::str_arg(packs, packs_len, "packs") }?;
+        // SAFETY: the caller passes a readable record whose text fields point to their
+        // lengths, or null for the defaults.
+        let options = match unsafe { abi::record(options) } {
+            // SAFETY: as above, its text fields point to their lengths.
+            Some(r) => unsafe { r.api() }?,
+            None => teigeodata_api::InstallOptions::default(),
+        };
+        let value = this.0.install_terrain(packs, terrain_spacing, &options)?;
+        let value = Box::into_raw(Box::new(TgJob(value)));
+        // SAFETY: checked non-null by `abi::out`; the caller guarantees it is writable.
+        unsafe { out.write(value) };
+        Ok(())
+    })
+}
+
 /// One pass of an install whose bytes a platform's own download service fetches (D-184),
 /// for downloads that must go on while the app is suspended. The pass reads each asset's
 /// ranges from files under `dir`, checks every byte as from any host, and its result lists
@@ -1951,6 +1991,49 @@ pub unsafe extern "C" fn tg_store_install_pass(
             None => teigeodata_api::InstallOptions::default(),
         };
         let value = this.0.install_pass(packs, dir, &options)?;
+        let value = Box::into_raw(Box::new(TgJob(value)));
+        // SAFETY: checked non-null by `abi::out`; the caller guarantees it is writable.
+        unsafe { out.write(value) };
+        Ok(())
+    })
+}
+
+/// As `Store::install_pass`, with a terrain tier in place of the DEM, as
+/// `Store::install_terrain` (D-423).
+///
+/// # Errors
+///
+/// As `Store::install_pass` and `Store::install_terrain`.
+#[cfg(feature = "store")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tg_store_install_pass_terrain(
+    handle: *const TgStore,
+    packs: *const u8,
+    packs_len: usize,
+    dir: *const u8,
+    dir_len: usize,
+    terrain_spacing: u32,
+    options: *const TgInstallOptions,
+    out: *mut *mut TgJob,
+) -> i32 {
+    abi::call(|| {
+        let out = abi::out(out)?;
+        // SAFETY: a live handle from this library, or null (rejected).
+        let this = unsafe { abi::handle(handle, "handle") }?;
+        // SAFETY: the caller passes `packs_len` readable bytes (or null and 0).
+        let packs = unsafe { abi::str_arg(packs, packs_len, "packs") }?;
+        // SAFETY: the caller passes `dir_len` readable bytes (or null and 0).
+        let dir = unsafe { abi::str_arg(dir, dir_len, "dir") }?;
+        // SAFETY: the caller passes a readable record whose text fields point to their
+        // lengths, or null for the defaults.
+        let options = match unsafe { abi::record(options) } {
+            // SAFETY: as above, its text fields point to their lengths.
+            Some(r) => unsafe { r.api() }?,
+            None => teigeodata_api::InstallOptions::default(),
+        };
+        let value = this
+            .0
+            .install_pass_terrain(packs, dir, terrain_spacing, &options)?;
         let value = Box::into_raw(Box::new(TgJob(value)));
         // SAFETY: checked non-null by `abi::out`; the caller guarantees it is writable.
         unsafe { out.write(value) };

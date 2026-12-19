@@ -121,10 +121,20 @@ with a budget).
 ## 6. Impact on the plan
 
 D-423 and an ADR-0040 amendment. Steps, each verified and committed: (1) the format's
-`DEM_TIERS` kind, `dem-tiers` component, `Part::terrain` key and label; (2) the forge writes the tiers listed in `build.yaml`; (3) the
-engine reads the one installed DEM part; (4) the catalog, `policy::selection` (base by
-default, D-422) and `tgd install --terrain <arcsec>`; (5) G-INTERP as a CI gate with a budget
-per tier.
+`DEM_TIERS` kind, `dem-tiers` component, `Part::terrain` key and label; (2) the forge writes
+the tiers listed in `build.yaml`; (3) the engine reads the one installed tier between the DEM
+and the coarse grid; (4) the install: `Want::set()` and a first install take the DEM and no
+tier, `Choices::terrain` (`tgd install --terrain`, `Store::install_terrain` in every binding)
+takes one tier in the DEM's place, a plain reinstall keeps it, and the journal records it
+(`terrain`, ignored by older readers); (5) G-INTERP as a CI gate with a budget per tier.
+Steps 1–4 are done (2026-12-19); data build 50221956889 built Nepal main and lite with tiers
+and passed every gate.
+
+Two compatibility traps found on the way: `Component::ALL` is a `[Component; 15]` whose length
+is part of its public type, so it stays as released (deprecated) beside the new
+`Component::EVERY`; and the C ABI cannot grow `tg_install_options`, so the tier is a scalar
+argument of new functions (`tg_store_install_terrain`, `tg_store_install_pass_terrain`),
+per [semver](../../06-engineering/semver.md).
 
 ## 7. Risks and open items
 

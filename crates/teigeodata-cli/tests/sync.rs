@@ -509,6 +509,85 @@ fn an_install_takes_the_languages_and_outlines_asked() {
     }
 }
 
+/// A Nepal pack with a DEM and terrain tiers at its base and at 3″ (D-423), of incompressible
+/// bodies so the wire bytes are the bodies'.
+fn tiers_pack() -> Vec<u8> {
+    let body = |seed: u64, n: usize| -> Vec<u8> {
+        let mut x = seed;
+        (0..n)
+            .map(|_| {
+                x = x
+                    .wrapping_mul(6_364_136_223_846_793_005)
+                    .wrapping_add(1_442_695_040_888_963_407);
+                (x >> 56) as u8
+            })
+            .collect()
+    };
+    let (ids, places) = (body(1, 4_000), body(2, 3_000));
+    let (dem, fine, coarse) = (body(3, 300_000), body(4, 120_000), body(5, 60_000));
+    let mut w = Writer::new("np", "places", "2026.11.0").unwrap();
+    w.manifest(Tag::LICENCE, b"odbl").unwrap();
+    w.pack_parts(
+        &[
+            (Kind::IDMAP, Part::BASE, Encoding::RAW, 1, &ids),
+            (Kind::PLACES, Part::BASE, Encoding::RAW, 1, &places),
+            (Kind::DEM, Part::BASE, Encoding::RAW, 1, &dem),
+            (Kind::DEM_TIERS, Part::BASE, Encoding::RAW, 1, &fine),
+            (
+                Kind::DEM_TIERS,
+                Part::terrain(30).unwrap(),
+                Encoding::RAW,
+                1,
+                &coarse,
+            ),
+        ],
+        None,
+    )
+    .unwrap()
+}
+
+/// `install --terrain` (D-423): a default install takes the DEM and no tier; a tier asked for
+/// comes in the DEM's place, alone, and is kept in the journal.
+#[test]
+fn an_install_takes_the_terrain_tier_asked() {
+    let host: Host = Arc::default();
+    publish(&host, 1, &[tiers_pack()]);
+    let url = serve(Arc::clone(&host));
+
+    let store = store_for("terrain-default", &url);
+    let got = fetched(&ok(&store, &["install", "np"]));
+    assert!(got > 300_000 && got < 300_000 + 120_000, "{got}");
+    let s = json(&store, &["status", "--json"]);
+    assert_eq!(s["packs"][0]["parts"]["terrain"], Value::Null);
+
+    let store = store_for("terrain-3", &url);
+    ok(&store, &["refresh", "--countries", "np"]);
+    let c = json(&store, &["catalog", "--json"]);
+    let parts = c[0]["parts"].as_array().unwrap();
+    assert_eq!(parts.len(), 1, "{parts:?}");
+    assert_eq!(parts[0]["spacing"], 3.0);
+    let got = fetched(&ok(&store, &["install", "np", "--terrain", "3"]));
+    assert!(got > 60_000 && got < 120_000, "{got}");
+    let s = json(&store, &["status", "--json", "--deep"]);
+    assert_eq!(s["packs"][0]["health"], "Good");
+    assert_eq!(s["packs"][0]["parts"]["terrain"], 3.0);
+    assert!(ok(&store, &["status"]).contains("terrain 3.0″"));
+
+    // A spacing finer than every tier listed: the finest.
+    ok(&store, &["install", "np", "--terrain", "2"]);
+    let s = json(&store, &["status", "--json"]);
+    assert_eq!(s["packs"][0]["parts"]["terrain"], "finest");
+    // A plain install keeps the tier in the DEM's place; naming the DEM adds it.
+    assert!(ok(&store, &["install", "np"]).contains("is installed"));
+    let got = fetched(&ok(&store, &["install", "np", "--components", "dem"]));
+    assert!(got > 300_000, "{got}");
+
+    for bad in ["0", "x", "1.55", "-1"] {
+        let o = tgd(&store, &["install", "np", "--terrain", bad]);
+        assert_eq!(o.status.code(), Some(2), "{bad}");
+    }
+}
+
 /// A partial install takes only its sections' space on disk (D-189): what it never writes is
 /// punched out, after an install, an added component and a repair alike.
 #[cfg(any(target_vendor = "apple", target_os = "linux"))]

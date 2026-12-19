@@ -1181,6 +1181,25 @@ public final class Store: @unchecked Sendable {
         return Job(raw: out!)
     }
 
+    /// As `Store::install`, with the terrain tier whose posts are `terrain_spacing` tenths
+    /// of an arc second apart (30 for 3″) in place of the DEM (D-423): the tier the pack has
+    /// at that spacing, else the coarsest finer one, else its finest. 0 installs the DEM, as
+    /// `Store::install` does. A tier is smaller than the DEM, with coarser heights.
+    ///
+    /// # Errors
+    ///
+    /// As `Store::install`, and `ErrorCode::InvalidArgument` for a spacing above
+    /// 6553.5″; a pack without tiers fails the job.
+    public func installTerrain(_ packs: String, terrainSpacing: UInt32, options: InstallOptions = .init()) throws(TeiGeodataError) -> Job {
+        var out: OpaquePointer?
+        var packs = packs
+        var optionsComponents = options.components
+        var optionsLanguages = options.languages
+        let status = withExtendedLifetime(self) { packs.withUTF8 { packsBytes in optionsComponents.withUTF8 { optionsComponentsBytes in optionsLanguages.withUTF8 { optionsLanguagesBytes in withUnsafePointer(to: options.native(optionsComponentsBytes, optionsLanguagesBytes)) { optionsPtr in tg_store_install_terrain(raw, packsBytes.baseAddress, packsBytes.count, terrainSpacing, optionsPtr, &out) } } } } }
+        try check(status)
+        return Job(raw: out!)
+    }
+
     /// One pass of an install whose bytes a platform's own download service fetches (D-184),
     /// for downloads that must go on while the app is suspended. The pass reads each asset's
     /// ranges from files under `dir`, checks every byte as from any host, and its result lists
@@ -1202,6 +1221,23 @@ public final class Store: @unchecked Sendable {
         var optionsComponents = options.components
         var optionsLanguages = options.languages
         let status = withExtendedLifetime(self) { packs.withUTF8 { packsBytes in dir.withUTF8 { dirBytes in optionsComponents.withUTF8 { optionsComponentsBytes in optionsLanguages.withUTF8 { optionsLanguagesBytes in withUnsafePointer(to: options.native(optionsComponentsBytes, optionsLanguagesBytes)) { optionsPtr in tg_store_install_pass(raw, packsBytes.baseAddress, packsBytes.count, dirBytes.baseAddress, dirBytes.count, optionsPtr, &out) } } } } } }
+        try check(status)
+        return Job(raw: out!)
+    }
+
+    /// As `Store::install_pass`, with a terrain tier in place of the DEM, as
+    /// `Store::install_terrain` (D-423).
+    ///
+    /// # Errors
+    ///
+    /// As `Store::install_pass` and `Store::install_terrain`.
+    public func installPassTerrain(_ packs: String, dir: String, terrainSpacing: UInt32, options: InstallOptions = .init()) throws(TeiGeodataError) -> Job {
+        var out: OpaquePointer?
+        var packs = packs
+        var dir = dir
+        var optionsComponents = options.components
+        var optionsLanguages = options.languages
+        let status = withExtendedLifetime(self) { packs.withUTF8 { packsBytes in dir.withUTF8 { dirBytes in optionsComponents.withUTF8 { optionsComponentsBytes in optionsLanguages.withUTF8 { optionsLanguagesBytes in withUnsafePointer(to: options.native(optionsComponentsBytes, optionsLanguagesBytes)) { optionsPtr in tg_store_install_pass_terrain(raw, packsBytes.baseAddress, packsBytes.count, dirBytes.baseAddress, dirBytes.count, terrainSpacing, optionsPtr, &out) } } } } } }
         try check(status)
         return Job(raw: out!)
     }

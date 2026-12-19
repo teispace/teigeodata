@@ -2345,6 +2345,79 @@ pub extern "system" fn Java_org_teispace_teigeodata_TeiGeodata_00024Store_native
         .resolve::<ThrowRuntimeExAndDefault>()
 }
 
+/// As `Store::install`, with the terrain tier whose posts are `terrain_spacing` tenths
+/// of an arc second apart (30 for 3″) in place of the DEM (D-423): the tier the pack has
+/// at that spacing, else the coarsest finer one, else its finest. 0 installs the DEM, as
+/// `Store::install` does. A tier is smaller than the DEM, with coarser heights.
+///
+/// # Errors
+///
+/// As `Store::install`, and `ErrorCode::InvalidArgument` for a spacing above
+/// 6553.5″; a pack without tiers fails the job.
+#[cfg(feature = "store")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_teispace_teigeodata_TeiGeodata_00024Store_nativeInstallTerrain<
+    'caller,
+>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    handle: jlong,
+    packs: JString<'caller>,
+    terrain_spacing: jlong,
+    options_components: JString<'caller>,
+    options_languages: JString<'caller>,
+    options_has_outline_level: jni::sys::jboolean,
+    options_outline_level: jlong,
+    options_outline_tolerance_m: jlong,
+    options_pin: jni::sys::jboolean,
+) -> jlong {
+    unowned
+        .with_env(|env| -> jni::errors::Result<jlong> {
+            let result = (|| -> Result<_, teigeodata_api::Error> {
+                // SAFETY: the Java class passes its live handle, kept alive and unfreed for the
+                // call (a read lock and a reachability fence).
+                let this = unsafe { handle_ref::<teigeodata_api::Store>(handle, "handle") }?;
+                let packs = packs
+                    .try_to_string(env)
+                    .map_err(|e| teigeodata_api::Error {
+                        code: ErrorCode::InvalidArgument,
+                        message: format!("packs: {e}"),
+                    })?;
+                let terrain_spacing: u32 = narrow("terrain_spacing", terrain_spacing)?;
+                let options = teigeodata_api::InstallOptions {
+                    components: options_components.try_to_string(env).map_err(|e| {
+                        teigeodata_api::Error {
+                            code: ErrorCode::InvalidArgument,
+                            message: format!("components: {e}"),
+                        }
+                    })?,
+                    languages: options_languages.try_to_string(env).map_err(|e| {
+                        teigeodata_api::Error {
+                            code: ErrorCode::InvalidArgument,
+                            message: format!("languages: {e}"),
+                        }
+                    })?,
+                    outline_level: if options_has_outline_level {
+                        Some(narrow::<u32>("outline_level", options_outline_level)?)
+                    } else {
+                        None
+                    },
+                    outline_tolerance_m: narrow::<u32>(
+                        "outline_tolerance_m",
+                        options_outline_tolerance_m,
+                    )?,
+                    pin: options_pin,
+                };
+                this.install_terrain(&packs, terrain_spacing, &options)
+            })();
+            match result {
+                Ok(value) => Ok(Box::into_raw(Box::new(value)) as jlong),
+                Err(e) => throw(env, &e).map(|()| Default::default()),
+            }
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
 /// One pass of an install whose bytes a platform's own download service fetches (D-184),
 /// for downloads that must go on while the app is suspended. The pass reads each asset's
 /// ranges from files under `dir`, checks every byte as from any host, and its result lists
@@ -2417,6 +2490,81 @@ pub extern "system" fn Java_org_teispace_teigeodata_TeiGeodata_00024Store_native
                     pin: options_pin,
                 };
                 this.install_pass(&packs, &dir, &options)
+            })();
+            match result {
+                Ok(value) => Ok(Box::into_raw(Box::new(value)) as jlong),
+                Err(e) => throw(env, &e).map(|()| Default::default()),
+            }
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// As `Store::install_pass`, with a terrain tier in place of the DEM, as
+/// `Store::install_terrain` (D-423).
+///
+/// # Errors
+///
+/// As `Store::install_pass` and `Store::install_terrain`.
+#[cfg(feature = "store")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_teispace_teigeodata_TeiGeodata_00024Store_nativeInstallPassTerrain<
+    'caller,
+>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    handle: jlong,
+    packs: JString<'caller>,
+    dir: JString<'caller>,
+    terrain_spacing: jlong,
+    options_components: JString<'caller>,
+    options_languages: JString<'caller>,
+    options_has_outline_level: jni::sys::jboolean,
+    options_outline_level: jlong,
+    options_outline_tolerance_m: jlong,
+    options_pin: jni::sys::jboolean,
+) -> jlong {
+    unowned
+        .with_env(|env| -> jni::errors::Result<jlong> {
+            let result = (|| -> Result<_, teigeodata_api::Error> {
+                // SAFETY: the Java class passes its live handle, kept alive and unfreed for the
+                // call (a read lock and a reachability fence).
+                let this = unsafe { handle_ref::<teigeodata_api::Store>(handle, "handle") }?;
+                let packs = packs
+                    .try_to_string(env)
+                    .map_err(|e| teigeodata_api::Error {
+                        code: ErrorCode::InvalidArgument,
+                        message: format!("packs: {e}"),
+                    })?;
+                let dir = dir.try_to_string(env).map_err(|e| teigeodata_api::Error {
+                    code: ErrorCode::InvalidArgument,
+                    message: format!("dir: {e}"),
+                })?;
+                let terrain_spacing: u32 = narrow("terrain_spacing", terrain_spacing)?;
+                let options = teigeodata_api::InstallOptions {
+                    components: options_components.try_to_string(env).map_err(|e| {
+                        teigeodata_api::Error {
+                            code: ErrorCode::InvalidArgument,
+                            message: format!("components: {e}"),
+                        }
+                    })?,
+                    languages: options_languages.try_to_string(env).map_err(|e| {
+                        teigeodata_api::Error {
+                            code: ErrorCode::InvalidArgument,
+                            message: format!("languages: {e}"),
+                        }
+                    })?,
+                    outline_level: if options_has_outline_level {
+                        Some(narrow::<u32>("outline_level", options_outline_level)?)
+                    } else {
+                        None
+                    },
+                    outline_tolerance_m: narrow::<u32>(
+                        "outline_tolerance_m",
+                        options_outline_tolerance_m,
+                    )?,
+                    pin: options_pin,
+                };
+                this.install_pass_terrain(&packs, &dir, terrain_spacing, &options)
             })();
             match result {
                 Ok(value) => Ok(Box::into_raw(Box::new(value)) as jlong),

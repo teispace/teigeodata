@@ -33,6 +33,7 @@ tgd catalog                      # the packs on offer, from the store alone
 tgd install np                   # the whole pack, its dependencies first
 tgd install np --components search   # or only some components, with what they need
 tgd install np --names en --outlines 2@20m   # English names, outlines to admin level 2 within 20 m
+tgd install np --terrain 3       # heights from the 3″ terrain tier in place of the 1″ DEM
 tgd search Pokhara               # queries without --pack answer over the installed packs
 tgd update                       # new releases, fetching only the frames that changed
 tgd status --deep                # every installed section hashed
@@ -55,6 +56,13 @@ own comes with the rest (`*`). `--outlines LEVEL[@Mm]` installs the smallest out
 holds the admin units of LEVEL and coarser, simplified by at most M metres (full resolution
 without `@`). Each replaces what is installed of its kind and keeps the rest; `tgd catalog
 --json` lists each part's size, and `tgd status` shows what is installed.
+
+A pack may also carry terrain tiers: the DEM resampled to coarser posts (Nepal: 2″ and 3″),
+each a fraction of the DEM's size (D-423). A default install takes the DEM and no tier.
+`--terrain SECONDS` installs the tier at that spacing (else the coarsest finer one, else the
+finest) in the DEM's place; a later plain `install` keeps it, and `--components dem` adds the
+DEM back. `elevation` answers from the DEM, then the tier, then the coarse grid, and says
+which grid answered.
 
 An app whose platform downloads in the background (iOS `URLSession`, Android UIDT jobs, a
 browser worker) installs in passes: `tgd install np --downloads DIR` installs from the files

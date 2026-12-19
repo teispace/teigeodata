@@ -1667,6 +1667,41 @@
           "feature": "store"
         },
         {
+          "name": "install_terrain",
+          "doc": [
+            "As `Store::install`, with the terrain tier whose posts are `terrain_spacing` tenths",
+            "of an arc second apart (30 for 3″) in place of the DEM (D-423): the tier the pack has",
+            "at that spacing, else the coarsest finer one, else its finest. 0 installs the DEM, as",
+            "`Store::install` does. A tier is smaller than the DEM, with coarser heights.",
+            "",
+            "# Errors",
+            "",
+            "As `Store::install`, and `ErrorCode::InvalidArgument` for a spacing above",
+            "6553.5″; a pack without tiers fails the job."
+          ],
+          "receiver": true,
+          "params": [
+            {
+              "name": "packs",
+              "ty": "str"
+            },
+            {
+              "name": "terrain_spacing",
+              "ty": "u32"
+            },
+            {
+              "name": "options",
+              "ty": "record",
+              "record": "InstallOptions"
+            }
+          ],
+          "returns": "handle",
+          "returns_handle": "Job",
+          "fallible": true,
+          "blocks": false,
+          "feature": "store"
+        },
+        {
           "name": "install_pass",
           "doc": [
             "One pass of an install whose bytes a platform's own download service fetches (D-184),",
@@ -1693,6 +1728,42 @@
             {
               "name": "dir",
               "ty": "str"
+            },
+            {
+              "name": "options",
+              "ty": "record",
+              "record": "InstallOptions"
+            }
+          ],
+          "returns": "handle",
+          "returns_handle": "Job",
+          "fallible": true,
+          "blocks": false,
+          "feature": "store"
+        },
+        {
+          "name": "install_pass_terrain",
+          "doc": [
+            "As `Store::install_pass`, with a terrain tier in place of the DEM, as",
+            "`Store::install_terrain` (D-423).",
+            "",
+            "# Errors",
+            "",
+            "As `Store::install_pass` and `Store::install_terrain`."
+          ],
+          "receiver": true,
+          "params": [
+            {
+              "name": "packs",
+              "ty": "str"
+            },
+            {
+              "name": "dir",
+              "ty": "str"
+            },
+            {
+              "name": "terrain_spacing",
+              "ty": "u32"
             },
             {
               "name": "options",

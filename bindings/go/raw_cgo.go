@@ -240,9 +240,15 @@ int32_t teigeodata_w_store_refresh(uintptr_t handle, const uint8_t *countries, s
 int32_t teigeodata_w_store_install(uintptr_t handle, const uint8_t *packs, size_t packs_len, const teigeodata_install_options *options, uintptr_t *out, teigeodata_bytes *msg);
 #cgo noescape teigeodata_w_store_install
 #cgo nocallback teigeodata_w_store_install
+int32_t teigeodata_w_store_install_terrain(uintptr_t handle, const uint8_t *packs, size_t packs_len, uint32_t terrain_spacing, const teigeodata_install_options *options, uintptr_t *out, teigeodata_bytes *msg);
+#cgo noescape teigeodata_w_store_install_terrain
+#cgo nocallback teigeodata_w_store_install_terrain
 int32_t teigeodata_w_store_install_pass(uintptr_t handle, const uint8_t *packs, size_t packs_len, const uint8_t *dir, size_t dir_len, const teigeodata_install_options *options, uintptr_t *out, teigeodata_bytes *msg);
 #cgo noescape teigeodata_w_store_install_pass
 #cgo nocallback teigeodata_w_store_install_pass
+int32_t teigeodata_w_store_install_pass_terrain(uintptr_t handle, const uint8_t *packs, size_t packs_len, const uint8_t *dir, size_t dir_len, uint32_t terrain_spacing, const teigeodata_install_options *options, uintptr_t *out, teigeodata_bytes *msg);
+#cgo noescape teigeodata_w_store_install_pass_terrain
+#cgo nocallback teigeodata_w_store_install_pass_terrain
 int32_t teigeodata_w_store_update(uintptr_t handle, const uint8_t *packs, size_t packs_len, uintptr_t *out, teigeodata_bytes *msg);
 #cgo noescape teigeodata_w_store_update
 #cgo nocallback teigeodata_w_store_update
@@ -571,8 +577,16 @@ func rawStoreInstall(handle uintptr, packs *byte, packsLen uintptr, options *cIn
 	return int32(C.teigeodata_w_store_install(C.uintptr_t(handle), (*C.uint8_t)(packs), C.size_t(packsLen), (*C.teigeodata_install_options)(unsafe.Pointer(options)), (*C.uintptr_t)(unsafe.Pointer(out)), (*C.teigeodata_bytes)(unsafe.Pointer(msg))))
 }
 
+func rawStoreInstallTerrain(handle uintptr, packs *byte, packsLen uintptr, terrainSpacing uint32, options *cInstallOptions, out *uintptr, msg *tgBytes) int32 {
+	return int32(C.teigeodata_w_store_install_terrain(C.uintptr_t(handle), (*C.uint8_t)(packs), C.size_t(packsLen), C.uint32_t(terrainSpacing), (*C.teigeodata_install_options)(unsafe.Pointer(options)), (*C.uintptr_t)(unsafe.Pointer(out)), (*C.teigeodata_bytes)(unsafe.Pointer(msg))))
+}
+
 func rawStoreInstallPass(handle uintptr, packs *byte, packsLen uintptr, dir *byte, dirLen uintptr, options *cInstallOptions, out *uintptr, msg *tgBytes) int32 {
 	return int32(C.teigeodata_w_store_install_pass(C.uintptr_t(handle), (*C.uint8_t)(packs), C.size_t(packsLen), (*C.uint8_t)(dir), C.size_t(dirLen), (*C.teigeodata_install_options)(unsafe.Pointer(options)), (*C.uintptr_t)(unsafe.Pointer(out)), (*C.teigeodata_bytes)(unsafe.Pointer(msg))))
+}
+
+func rawStoreInstallPassTerrain(handle uintptr, packs *byte, packsLen uintptr, dir *byte, dirLen uintptr, terrainSpacing uint32, options *cInstallOptions, out *uintptr, msg *tgBytes) int32 {
+	return int32(C.teigeodata_w_store_install_pass_terrain(C.uintptr_t(handle), (*C.uint8_t)(packs), C.size_t(packsLen), (*C.uint8_t)(dir), C.size_t(dirLen), C.uint32_t(terrainSpacing), (*C.teigeodata_install_options)(unsafe.Pointer(options)), (*C.uintptr_t)(unsafe.Pointer(out)), (*C.teigeodata_bytes)(unsafe.Pointer(msg))))
 }
 
 func rawStoreUpdate(handle uintptr, packs *byte, packsLen uintptr, out *uintptr, msg *tgBytes) int32 {

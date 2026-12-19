@@ -403,6 +403,24 @@ impl Entry {
         }
     }
 
+    /// The terrain tier to install for posts every `spacing` tenths of an arc second (D-423):
+    /// the tier listed at that spacing, else the coarsest listed tier no coarser than asked,
+    /// else the base part (the pack's finest tier). `None` when the pack has no tiers.
+    #[must_use]
+    pub fn terrain_for(&self, spacing: u16) -> Option<Part> {
+        if !self.sizes.contains_key(&Component::DemTiers) {
+            return None;
+        }
+        let asked = u32::from(spacing);
+        let best = self
+            .parts
+            .iter()
+            .filter(|p| p.component == Component::DemTiers && p.part.0 <= asked)
+            .map(|p| p.part)
+            .max();
+        Some(best.unwrap_or(Part::BASE))
+    }
+
     /// The outline part to install for the admin units of `level` and coarser, simplified by
     /// at most `tolerance_m` metres: of the parts that hold them (the base holds every level
     /// at full resolution), the one with the fewest bytes on the wire. The base when the pack
