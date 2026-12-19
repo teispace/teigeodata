@@ -206,7 +206,6 @@ fn the_coarse_grid_answers_where_no_fine_dem_does() {
         factor: 4,
         step_mm: 2_000,
         tile_log2: 4,
-        pick: false,
     };
     let src = Dem::open(&teigeodata_format::Section::unpacked(
         Kind::DEM,
@@ -291,9 +290,8 @@ fn a_terrain_tier_answers_where_the_dem_is_not_installed() {
             factor,
             step_mm: 2_000,
             tile_log2: 6,
-            pick: true,
         };
-        dem::coarsen(
+        dem::tier(
             &src,
             c,
             &Family::standard(),

@@ -41,7 +41,6 @@ pub(crate) const DEFAULT: Coarse = Coarse {
     factor: 15,
     step_mm: 8_000,
     tile_log2: 5,
-    pick: false,
 };
 
 /// G-dem-coarse's bound: P90 of |coarse − 1″| at most this many times P90 of the predicted
@@ -83,7 +82,6 @@ pub(crate) fn tiers(
             factor,
             step_mm: src.step_mm,
             tile_log2: src.tile_log2,
-            pick: true,
         };
         let part = if i == 0 {
             Part::BASE
@@ -94,7 +92,7 @@ pub(crate) fn tiers(
                 .and_then(Part::terrain)
                 .ok_or("DEM_TIERS: a post spacing past a part key")?
         };
-        let made = dem::coarsen(
+        let made = dem::tier(
             &dem,
             c,
             &Family::standard(),
@@ -771,7 +769,6 @@ mod tests {
         factor: 4,
         step_mm: 2_000,
         tile_log2: 4,
-        pick: false,
     };
 
     #[test]

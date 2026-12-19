@@ -44,6 +44,7 @@ applied: a minor release could break the public API, and every break is listed u
   takes the DEM by default; `tgd install --terrain 3`, `Store::install_terrain` in every
   binding and `Session::install_with` take one tier in its place. Elevation reads the DEM,
   then the installed tier, then the coarse grid. Readers before 1.5 skip the new kind.
+  `dem::tier` writes one, keeping the source's own posts.
 - Terrain cells (D-425): the 1″ DEM also as one pack per 1° cell (`np.dem-n27e085`, Nepal's
   median 1.34 MB), so an app installs the terrain around its users. `dem::cut` copies a window
   of a DEM's tiles; the forge cuts and checks the cells when a recipe sets `dem_cells`.

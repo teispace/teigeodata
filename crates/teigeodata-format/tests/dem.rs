@@ -512,7 +512,6 @@ fn a_coarse_grid_of_factor_one_is_its_source() {
         factor: 1,
         step_mm: 2_000,
         tile_log2: LOG2,
-        pick: false,
     };
     let opts = TileOptions::default();
     let (cb, n) = dem::coarsen(&fine, c, &Family::standard(), &THRESHOLDS, &opts)
@@ -533,7 +532,7 @@ fn a_coarse_grid_of_factor_one_is_its_source() {
     assert!(Dem::open(&Section::unpacked(Kind::ELEVATION, n, &cb)).is_err());
 }
 
-/// D-423: a terrain tier keeps the source's own posts. With `pick`, each coarse sample
+/// D-423: a terrain tier keeps the source's own posts. With `dem::tier`, each coarse sample
 /// `(R, C)` is the source post `(R·f, C·f)` exactly, at the source's step.
 #[test]
 fn a_tier_sample_is_the_source_post() {
@@ -546,9 +545,8 @@ fn a_tier_sample_is_the_source_post() {
         factor: 2,
         step_mm: grid.step_mm,
         tile_log2: 6,
-        pick: true,
     };
-    let (cb, n) = dem::coarsen(
+    let (cb, n) = dem::tier(
         &fine,
         c,
         &Family::standard(),
@@ -608,7 +606,6 @@ fn a_coarse_sample_is_its_cells_mean() {
         factor: 4,
         step_mm,
         tile_log2: 4,
-        pick: false,
     };
     let opts = TileOptions::default();
     let (cb, n) = dem::coarsen(&fine, c, &Family::standard(), &THRESHOLDS, &opts)

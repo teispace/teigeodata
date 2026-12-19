@@ -949,7 +949,7 @@ impl<'a> Dem<'a> {
 #[cfg(feature = "write")]
 pub use write::{
     Coarse, Family, GridInput, THRESHOLDS, TileOptions, coarsen, concat, cut, encode, encode_tile,
-    mask,
+    mask, tier,
 };
 
 #[cfg(feature = "write")]
@@ -1520,13 +1520,25 @@ mod write {
         pub step_mm: u32,
         /// log2 of the coarse tile side, 4 to 6.
         pub tile_log2: u32,
-        /// Keep the source post at each cell's centre, `(R·f, C·f)`, instead of the cell's mean:
-        /// a terrain tier (D-423) whose posts are the source's own.
-        pub pick: bool,
     }
 
-    /// A coarse copy of every grid of `dem` (D-225): each coarse sample `(R, C)` is the mean (or,
-    /// with [`Coarse::pick`], the post at the centre, D-423) of
+    /// A terrain tier of every grid of `dem` (D-423): as [`coarsen`], but each coarse sample is
+    /// the source post at its cell's centre, `(R·f, C·f)`, not the cell's mean, so the tier's
+    /// posts are the source's own.
+    ///
+    /// # Errors
+    /// As [`coarsen`].
+    pub fn tier(
+        dem: &super::Dem<'_>,
+        coarse: Coarse,
+        family: &Family,
+        thresholds: &[u32; 7],
+        opts: &TileOptions,
+    ) -> Result<Option<(Vec<u8>, u64)>, Error> {
+        resample(dem, (coarse, true), family, thresholds, *opts)
+    }
+
+    /// A coarse copy of every grid of `dem` (D-225): each coarse sample `(R, C)` is the mean of
     /// the source samples whose `(⌊(r + f/2) / f⌋, ⌊(c + f/2) / f⌋)` is `(R, C)`, `f` the
     /// factor (a cell of `f × f` samples centred on the coarse sample; for an even factor, half
     /// a source sample north-west of it), quantised to `step_mm`. The coarse grid keeps its
@@ -1541,10 +1553,6 @@ mod write {
     /// # Errors
     /// [`Error::Write`] for a factor or step of zero, a tile side outside 16 to 64, a coarse
     /// grid past the globe, or a tile the coder refuses.
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "tile rows and columns are below 2^32 on any grid that fits the globe; indices within a tile"
-    )]
     pub fn coarsen(
         dem: &super::Dem<'_>,
         coarse: Coarse,
@@ -1552,11 +1560,25 @@ mod write {
         thresholds: &[u32; 7],
         opts: &TileOptions,
     ) -> Result<Option<(Vec<u8>, u64)>, Error> {
+        resample(dem, (coarse, false), family, thresholds, *opts)
+    }
+
+    /// [`coarsen`] and [`tier`]: `pick` keeps each cell's centre post instead of its mean.
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "tile rows and columns are below 2^32 on any grid that fits the globe; indices within a tile"
+    )]
+    fn resample(
+        dem: &super::Dem<'_>,
+        (coarse, pick): (Coarse, bool),
+        family: &Family,
+        thresholds: &[u32; 7],
+        opts: TileOptions,
+    ) -> Result<Option<(Vec<u8>, u64)>, Error> {
         let Coarse {
             factor,
             step_mm,
             tile_log2: olog2,
-            pick,
         } = coarse;
         if factor == 0 || step_mm == 0 || !(MIN_LOG2..=MAX_LOG2).contains(&olog2) {
             return Err(Error::Write(
@@ -1627,7 +1649,7 @@ mod write {
                         }
                     }
                     fill(&mut q, &cells.counts, width);
-                    tiles.push(Some(encode_tile(&q, olog2, family, thresholds, opts)?));
+                    tiles.push(Some(encode_tile(&q, olog2, family, thresholds, &opts)?));
                 }
             }
             if tiles.iter().any(Option::is_some) {
