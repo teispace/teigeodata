@@ -1,4 +1,4 @@
 {
   "title": "Guides",
-  "pages": ["open", "build-your-pack", "search", "places", "reverse", "admin", "boundaries", "timezones", "elevation", "distance", "errors", "threads", "examples"]
+  "pages": ["open", "search", "places", "reverse", "admin", "boundaries", "timezones", "elevation", "distance", "errors", "threads", "examples"]
 }
