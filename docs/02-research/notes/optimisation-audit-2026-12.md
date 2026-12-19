@@ -159,8 +159,16 @@ a build parameter (`--step-mm`, per grid in the format) and needs no format chan
   The sources say which is which: GeoNames classes the old bodies `A.ADM4H` and Wikidata
   `Q1530705`. A cluster classed only so now stays a former unit; one whose records also state
   today's unit (Wikidata's item of Laxmipur Patari is both) links as before, which keeps
-  old-name search (golden `LaxmipurPatari`). D-419 keeps the local levels' IDs. Measured in
-  the next CI data build.
+  old-name search (golden `LaxmipurPatari`). D-419 keeps the local levels' IDs. Measured
+  (data build 50488630239): 886 clusters link to a unit (1,012 before), 2,958 former units
+  (2,832); GeoNames' committee record of Laxmipur Patari is now its own former unit, third
+  for its name (the one golden hit@1 lost). The municipalities of then ("KathmanduN.P.",
+  also `A.ADM4H`) state their type by the profile's abbreviation and link.
+- **Open: one old committee, two former units.** GeoNames writes the committees' names
+  joined ("JungaThapachaur", "Duwagadhi") and Wikidata spaced or spelled apart ("Junga
+  Thapachaur", "Duhagadhi"), so they cluster apart and the pack holds both (golden np-0343,
+  np-0346, np-0362, np-0364 rank the GeoNames one second). Present before D-427; TG-22's
+  former-unit merge should join them by geometry and level.
 - **±2 m has not been run on Nepal's 45 tiles.** The figure is from the three research tiles,
   which bracket Nepal's measured 1.11–2.94 bits.
 

@@ -1,11 +1,11 @@
 # golden baseline: class	queries	hits@1	hits@5	passes
 abbreviation	41	39	41	41
-all	521	451	493	487
+all	521	450	493	487
 ambiguous	41	39	40	39
 colloquial	14	9	13	13
 exact_latin	70	61	62	61
 exact_native	42	38	40	38
-historical	44	37	43	43
+historical	44	36	43	43
 mixed_script	35	30	35	35
 prefix	40	29	39	39
 substring	9	4	9	8
