@@ -44,6 +44,16 @@ and 153 MB of memory.
 | n28e083 | Pokhara, Annapurna | about 3.5 MB |
 | n26e084 | a corner of the Terai | about 29 kB |
 
+### 3.1a The whole path, tried
+
+On 2026-12-19, with throwaway keys: `cargo xtask tuf release` signed the country pack and two
+cells into a scratch catalog (`np.dem-n27e085.tgd`, `np.dem-n28e083.tgd`, in Nepal's role like
+any pack). `tgd install np.dem-n27e085` fetched 3,211,927 B, and `tgd elevation 27.7172 85.3240`
+answered 1301.4 m from the store, as the country pack does. Pokhara had no height until its
+cell was installed, then 844.4 m. The trial found one fault: `tgd status` listed every
+component for a cell, because the record keeps the set asked for. It now shows what the pack
+holds (a CLI test covers it).
+
 ### 3.2 Why not byte ranges in the country's DEM (option A)
 
 The transport's frames are at most 1 MiB, on the 16 KiB block-hash grid, and every released

@@ -588,6 +588,29 @@ fn an_install_takes_the_terrain_tier_asked() {
     }
 }
 
+/// A terrain cell (D-425): a DEM-only pack of a country's address installs by its name, and
+/// `status` shows the components it holds, not every one the record asked for.
+#[test]
+fn a_terrain_cell_installs_alone_and_shows_only_its_dem() {
+    let mut w = Writer::new("np", "dem-n27e085", "2026.11.0").unwrap();
+    w.manifest(Tag::LICENCE, b"odbl").unwrap();
+    let dem = vec![7_u8; 50_000];
+    let cell = w
+        .pack_parts(&[(Kind::DEM, Part::BASE, Encoding::RAW, 1, &dem)], None)
+        .unwrap();
+    let host: Host = Arc::default();
+    publish(&host, 1, &[tiers_pack(), cell]);
+    let url = serve(Arc::clone(&host));
+    let store = store_for("terrain-cell", &url);
+    let got = fetched(&ok(&store, &["install", "np.dem-n27e085"]));
+    assert!(got < 60_000, "only the cell: {got}");
+    let s = json(&store, &["status", "--json", "--deep"]);
+    assert_eq!(s["packs"].as_array().unwrap().len(), 1, "{s}");
+    assert_eq!(s["packs"][0]["path"], "np.dem-n27e085.tgd");
+    assert_eq!(s["packs"][0]["health"], "Good");
+    assert_eq!(s["packs"][0]["components"], serde_json::json!(["dem"]));
+}
+
 /// A partial install takes only its sections' space on disk (D-189): what it never writes is
 /// punched out, after an install, an added component and a repair alike.
 #[cfg(any(target_vendor = "apple", target_os = "linux"))]

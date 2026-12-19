@@ -416,6 +416,18 @@ pub(crate) fn status(
     let mut s = open(root)?;
     let st = s.status(deep)?;
     let packs: Vec<_> = st.packs.iter().map(|(r, _)| r.clone()).collect();
+    // The record keeps the set asked for (the whole pack by default, so an update takes what a
+    // release adds); shown is what of it the pack has, by the stored catalog when there is one.
+    let held: std::collections::BTreeMap<String, Vec<Component>> = s
+        .offline()
+        .map(|t| {
+            Catalog::trusted(&t)
+                .0
+                .entries()
+                .map(|(_, e)| (e.path(), e.sizes.keys().copied().collect()))
+                .collect()
+        })
+        .unwrap_or_default();
     let mut rows = Vec::new();
     let mut bad = 0_usize;
     for (r, health) in &st.packs {
@@ -426,7 +438,12 @@ pub(crate) fn status(
             "path": r.key(),
             "release": delta.map_or(&r.release, |d| &d.release),
             "delta_of": delta.map(|d| &d.of),
-            "components": r.set.iter().map(Component::name).collect::<Vec<_>>(),
+            "components": r
+                .set
+                .iter()
+                .filter(|c| held.get(&r.key()).is_none_or(|h| h.contains(c)))
+                .map(Component::name)
+                .collect::<Vec<_>>(),
             "parts": parts_json(r.parts),
             "bytes": r.pack_len,
             "pinned": r.pinned,
